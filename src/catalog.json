@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -18,8 +18,24 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 14,
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "pull",
       "how": "Dead hang start, overhand grip, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom. Stop at the first rep that misses either."
+    },
+    {
+      "id": "chinups_strict",
+      "axis": "strength",
+      "name": "Strict chin-ups",
+      "kind": "reps",
+      "unit": "reps",
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "pull",
+      "how": "Underhand grip, shoulder width, dead hang start, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom."
     },
     {
       "id": "trapbar_5",
@@ -31,6 +47,8 @@
         "gym"
       ],
       "minGapDays": 21,
+      "effort": "hard",
+      "system": "hinge",
       "how": "Warm up, then one set of 5 at a weight where you could have done 1 or 2 more. Every rep stands fully upright. Never grind or go to failure. Log the weight and how many reps you had left."
     },
     {
@@ -42,8 +60,52 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 14,
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "grip",
       "how": "Overhand grip, arms straight, feet off the floor. Time from feet up to the moment either hand lets go."
+    },
+    {
+      "id": "flexed_arm_hang",
+      "axis": "strength",
+      "name": "Flexed-arm hang",
+      "kind": "seconds",
+      "unit": "s",
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "pull",
+      "how": "Step or jump up so your chin is above the bar, underhand grip. Time until your chin touches or drops below the bar."
+    },
+    {
+      "id": "farmer_hold",
+      "axis": "strength",
+      "name": "Farmer hold, 2 dumbbells",
+      "kind": "hold",
+      "unit": "s",
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "grip",
+      "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. Use the same weight each time so results compare; log it."
+    },
+    {
+      "id": "broad_jump",
+      "axis": "strength",
+      "name": "Standing broad jump",
+      "kind": "number",
+      "unit": "in",
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "jump",
+      "how": "Toes behind a line, two-foot takeoff, no step. Measure from the line to the back of your rearmost heel. Best of 3. A jump only counts if you land without falling back or stepping."
     },
     {
       "id": "grip_dyno",
@@ -53,6 +115,8 @@
       "unit": "kg",
       "places": [],
       "minGapDays": 14,
+      "effort": "moderate",
+      "system": "grip",
       "how": "Best of 3 squeezes per hand, standing, arm at your side. Log the better hand. Off until you have a dynamometer: turn it on in Settings."
     },
     {
@@ -66,8 +130,40 @@
         "gym"
       ],
       "minGapDays": 14,
+      "effort": "hard",
+      "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, drag factor about 110 to 130. Log the time from the PM5."
+    },
+    {
+      "id": "row_1min",
+      "axis": "stamina",
+      "name": "1 minute row",
+      "kind": "meters",
+      "unit": "m",
+      "places": [
+        "home",
+        "gym"
+      ],
+      "minGapDays": 14,
+      "effort": "hard",
+      "system": "row",
+      "how": "Concept2, 1:00 timed piece after a full warm-up. Log the distance from the PM5."
+    },
+    {
+      "id": "row_20min_r20",
+      "axis": "stamina",
+      "name": "20 minutes at rate 20",
+      "kind": "meters",
+      "unit": "m",
+      "places": [
+        "home",
+        "gym"
+      ],
+      "minGapDays": 10,
+      "effort": "moderate",
+      "system": "row",
+      "how": "Concept2, 20:00 timed piece. Keep the stroke rate at 20 or below the whole way (watch the s/m number). Log the distance. It doesn't count if your rate went over 20 for more than a few strokes."
     },
     {
       "id": "row_2k",
@@ -80,6 +176,24 @@
         "gym"
       ],
       "minGapDays": 28,
+      "effort": "hard",
+      "system": "row",
+      "lowerIsBetter": true,
+      "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5."
+    },
+    {
+      "id": "row_1k",
+      "axis": "stamina",
+      "name": "1k row",
+      "kind": "time",
+      "unit": "time",
+      "places": [
+        "home",
+        "gym"
+      ],
+      "minGapDays": 21,
+      "effort": "hard",
+      "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5."
     },
@@ -94,6 +208,8 @@
         "gym"
       ],
       "minGapDays": 21,
+      "effort": "hard",
+      "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, steady pace you can hold. Log the time from the PM5."
     },
@@ -108,7 +224,23 @@
         "gym"
       ],
       "minGapDays": 21,
+      "effort": "moderate",
+      "system": "row",
       "how": "Concept2, 30:00 timed piece. Log the distance from the PM5."
+    },
+    {
+      "id": "cooper_12min",
+      "axis": "stamina",
+      "name": "12 minute treadmill run",
+      "kind": "number",
+      "unit": "mi",
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 21,
+      "effort": "hard",
+      "system": "run",
+      "how": "Treadmill at 1% incline. Run or walk as far as you can in 12:00, changing speed whenever you like. Log the distance from the treadmill in miles."
     }
   ]
 }

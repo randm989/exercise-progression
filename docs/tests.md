@@ -8,11 +8,19 @@ A test only goes in the catalog if it is:
    or 2 reps short of failure, and the app estimates the 1RM from it.
 4. Popular enough to have population data, ideally, so percentile milestones are possible later.
 
-## Rotation
+## Sessions and rotation
 
-- Each test has a minimum gap (`minGapDays`). The most overdue test for the axis and place comes up next.
-- After any test, that axis rests for 2 days. You can still log, but the card says the axis is resting.
-- A pin in Settings overrides the rotation for that axis. "Pick another" overrides it for one entry.
+The Next screen shows today's session: a few tests across both axes (`src/rotation.js`).
+
+- Size and spacing are settings: 1 to 3 tests per session (default 3), sessions 1 to 7 days apart (default 2).
+  The cadence isn't settled yet, so it stays configurable rather than built in.
+- Each test has a minimum gap (`minGapDays`). The most overdue tests fill the session, starting with one per axis.
+  Never-run tests count as most overdue.
+- At most one all-out (`effort: "hard"`) test per session, and no two tests that share a `system` (two pulling
+  tests, two rows, two grip tests). At home that means one row per session, unless Settings moves other tests home.
+- Tests logged today stay on the screen, marked done. Before the next session is due, the screen shows a rest day
+  and previews the next session; logging still works.
+- A pin in Settings always puts that test in the session. "Pick another" swaps a test for this visit only.
   "Skip today" hides a test until tomorrow.
 
 ## Planned
