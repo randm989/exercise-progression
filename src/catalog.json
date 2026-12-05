@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -18,8 +18,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "pull",
       "how": "Dead hang start, overhand grip, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom. Stop at the first rep that misses either."
     },
@@ -32,8 +32,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "pull",
       "how": "Underhand grip, shoulder width, dead hang start, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom."
     },
@@ -46,8 +46,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 21,
-      "effort": "hard",
+      "minGapDays": 7,
+      "effort": "low",
       "system": "hinge",
       "how": "Warm up, then one set of 5 at a weight where you could have done 1 or 2 more. Every rep stands fully upright. Never grind or go to failure. Log the weight and how many reps you had left."
     },
@@ -60,8 +60,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 7,
+      "effort": "low",
       "system": "grip",
       "how": "Overhand grip, arms straight, feet off the floor. Time from feet up to the moment either hand lets go."
     },
@@ -74,8 +74,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "pull",
       "how": "Step or jump up so your chin is above the bar, underhand grip. Time until your chin touches or drops below the bar."
     },
@@ -88,8 +88,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 7,
+      "effort": "low",
       "system": "grip",
       "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. Use the same weight each time so results compare; log it."
     },
@@ -102,8 +102,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 7,
+      "effort": "low",
       "system": "jump",
       "how": "Toes behind a line, two-foot takeoff, no step. Measure from the line to the back of your rearmost heel. Best of 3. A jump only counts if you land without falling back or stepping."
     },
@@ -114,8 +114,8 @@
       "kind": "number",
       "unit": "kg",
       "places": [],
-      "minGapDays": 14,
-      "effort": "moderate",
+      "minGapDays": 7,
+      "effort": "low",
       "system": "grip",
       "how": "Best of 3 squeezes per hand, standing, arm at your side. Log the better hand. Off until you have a dynamometer: turn it on in Settings."
     },
@@ -129,8 +129,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 14,
-      "effort": "hard",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, drag factor about 110 to 130. Log the time from the PM5."
@@ -145,8 +145,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 14,
-      "effort": "hard",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "row",
       "how": "Concept2, 1:00 timed piece after a full warm-up. Log the distance from the PM5."
     },
@@ -160,8 +160,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 10,
-      "effort": "moderate",
+      "minGapDays": 7,
+      "effort": "low",
       "system": "row",
       "how": "Concept2, 20:00 timed piece. Keep the stroke rate at 20 or below the whole way (watch the s/m number). Log the distance. It doesn't count if your rate went over 20 for more than a few strokes."
     },
@@ -175,8 +175,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 28,
-      "effort": "hard",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5."
@@ -191,8 +191,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 21,
-      "effort": "hard",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5."
@@ -207,8 +207,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 21,
-      "effort": "hard",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
       "how": "Concept2, steady pace you can hold. Log the time from the PM5."
@@ -223,8 +223,8 @@
         "home",
         "gym"
       ],
-      "minGapDays": 21,
-      "effort": "moderate",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "row",
       "how": "Concept2, 30:00 timed piece. Log the distance from the PM5."
     },
@@ -237,8 +237,8 @@
       "places": [
         "gym"
       ],
-      "minGapDays": 21,
-      "effort": "hard",
+      "minGapDays": 35,
+      "effort": "max",
       "system": "run",
       "how": "Treadmill at 1% incline. Run or walk as far as you can in 12:00, changing speed whenever you like. Log the distance from the treadmill in miles."
     }

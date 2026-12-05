@@ -1,106 +1,119 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TESTS } from '../src/catalog.js';
-import { buildSession, localDay } from '../src/rotation.js';
+import { planSchedule, localDay, gapDays } from '../src/rotation.js';
 
 const DAY = 864e5;
 const now = new Date('2026-12-05T18:00:00');
-const base = { place: 'gym', tests: TESTS, settings: { places: {}, pins: {}, skips: {} }, now };
-const ev = (id, daysAgo) => ({ test: id, axis: TESTS.find((t) => t.id === id).axis, at: new Date(+now - daysAgo * DAY).toISOString() });
-const ids = (s) => s.tests.map((p) => p.test.id);
+const base = { tests: TESTS, settings: { places: {}, pins: {}, skips: {} }, now };
 const byId = (id) => TESTS.find((t) => t.id === id);
+const ev = (id, daysAgo) => ({ test: id, axis: byId(id).axis, at: new Date(+now - daysAgo * DAY).toISOString() });
+const ids = (day) => day.tests.map((p) => p.test.id);
+const dayIndex = (d) => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
 
-test('catalog: every test has the fields the rotation needs', () => {
+// Play the plan forward: do every planned test on its day, re-plan, repeat.
+function simulate(days, settings = base.settings) {
+  const events = [];
+  for (let d = 0; d < days; d++) {
+    const when = new Date(+now + d * DAY);
+    const plan = planSchedule({ ...base, settings, now: when, events });
+    for (const p of plan[0].tests) if (p.status !== 'done') events.push({ test: p.test.id, axis: p.test.axis, at: when.toISOString() });
+  }
+  return events;
+}
+
+test('catalog: every test has effort, system, gap and instructions', () => {
   for (const t of TESTS) {
-    assert.ok(['strength', 'stamina'].includes(t.axis), t.id);
-    assert.ok(['hard', 'moderate'].includes(t.effort), t.id);
+    assert.ok(['max', 'low'].includes(t.effort), t.id);
     assert.ok(t.system && t.minGapDays > 0 && t.how, t.id);
   }
 });
 
-test('a fresh session has 3 tests, both axes, at most one hard, no shared system', () => {
-  const s = buildSession({ ...base, events: [] });
-  assert.equal(s.tests.length, 3);
-  const axes = new Set(s.tests.map((p) => p.test.axis));
-  assert.deepEqual([...axes].sort(), ['stamina', 'strength']);
-  assert.ok(s.tests.filter((p) => p.test.effort === 'hard').length <= 1);
-  assert.equal(new Set(s.tests.map((p) => p.test.system)).size, 3);
-  assert.equal(s.resting, false);
+test('first day: 3 tests, one exhausting at most, no shared system, low-fatigue first', () => {
+  const [today] = planSchedule({ ...base, events: [] });
+  assert.equal(today.tests.length, 3);
+  assert.ok(today.tests.filter((p) => p.test.effort === 'max').length <= 1);
+  assert.equal(new Set(today.tests.map((p) => p.test.system)).size, 3);
+  const efforts = today.tests.map((p) => p.test.effort);
+  assert.deepEqual(efforts, [...efforts].sort((a, b) => (a === 'max') - (b === 'max')));
 });
 
-test('session size 2 is honoured', () => {
-  const s = buildSession({ ...base, settings: { ...base.settings, sessionSize: 2 }, events: [] });
-  assert.equal(s.tests.length, 2);
+test('the plan shows dated test days ahead', () => {
+  const plan = planSchedule({ ...base, events: [] });
+  assert.ok(plan.length >= 5);
+  for (let i = 2; i < plan.length; i++) assert.ok(dayIndex(plan[i].date) - dayIndex(plan[i - 1].date) >= 2);
 });
 
-test('rotation moves on: tests done last session give way to others', () => {
-  const first = buildSession({ ...base, now: new Date(+now - 3 * DAY), events: [] });
-  const events = first.tests.map((p) => ({ test: p.test.id, axis: p.test.axis, at: new Date(+now - 3 * DAY).toISOString() }));
-  const next = buildSession({ ...base, events });
-  for (const id of ids(first)) assert.ok(!ids(next).includes(id), `${id} came back too soon`);
-});
-
-test('over a few weeks of sessions every 2 to 3 days, most of the catalog gets used', () => {
-  const events = [];
-  const seen = new Set();
-  for (let day = 0; day < 42; day += 2 + (day % 3 === 0 ? 1 : 0)) {
-    const when = new Date(+now + day * DAY);
-    for (const place of ['gym']) {
-      const s = buildSession({ ...base, place, now: when, events });
-      for (const p of s.tests) {
-        events.push({ test: p.test.id, axis: p.test.axis, at: when.toISOString() });
-        seen.add(p.test.id);
-      }
-    }
+test('over 12 weeks: exhausting tests are 48h+ apart, each repeats no sooner than its gap', () => {
+  const events = simulate(84);
+  const maxDays = events.filter((e) => byId(e.test).effort === 'max').map((e) => dayIndex(e.at));
+  for (let i = 1; i < maxDays.length; i++) assert.ok(maxDays[i] - maxDays[i - 1] >= 2, `max tests on days ${maxDays[i - 1]} and ${maxDays[i]}`);
+  const seen = new Map();
+  for (const e of events) {
+    const d = dayIndex(e.at);
+    if (seen.has(e.test)) assert.ok(d - seen.get(e.test) >= gapDays(byId(e.test), base.settings), `${e.test} repeated after ${d - seen.get(e.test)} days`);
+    seen.set(e.test, d);
   }
-  const gymTests = TESTS.filter((t) => t.places.includes('gym'));
-  assert.ok(seen.size >= gymTests.length - 1, `only used ${seen.size} of ${gymTests.length}`);
+  // Everything that's switched on gets run.
+  const on = TESTS.filter((t) => t.places.length);
+  assert.equal(new Set(events.map((e) => e.test)).size, on.length);
 });
 
-test('tests logged today stay in the session as done', () => {
-  const s = buildSession({ ...base, events: [ev('row_2k', 0)] });
-  assert.equal(s.tests[0].test.id, 'row_2k');
-  assert.equal(s.tests[0].status, 'done');
-  // 2k is hard, so nothing else hard joins it.
-  assert.equal(s.tests.filter((p) => p.test.effort === 'hard').length, 1);
+test('low-fatigue tests come round about weekly, exhausting ones about every 5 weeks', () => {
+  const events = simulate(84);
+  const count = (id) => events.filter((e) => e.test === id).length;
+  assert.ok(count('dead_hang') >= 8, `dead hang ran ${count('dead_hang')} times`);
+  assert.ok(count('row_2k') <= 3, `2k ran ${count('row_2k')} times`);
 });
 
-test('sessions are spaced: the day after a session is a rest day', () => {
-  const s = buildSession({ ...base, events: [ev('pullups_strict', 1)] });
-  assert.equal(s.resting, true);
-  assert.equal(localDay(s.nextSessionAt), localDay(new Date(+now + DAY)));
-  assert.equal(buildSession({ ...base, events: [ev('pullups_strict', 2)] }).resting, false);
-  const gap3 = { ...base.settings, sessionGapDays: 3 };
-  assert.equal(buildSession({ ...base, settings: gap3, events: [ev('pullups_strict', 2)] }).resting, true);
+test('maxGapWeeks setting stretches exhausting tests', () => {
+  const settings = { ...base.settings, maxGapWeeks: 6 };
+  const events = simulate(84, settings);
+  const days = events.filter((e) => e.test === 'row_2k').map((e) => dayIndex(e.at));
+  for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= 42);
 });
 
-test('home only offers rower tests unless settings move others', () => {
-  const s = buildSession({ ...base, place: 'home', events: [] });
-  assert.ok(s.tests.every((p) => p.test.system === 'row'));
-  assert.equal(s.tests.length, 1); // one row per session
-  const settings = { ...base.settings, places: { dead_hang: ['home', 'gym'] } };
-  assert.ok(ids(buildSession({ ...base, place: 'home', settings, events: [] })).includes('dead_hang'));
+test('the day after a test day is a rest day, but the plan still shows the next one', () => {
+  const plan = planSchedule({ ...base, events: [ev('dead_hang', 1)] });
+  assert.equal(plan[0].tests.length, 0);
+  assert.equal(dayIndex(plan[1].date), 1);
 });
 
-test('grip dynamometer is off until turned on', () => {
-  for (let d = 0; d < 30; d += 2) {
-    assert.ok(!ids(buildSession({ ...base, events: [] })).includes('grip_dyno'));
+test('no exhausting test within 2 days after one', () => {
+  const plan = planSchedule({ ...base, settings: { ...base.settings, testDayGapDays: 1 }, events: [ev('row_2k', 1)] });
+  for (const d of plan) {
+    if (dayIndex(d.date) < 1) assert.ok(d.tests.every((p) => p.test.effort !== 'max'));
   }
 });
 
-test('a pin is always in the session', () => {
-  const settings = { ...base.settings, pins: { stamina: 'row_30min' } };
-  const s = buildSession({ ...base, settings, events: [ev('row_30min', 3)] });
-  assert.ok(ids(s).includes('row_30min'));
-  assert.equal(s.tests.find((p) => p.test.id === 'row_30min').status, 'pinned');
+test('tests logged today stay, marked done, and the rest of the day fills around them', () => {
+  const [today] = planSchedule({ ...base, events: [ev('row_2k', 0)] });
+  assert.equal(today.tests.find((p) => p.test.id === 'row_2k').status, 'done');
+  assert.equal(today.tests.filter((p) => p.test.effort === 'max').length, 1);
+  assert.ok(!today.tests.some((p) => p.test.id !== 'row_2k' && p.test.system === 'row'));
 });
 
-test('a test skipped today is left out', () => {
-  const first = ids(buildSession({ ...base, events: [] }))[0];
-  const settings = { ...base.settings, skips: { [first]: localDay(now) } };
-  assert.ok(!ids(buildSession({ ...base, settings, events: [] })).includes(first));
+test('a pin joins today, a skip moves a test on', () => {
+  const pinned = planSchedule({ ...base, settings: { ...base.settings, pins: { stamina: 'row_30min' } }, events: [ev('row_30min', 3)] });
+  assert.equal(pinned[0].tests.find((p) => p.test.id === 'row_30min')?.status, 'pinned');
+  const first = ids(planSchedule({ ...base, events: [] })[0])[0];
+  const skipped = planSchedule({ ...base, settings: { ...base.settings, skips: { [first]: localDay(now) } }, events: [] });
+  assert.ok(!ids(skipped[0]).includes(first));
+  assert.ok(skipped.slice(1).some((d) => ids(d).includes(first)));
 });
 
-test('hard tests are flagged as such', () => {
-  for (const id of ['row_2k', 'row_500', 'trapbar_5', 'cooper_12min']) assert.equal(byId(id).effort, 'hard');
+test('tests switched off everywhere never appear', () => {
+  for (const d of planSchedule({ ...base, events: [] })) assert.ok(!ids(d).includes('grip_dyno'));
+});
+
+test('exhausting tests on the same system are a week apart', () => {
+  const events = simulate(84);
+  const last = new Map();
+  for (const e of events) {
+    const t = byId(e.test);
+    if (t.effort !== 'max') continue;
+    const d = dayIndex(e.at);
+    if (last.has(t.system)) assert.ok(d - last.get(t.system) >= 7, `${t.system} max tests ${d - last.get(t.system)} days apart`);
+    last.set(t.system, d);
+  }
 });

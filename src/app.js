@@ -1,6 +1,6 @@
 import { AXES, PLACES, TESTS, testById } from './catalog.js';
 import { e1rm, formatValue, isBetter, parseTime } from './measure.js';
-import { DEFAULT_SESSION_GAP_DAYS, DEFAULT_SESSION_SIZE, buildSession, localDay, placesFor } from './rotation.js';
+import { DEFAULTS, localDay, placesFor, planSchedule } from './rotation.js';
 import { benchmarkEvent } from './events.js';
 import * as store from './store.js';
 
@@ -18,7 +18,7 @@ function h(tag, attrs = {}, ...kids) {
     else if (k === 'class') el.className = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) el.append(k);
+  for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false) el.append(k);
   return el;
 }
 
@@ -39,6 +39,13 @@ document.getElementById('tabs').addEventListener('click', (e) => {
 
 // ---------- Next ----------
 
+function relDay(d) {
+  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  return `${shortDate(d)} (in ${diff} days)`;
+}
+
 function renderNext() {
   const settings = store.loadSettings();
   const events = store.loadEvents();
@@ -51,21 +58,40 @@ function renderNext() {
         lastSaved = {};
         render();
       } }, label)));
-  const session = buildSession({ place, tests: TESTS, events, settings, now: new Date() });
-  const out = [h('h1', {}, "Today's tests"), seg];
-  if (session.resting) {
-    out.push(h('p', { class: 'status warn' },
-      `Rest day. Next session ${shortDate(session.nextSessionAt)}. Here's what it will be; log anything you already did.`));
+  const plan = planSchedule({ tests: TESTS, events, settings, now: new Date() });
+  const [today, ...ahead] = plan;
+  const out = [];
+
+  // What to train toward: the next exhausting test.
+  const nextMax = plan.flatMap((d) => d.tests.map((p) => ({ ...p, date: d.date }))).find((p) => p.test.effort === 'max' && p.status !== 'done');
+  if (nextMax) {
+    out.push(h('div', { class: 'focus' }, h('div', { class: 'note' }, 'Next all-out test'),
+      h('div', { class: 'focus-name' }, nextMax.test.name), h('div', {}, relDay(nextMax.date),
+        relDay(nextMax.date) === 'Today' ? ' · do it last, after the other tests' : ' · come in rested: no hard training the 2 days before')));
   }
-  if (!session.tests.length) {
-    out.push(h('p', { class: 'empty' }, `No tests set up for ${PLACES[place].toLowerCase()}. Turn some on in Settings.`));
+
+  out.push(h('h1', {}, "Today's tests"), seg);
+  const inPlan = new Set(today.tests.map((p) => p.test.id));
+  const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
+  const elsewhere = today.tests.filter((p) => !here.includes(p));
+  if (!today.tests.length) {
+    out.push(h('p', { class: 'empty' }, ahead.length ? `Rest day. Next tests ${relDay(ahead[0].date).toLowerCase()}.` : 'Nothing scheduled.'));
   }
-  const inSession = new Set(session.tests.map((p) => p.test.id));
-  session.tests.forEach((pick, slot) => {
+  here.forEach((pick, slot) => {
     let p = pick;
     if (swapped[slot] && pick.status !== 'done') p = { status: 'swapped', test: testById(swapped[slot]) };
-    out.push(testCard(p, slot, place, settings, events, inSession));
+    out.push(testCard(p, slot, place, settings, events, inPlan));
   });
+  if (elsewhere.length) {
+    const other = Object.entries(PLACES).find(([id]) => id !== place)?.[1] ?? '';
+    out.push(h('p', { class: 'note' }, `Also today, at the ${other.toLowerCase()}: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
+  }
+  if (ahead.length) {
+    out.push(h('h2', {}, 'Coming up'), h('div', { class: 'prog' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => h('li', {},
+      h('span', {}, relDay(d.date)),
+      h('span', {}, d.tests.map((p, i) => [i ? ', ' : '', p.test.effort === 'max' ? h('b', {}, p.test.name) : p.test.name]))))),
+      h('p', { class: 'note' }, 'Bold = all-out. The plan moves as you log, skip or miss days.')));
+  }
   return out;
 }
 
@@ -73,17 +99,18 @@ function statusLine(pick) {
   switch (pick.status) {
     case 'done': return h('div', { class: 'status due' }, 'Done today');
     case 'pinned': return h('div', { class: 'status due' }, 'Pinned in Settings');
-    case 'due': return h('div', { class: 'status due' }, pick.dueAt ? 'Due' : 'First time');
+    case 'due': return h('div', { class: 'status due' }, 'Due today');
+    case 'overdue': return h('div', { class: 'status due' }, 'Overdue');
+    case 'first': return h('div', { class: 'status due' }, 'First time: sets your baseline');
     case 'swapped': return h('div', { class: 'status' }, 'Your pick for today');
-    case 'early': return h('div', { class: 'status warn' }, `Not due until ${shortDate(pick.dueAt)}, but it's the best fit today.`);
     default: return null;
   }
 }
 
-function testCard(pick, slot, place, settings, events, inSession) {
+function testCard(pick, slot, place, settings, events, inPlan) {
   const test = pick.test;
   const card = h('section', { class: `card ${test.axis}` },
-    h('div', { class: 'axis' }, AXES[test.axis], test.effort === 'hard' ? ' · all-out' : ''));
+    h('div', { class: 'axis' }, AXES[test.axis], test.effort === 'max' ? ' · all-out, do it last' : ''));
   const history = events.filter((e) => e.test === test.id);
   const best = bestOf(test, history);
   card.append(
@@ -97,7 +124,7 @@ function testCard(pick, slot, place, settings, events, inSession) {
     return card;
   }
   card.append(entryForm(test, place));
-  const others = TESTS.filter((t) => t.axis === test.axis && !inSession.has(t.id) && placesFor(t, settings).includes(place));
+  const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
     others.length
       ? h('select', { 'aria-label': 'Pick another test', style: 'width:auto;font-size:14px;padding:4px', onchange: (e) => {
@@ -258,9 +285,11 @@ function renderSettings() {
   const choice = (label, key, def, values, fmt) => h('div', { class: 'set' }, h('label', { class: 'f' }, label,
     h('select', { onchange: (e) => { settings[key] = Number(e.target.value); save(); } },
       values.map((v) => h('option', { value: v, selected: (settings[key] ?? def) === v }, fmt(v))))));
-  const out = [h('h1', {}, 'Settings'), h('h2', {}, 'Sessions'),
-    choice('Tests per session', 'sessionSize', DEFAULT_SESSION_SIZE, [1, 2, 3], (v) => String(v)),
-    choice('Days between sessions', 'sessionGapDays', DEFAULT_SESSION_GAP_DAYS, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7 (weekly)' : String(v))),
+  const out = [h('h1', {}, 'Settings'), h('h2', {}, 'Schedule'),
+    choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
+    choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7 (weekly)' : String(v))),
+    choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v)),
+    h('p', { class: 'note' }, 'Low-fatigue tests (dead hang, trap bar set of 5, farmer hold, broad jump, rate-20 row) come round weekly.'),
     h('h2', {}, 'Pinned test'),
     h('p', { class: 'note' }, 'A pinned test stays front and center until you unpin it.')];
   for (const [axis, label] of Object.entries(AXES)) {

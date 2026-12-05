@@ -52,3 +52,9 @@ button.primary:disabled { opacity: .4; }
 .set .checks { display: flex; gap: 18px; margin-top: 6px; font-size: 15px; color: var(--dim); }
 .set .checks input { width: auto; transform: scale(1.3); margin-right: 6px; }
 .note { font-size: 14px; color: var(--dim); }
+.focus { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line); }
+.focus-name { font-size: 22px; font-weight: 700; }
+ul.plan li { align-items: baseline; gap: 12px; }
+ul.plan li span:first-child { white-space: nowrap; color: var(--text); }
+ul.plan li span:last-child { text-align: right; }
+ul.plan b { color: var(--text); }
