@@ -8,20 +8,24 @@ A test only goes in the catalog if it is:
    or 2 reps short of failure, and the app estimates the 1RM from it.
 4. Popular enough to have population data, ideally, so percentile milestones are possible later.
 
-## Sessions and rotation
+## Schedule
 
-The Next screen shows today's session: a few tests across both axes (`src/rotation.js`).
+Based on the research doc's test cadence section (Weakley et al. 2023 and others): test rested, space exhausting
+tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` plans forward from your log:
 
-- Size and spacing are settings: 1 to 3 tests per session (default 3), sessions 1 to 7 days apart (default 2).
-  The cadence isn't settled yet, so it stays configurable rather than built in.
-- Each test has a minimum gap (`minGapDays`). The most overdue tests fill the session, starting with one per axis.
-  Never-run tests count as most overdue.
-- At most one all-out (`effort: "hard"`) test per session, and no two tests that share a `system` (two pulling
-  tests, two rows, two grip tests). At home that means one row per session, unless Settings moves other tests home.
-- Tests logged today stay on the screen, marked done. Before the next session is due, the screen shows a rest day
-  and previews the next session; logging still works.
-- A pin in Settings always puts that test in the session. "Pick another" swaps a test for this visit only.
-  "Skip today" hides a test until tomorrow.
+- Each test is `effort: "max"` (exhausting: max reps, all-out rows, the treadmill run) or `"low"` (dead hang,
+  trap bar set of 5, farmer hold, broad jump, rate-20 row). Low tests come round every 7 days. Max tests repeat
+  every 5 weeks by default (Settings: 4, 5, 6 or 8).
+- Test days are 2 days apart by default, with up to 3 tests each (both in Settings).
+- A test day holds at most one max test, and never two tests on the same system (rows, pulling, grip).
+- A max test needs 2 days (about 48 h) since the previous max test, and a week since the last max test on the
+  same system, so max chin-ups never land two days after max pull-ups.
+- Within a day, low-fatigue tests are listed first and the max test last.
+- The Next screen shows the next all-out test and its date at the top, so training can aim at it, then today's
+  tests, then the coming test days. The plan recalculates whenever you log, skip or miss a day.
+- Tests logged today stay on screen, marked done. A pin in Settings adds that test to today. "Pick another" swaps a
+  test for this visit only. "Skip today" moves a test to a later day.
+- The schedule ignores place: a gym test planned for today shows as "also today, at the gym" when you're home.
 
 ## Planned
 

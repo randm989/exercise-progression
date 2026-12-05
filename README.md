@@ -1,7 +1,7 @@
 # Exercise Progression
 
 Josh's personal benchmark log for strength and stamina, on separate axes. It's a home-screen web app for iPhone:
-type a result on site (home Concept2 rower, Life Time Fitness gym). The app builds each session from a rotation of 16 tests.
+type a result on site (home Concept2 rower, Life Time Fitness gym). The app plans which of 16 tests to run when, and shows the next all-out test ahead of time.
 
 No build step and no dependencies. It's plain HTML, CSS and ES modules, so it runs from any static host and is edited on any machine.
 
@@ -15,7 +15,7 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 ## What's where
 
 - `src/catalog.json`: the tests (data, shared with a future native app). Read `docs/tests.md` before adding one.
-- `src/rotation.js`: builds today's session. Pure and unit tested.
+- `src/rotation.js`: plans the test schedule. Pure and unit tested.
 - `src/measure.js`: e1RM, time parsing and formatting, and which value is better.
 - `src/events.js`: the shared event format (`docs/data.md`).
 - `src/store.js`: on-phone storage, export, and import.

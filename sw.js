@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION whenever any file below changes, or phones keep the old copy.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'src/app.js', 'src/catalog.js', 'src/catalog.json', 'src/events.js', 'src/measure.js', 'src/rotation.js', 'src/store.js',
