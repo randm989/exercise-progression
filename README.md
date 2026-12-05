@@ -1,2 +1,35 @@
-# exercise-progression
-personal app for exercise progression
+# Exercise Progression
+
+Josh's personal benchmark log for strength and stamina, on separate axes. It's a home-screen web app for iPhone:
+type a result on site (home Concept2 rower, Life Time Fitness gym), and the app picks the next test from a rotation.
+
+No build step and no dependencies. It's plain HTML, CSS and ES modules, so it runs from any static host and is edited on any machine.
+
+## Run it
+
+- Locally: serve the repo root (`python3 -m http.server`, or any static server) and open it. The service worker only
+  registers over https, so offline mode only works once it's hosted.
+- On the iPhone: open the hosted URL in Safari, then Share > Add to Home Screen.
+- Tests: `npm test` (Node 20+, no install needed).
+
+## What's where
+
+- `src/catalog.json`: the tests (data, shared with a future native app). Read `docs/tests.md` before adding one.
+- `src/rotation.js`: picks the next test per axis. Pure and unit tested.
+- `src/measure.js`: e1RM, time parsing and formatting, and which value is better.
+- `src/events.js`: the shared event format (`docs/data.md`).
+- `src/store.js`: on-phone storage, export, and import.
+- `src/app.js`: the three screens (Next, Progress, Settings).
+- `sw.js`: offline cache. Bump `VERSION` whenever a cached file changes.
+
+## Rules
+
+- Mechanics first: no points, levels or game layer until logging and rotation are proven on real sessions.
+- Never reward unsafe behaviour: no true max lifts, no tests to failure under a loaded bar. No push-ups or squats,
+  because depth is too easy to cheat.
+- Your own trend is the main score. Population percentiles are milestones only, and only from sources whose terms
+  allow it.
+
+## Hosting
+
+GitHub Pages from `main`, repo root. Planned move to private plus native Swift: `docs/native.md`.

@@ -1,0 +1,29 @@
+// Offline app shell. Bump VERSION whenever any file below changes, or phones keep the old copy.
+const VERSION = 'v1';
+const FILES = [
+  './', 'index.html', 'styles.css', 'manifest.webmanifest',
+  'src/app.js', 'src/catalog.js', 'src/catalog.json', 'src/events.js', 'src/measure.js', 'src/rotation.js', 'src/store.js',
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// Network first so updates land when online; cache when the gym has no signal.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request)
+    .then((res) => {
+      const copy = res.clone();
+      caches.open(VERSION).then((c) => c.put(e.request, copy));
+      return res;
+    })
+    .catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
