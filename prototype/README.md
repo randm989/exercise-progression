@@ -10,4 +10,8 @@ Open `/prototype/` on the Pages site. It's separate from the app and shares no c
   wasn't run.
 - three.js r170 (`vendor/three.module.min.js`, MIT, see `vendor/three-LICENSE.txt`).
 - Barlow and Barlow Condensed fonts (`fonts/`, SIL Open Font License, see `fonts/OFL.txt`).
-- The body is a stand-in mannequin made from primitives. The plan is muscle meshes from Tripo or Open3DModel.
+- The body (`models/body.glb`) was generated with Tripo AI (tripo3d.ai, text to model, task bc938acc, model
+  v3.1) from the round-2 prompt in `docs/tripo-prompts.md`, then oriented, scaled to 1.8 m and given a muscle
+  group per vertex by `models/tools/` (numpy). Rebuild: put Tripo's `body-7.glb` next to the tools and run
+  `python3 write.py ../body.glb`. Groups come from height bands, distance from the arm axis and front/back of
+  each slice, smoothed over mesh neighbours. Boundaries are approximate.

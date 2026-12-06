@@ -156,66 +156,52 @@ const rim = new THREE.DirectionalLight(0xffd9a0, 1.8); rim.position.set(-2, 2, -
 
 const body = new THREE.Group();
 scene.add(body);
-const baseMat = new THREE.MeshStandardMaterial({ color: 0x2b2621, roughness: 0.7, metalness: 0.1 });
-const muscleMeshes = [];
+const BASE = new THREE.Color('#2b2621');
 
-function blob(parent, mat, pos, scale, rot = [0, 0, 0]) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat);
-  m.position.set(...pos); m.scale.set(...scale); m.rotation.set(...rot);
-  parent.add(m);
-  return m;
-}
-function limb(parent, mat, pos, r, len, rot = [0, 0, 0]) {
-  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 8, 20), mat);
-  m.position.set(...pos); m.rotation.set(...rot);
-  parent.add(m);
-  return m;
-}
-function muscle(group, pos, scale, rot) {
-  const lv = groupLevel(group);
-  const mat = new THREE.MeshStandardMaterial({
-    color: LEVEL_COLORS[lv], roughness: 0.38, metalness: lv ? 0.35 : 0,
-    emissive: lv ? LEVEL_COLORS[lv] : '#000000', emissiveIntensity: lv ? 0.08 : 0,
-    
-  });
-  const m = blob(body, mat, pos, scale, rot);
-  m.userData.group = group;
-  muscleMeshes.push(m);
-  return m;
-}
-const both = (fn) => { fn(1); fn(-1); };
+// Body: Tripo model (task bc938acc), muscle group baked per vertex by seg.py into the _MUSCLE attribute.
+let bodyMesh = null, groupOf = null, groupNames = [], colors = null;
+const vertsOf = {};
 
-// Skeleton of the mannequin (base material), then muscle shells on top. Faces +z.
-blob(body, baseMat, [0, 1.69, 0], [0.1, 0.12, 0.105]);
-limb(body, baseMat, [0, 1.56, 0], 0.05, 0.06);
-blob(body, baseMat, [0, 1.25, 0], [0.155, 0.23, 0.09]);
-blob(body, baseMat, [0, 0.96, 0], [0.15, 0.095, 0.1]);
-both((s) => {
-  limb(body, baseMat, [s * 0.255, 1.25, 0], 0.038, 0.22, [0, 0, s * 0.08]);
-  limb(body, baseMat, [s * 0.285, 1.0, 0.01], 0.033, 0.2, [0, 0, s * 0.05]);
-  blob(body, baseMat, [s * 0.3, 0.84, 0.015], [0.038, 0.055, 0.025]);
-  limb(body, baseMat, [s * 0.09, 0.7, 0], 0.058, 0.3);
-  limb(body, baseMat, [s * 0.09, 0.31, 0], 0.042, 0.3);
-  blob(body, baseMat, [s * 0.09, 0.05, 0.05], [0.045, 0.03, 0.1]);
-});
+async function loadBody() {
+  const buf = await (await fetch('./models/body.glb')).arrayBuffer();
+  const dv = new DataView(buf);
+  const jsonLen = dv.getUint32(12, true);
+  const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+  const binStart = 20 + jsonLen + 8;
+  const Types = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+  const width = { SCALAR: 1, VEC3: 3 };
+  const read = (i) => {
+    const a = gltf.accessors[i], v = gltf.bufferViews[a.bufferView];
+    return new Types[a.componentType](buf, binStart + v.byteOffset + (a.byteOffset || 0), a.count * width[a.type]);
+  };
+  const prim = gltf.meshes[0].primitives[0];
+  groupNames = gltf.meshes[0].extras.muscleGroups;
+  groupOf = read(prim.attributes._MUSCLE);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(read(prim.attributes.POSITION), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(read(prim.attributes.NORMAL), 3));
+  geo.setIndex(new THREE.BufferAttribute(read(prim.indices), 1));
+  colors = new THREE.BufferAttribute(new Float32Array(groupOf.length * 3), 3);
+  geo.setAttribute('color', colors);
+  groupOf.forEach((g, i) => (vertsOf[groupNames[g]] ||= []).push(i));
+  bodyMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.18 }));
+  body.add(bodyMesh);
+  paint();
+}
 
-// Muscle shells.
-both((s) => {
-  muscle('chest', [s * 0.08, 1.37, 0.07], [0.1, 0.078, 0.055], [0, 0, s * -0.15]);
-  muscle('frontDelts', [s * 0.2, 1.43, 0.03], [0.066, 0.072, 0.06]);
-  muscle('rearDelts', [s * 0.2, 1.43, -0.035], [0.064, 0.07, 0.056]);
-  muscle('lats', [s * 0.11, 1.25, -0.05], [0.09, 0.165, 0.06], [0, 0, s * 0.18]);
-  muscle('biceps', [s * 0.257, 1.27, 0.022], [0.05, 0.11, 0.042], [0, 0, s * 0.08]);
-  muscle('triceps', [s * 0.255, 1.27, -0.024], [0.05, 0.115, 0.042], [0, 0, s * 0.08]);
-  muscle('forearms', [s * 0.286, 1.01, 0.012], [0.05, 0.12, 0.05], [0, 0, s * 0.05]);
-  muscle('glutes', [s * 0.075, 0.93, -0.055], [0.09, 0.09, 0.07]);
-  muscle('quads', [s * 0.09, 0.72, 0.028], [0.08, 0.18, 0.06]);
-  muscle('hamstrings', [s * 0.09, 0.71, -0.028], [0.075, 0.17, 0.057]);
-  muscle('calves', [s * 0.09, 0.36, -0.022], [0.056, 0.12, 0.05]);
-});
-muscle('abs', [0, 1.13, 0.065], [0.09, 0.14, 0.045]);
-muscle('upperBack', [0, 1.42, -0.055], [0.16, 0.085, 0.06]);
-muscle('lowerBack', [0, 1.06, -0.065], [0.09, 0.08, 0.04]);
+// Colour every group by its tier; the selected one glows toward white.
+const tmp = new THREE.Color(), WHITE = new THREE.Color('#fff6e8');
+function paint(glow = 0) {
+  if (!bodyMesh) return;
+  for (const [name, idx] of Object.entries(vertsOf)) {
+    if (name === 'none') tmp.copy(BASE);
+    else tmp.set(LEVEL_COLORS[groupLevel(name)]);
+    if (name === selected) tmp.lerp(WHITE, glow);
+    for (const i of idx) colors.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  }
+  colors.needsUpdate = true;
+}
+loadBody();
 
 // Plinth.
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 64), new THREE.MeshBasicMaterial({ color: 0xe2b84a, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
@@ -256,19 +242,15 @@ function pick(e) {
   const r = stage.getBoundingClientRect();
   ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
-  const hit = ray.intersectObjects(muscleMeshes)[0];
-  select(hit ? hit.object.userData.group : null);
+  const hit = bodyMesh && ray.intersectObject(bodyMesh)[0];
+  const name = hit ? groupNames[groupOf[hit.face.a]] : null;
+  select(name && name !== 'none' ? name : null);
 }
 
 
 function select(group) {
   selected = group;
-  for (const m of muscleMeshes) {
-    const on = m.userData.group === group;
-    const lv = groupLevel(m.userData.group);
-    m.material.emissiveIntensity = on ? 0.6 : lv ? 0.08 : 0;
-    if (!lv) m.material.emissive.set(on ? '#6b6158' : '#000000');
-  }
+  paint();
   const el = document.getElementById('muscle');
   if (!group) {
     el.innerHTML = '<div class="eyebrow">Tap a muscle</div><div class="empty">See which tests train it and your rank in each.</div>';
@@ -293,7 +275,7 @@ renderer.setAnimationLoop(() => {
   rotY += (target - rotY) * Math.min(1, dt * 10);
   body.rotation.y = rotY;
   const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3);
-  if (selected) for (const m of muscleMeshes) if (m.userData.group === selected) m.material.emissiveIntensity = 0.3 + 0.4 * pulse;
+  if (selected) paint(0.15 + 0.3 * pulse);
   ring.material.opacity = 0.25 + 0.15 * pulse;
   renderer.render(scene, camera);
 });
@@ -357,11 +339,7 @@ function save(t, v) {
     promoted ? `Promoted to ${rankName(t, after)}` : climbed ? `${rankName(t, after)}` : pb ? `New best ${fmt(t, v)}` : `Logged ${fmt(t, v)}`,
     `${t.name} · ${pb ? 'personal best' : 'no change to rank'}`);
   renderAll();
-  for (const m of muscleMeshes) {
-    const lv = groupLevel(m.userData.group);
-    m.material.color.set(LEVEL_COLORS[lv]);
-    if (lv) m.material.emissive.set(LEVEL_COLORS[lv]);
-  }
+  paint();
   const g = Object.entries(t.muscles).sort((a, b) => b[1] - a[1])[0][0];
   select(g);
   setView(BACK.includes(g) ? 'back' : 'front');
