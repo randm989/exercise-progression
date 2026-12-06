@@ -18,3 +18,8 @@ export function benchmarkEvent({ test, place, value, inputs, at, note, id }) {
     ...(note ? { note } : {}),
   };
 }
+
+// Withdraws an earlier event. Shared logs are append-only unions by id, so a delete travels as its own event.
+export function retractEvent(target, at = new Date()) {
+  return { schema: SCHEMA, id: crypto.randomUUID(), source: SOURCE, type: 'gamify.retract', at: new Date(at).toISOString(), target };
+}

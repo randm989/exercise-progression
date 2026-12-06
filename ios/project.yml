@@ -22,6 +22,11 @@ targets:
       - path: ../icons
         type: folder
         buildPhase: resources
+      # Untracked, this Mac only: events-url.txt, the Mac's event store over Tailscale (no hostnames in the repo).
+      - path: local
+        type: folder
+        buildPhase: resources
+        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.joshrutz.exercise

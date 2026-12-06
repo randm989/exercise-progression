@@ -2,7 +2,8 @@
 
 Josh wants exercise-progression, game-nav and house-view to read and write one shared data source. How they'll
 mix is still undecided. So the shared part for now is a single event shape that any of them can write or read.
-Home Assistant (already house-view's hub) is the planned place for events to meet; that sync isn't built yet.
+For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't ready yet): game-nav's
+`mac/events/events.py`, reachable only on the tailnet.
 
 ## `gamify.event/1`
 
@@ -30,7 +31,16 @@ Home Assistant (already house-view's hub) is the planned place for events to mee
   for the trap bar, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
   just `value`.
 
+- `gamify.retract`: `target` is the id of an earlier event that was deleted. Logs only grow, so a delete travels
+  as its own event; readers drop the target.
+
 ## Where events live today
 
-On the phone, in `localStorage` (`ep.events`). Export in Settings writes `{ exported, events, settings }` as JSON.
-Import merges by `id`. Sync will send the same events, so nothing logged before sync exists gets lost.
+On the phone, in `localStorage` (`ep.events`, deletions in `ep.retracts`). Export in Settings writes
+`{ exported, events, settings }` as JSON. Import merges by `id`.
+
+The iPhone app ("Progress", `ios/`) also POSTs every event and retraction to the Mac's store
+(`{"events": [...]}`; the store keeps each id once) when it opens, comes back to the front, and after each log,
+delete or import. Settings shows when that last worked. The Mac's address comes from the untracked
+`ios/local/events-url.txt` at build time; the browser copy has no address and doesn't sync. The phone is the
+source of truth for its own results: nothing is read back from the Mac yet.

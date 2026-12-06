@@ -194,6 +194,7 @@ function entryForm(test, place) {
     if (!r) return;
     const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id));
     store.addEvent(benchmarkEvent({ test, place, value: r.value, inputs: r.inputs, at: new Date() }));
+    syncNow();
     const pb = !before || isBetter(test, r.value, before.value);
     for (const k in swapped) delete swapped[k];
     lastSaved[test.id] = `Saved ${formatValue(test, r.value)}.${pb ? ' New personal best.' : ` Best is ${formatValue(test, before.value)}.`}`;
@@ -270,7 +271,7 @@ function renderProgress() {
 function deleteButton(id) {
   const b = h('button', { 'aria-label': 'Delete result' }, '✕');
   b.addEventListener('click', () => {
-    if (b.classList.contains('armed')) { store.deleteEvent(id); render(); return; }
+    if (b.classList.contains('armed')) { store.deleteEvent(id); syncNow(); render(); return; }
     b.classList.add('armed'); b.textContent = 'Delete?';
     setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000);
   });
@@ -310,7 +311,7 @@ function renderSettings() {
         } }), plabel)))));
   }
   out.push(h('h2', {}, 'Backup'),
-    h('p', { class: 'note' }, 'Results live only on this phone until sync exists. Export a backup now and then.'),
+    h('p', { class: 'note', id: 'sync-note' }, syncNote()),
     h('div', { class: 'row' },
       h('button', { class: 'primary', onclick: exportData }, 'Export'),
       h('label', { class: 'primary', style: 'text-align:center;display:block;width:100%;font-weight:700;padding:14px;border-radius:12px;background:var(--line)' },
@@ -336,12 +337,30 @@ async function importData(e) {
     const parsed = JSON.parse(await e.target.files[0].text());
     const { events, added } = store.mergeEvents(store.loadEvents(), parsed.events ?? []);
     store.saveEvents(events);
+    syncNow();
     msg.textContent = `Imported ${added} new result${added === 1 ? '' : 's'}.`;
   } catch {
     msg.textContent = 'That file is not an export from this app.';
   }
 }
 
+// The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
+function syncNow() {
+  if (!window.EP_SYNC_URL) return;
+  store.sync(window.EP_SYNC_URL).then(() => { if (tab === 'settings') document.querySelector('#sync-note')?.replaceChildren(syncNote()); });
+}
+
+function syncNote() {
+  const s = window.EP_SYNC_URL && store.syncStatus();
+  if (!window.EP_SYNC_URL) return 'Results live only on this phone. Export a backup now and then.';
+  if (!s) return 'Results are sent to the Mac over Tailscale.';
+  const time = new Date(s.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return s.ok ? `All results sent to the Mac at ${time}.`
+    : `Couldn't reach the Mac at ${time} (is Tailscale on?). Results are safe here and go next time.`;
+}
+
 render();
+syncNow();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 store.askPersist();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
