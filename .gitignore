@@ -4,3 +4,4 @@ node_modules/
 ios/*.xcodeproj/
 ios/build/
 xcuserdata/
+ios/local/

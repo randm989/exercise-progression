@@ -12,11 +12,24 @@ struct ExerciseApp: App {
 struct WebShell: UIViewRepresentable {
     static let start = URL(string: "exercise://app/index.html")!
 
+    /// The Mac's event store, from the untracked local/events-url.txt bundled at build time; https only.
+    static let syncURL: String? = {
+        guard let file = Bundle.main.url(forResource: "events-url", withExtension: "txt", subdirectory: "local"),
+              let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+        let url = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return url.hasPrefix("https://") ? url : nil
+    }()
+
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: "exercise")
+        if let url = Self.syncURL, let json = try? JSONEncoder().encode(url),
+           let js = String(data: json, encoding: .utf8) {
+            config.userContentController.addUserScript(WKUserScript(
+                source: "window.EP_SYNC_URL = \(js);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         let view = WKWebView(frame: .zero, configuration: config)
         view.navigationDelegate = context.coordinator
         view.scrollView.contentInsetAdjustmentBehavior = .never

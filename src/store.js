@@ -1,6 +1,11 @@
 // Everything lives on the phone, in localStorage. Export makes a JSON backup; import merges by event id.
+// The iPhone app also sends every event to the Mac's event store (sync below); the browser copy doesn't.
+import { retractEvent } from './events.js';
+
 const EVENTS = 'ep.events';
 const SETTINGS = 'ep.settings';
+const RETRACTS = 'ep.retracts';
+const SYNC = 'ep.sync';
 
 function read(key, fallback) {
   try {
@@ -26,6 +31,29 @@ export function addEvent(event) {
 
 export function deleteEvent(id) {
   saveEvents(loadEvents().filter((e) => e.id !== id));
+  localStorage.setItem(RETRACTS, JSON.stringify([...read(RETRACTS, []), retractEvent(id)]));
+}
+
+// Sends every event and retraction; the store keeps each id once, so resending is harmless.
+// shortcut: sends the whole log each time, fine for hundreds of results; send only unsent ones if it grows large.
+export async function sync(url, fetchFn = fetch) {
+  let ok = false;
+  try {
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ events: [...loadEvents(), ...read(RETRACTS, [])] }),
+      signal: AbortSignal.timeout(15000),
+    });
+    ok = res.ok;
+  } catch { /* offline or Tailscale off: try again next time */ }
+  const status = { at: new Date().toISOString(), ok };
+  localStorage.setItem(SYNC, JSON.stringify(status));
+  return status;
+}
+
+export function syncStatus() {
+  return read(SYNC, null);
 }
 
 export function loadSettings() {
