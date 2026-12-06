@@ -190,13 +190,64 @@ async function loadBody() {
 }
 
 // Colour every group by its tier; the selected one glows toward white.
-const tmp = new THREE.Color(), WHITE = new THREE.Color('#fff6e8');
-function paint(glow = 0) {
+const tmp = new THREE.Color(), WHITE = new THREE.Color('#fff6e8'), SOCKET = new THREE.Color('#120f0c');
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Focus: a copy of the group's faces lifts out along each side's average normal; the body keeps a dark socket.
+// Pieces slide back in and are removed once home.
+const pieces = [];
+const MIDLINE = new Set(['upperBack', 'lowerBack', 'abs']);
+function popOut(name) {
+  for (const p of pieces) p.userData.goal = 0;
+  if (!name || !bodyMesh) return;
+  const pos = bodyMesh.geometry.attributes.position, nor = bodyMesh.geometry.attributes.normal, idx = bodyMesh.geometry.index.array;
+  const id = groupNames.indexOf(name);
+  const sides = new Map();
+  for (let f = 0; f < idx.length; f += 3) {
+    const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+    if ((groupOf[a] === id) + (groupOf[b] === id) + (groupOf[c] === id) < 2) continue;
+    const cx = pos.getX(a) + pos.getX(b) + pos.getX(c);
+    const side = MIDLINE.has(name) ? 0 : Math.sign(cx);
+    if (!sides.has(side)) sides.set(side, { map: new Map(), pos: [], nor: [], idx: [], dir: new THREE.Vector3() });
+    const s = sides.get(side);
+    for (const v of [a, b, c]) {
+      if (!s.map.has(v)) {
+        s.map.set(v, s.map.size);
+        s.pos.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+        s.nor.push(nor.getX(v), nor.getY(v), nor.getZ(v));
+        s.dir.x += nor.getX(v); s.dir.y += nor.getY(v); s.dir.z += nor.getZ(v);
+      }
+      s.idx.push(s.map.get(v));
+    }
+  }
+  const lv = groupLevel(name);
+  for (const s of sides.values()) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(s.nor, 3));
+    g.setIndex(s.idx);
+    const col = lv ? LEVEL_COLORS[lv] : '#6b6158';
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.15, roughness: 0.35, metalness: lv ? 0.3 : 0, side: THREE.DoubleSide }));
+    m.userData = { name, dir: s.dir.normalize(), t: REDUCED ? 1 : 0, goal: 1 };
+    body.add(m); pieces.push(m);
+  }
+}
+function stepPieces(dt, pulse) {
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const m = pieces[i], u = m.userData;
+    u.t = REDUCED ? u.goal : u.t + (u.goal - u.t) * Math.min(1, dt * 7);
+    m.position.copy(u.dir).multiplyScalar(0.11 * u.t);
+    m.material.emissiveIntensity = u.goal ? 0.15 + 0.25 * pulse : 0.1;
+    if (!u.goal && u.t < 0.01) { body.remove(m); m.geometry.dispose(); m.material.dispose(); pieces.splice(i, 1); paint(); }
+  }
+}
+function paint() {
   if (!bodyMesh) return;
+  const sockets = new Set(pieces.map((p) => p.userData.name));
   for (const [name, idx] of Object.entries(vertsOf)) {
     if (name === 'none') tmp.copy(BASE);
     else tmp.set(LEVEL_COLORS[groupLevel(name)]);
-    if (name === selected) tmp.lerp(WHITE, glow);
+    if (sockets.has(name)) tmp.copy(SOCKET);
     for (const i of idx) colors.setXYZ(i, tmp.r, tmp.g, tmp.b);
   }
   colors.needsUpdate = true;
@@ -250,6 +301,7 @@ function pick(e) {
 
 function select(group) {
   selected = group;
+  popOut(group);
   paint();
   const el = document.getElementById('muscle');
   if (!group) {
@@ -275,7 +327,7 @@ renderer.setAnimationLoop(() => {
   rotY += (target - rotY) * Math.min(1, dt * 10);
   body.rotation.y = rotY;
   const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3);
-  if (selected) paint(0.15 + 0.3 * pulse);
+  stepPieces(dt, pulse);
   ring.material.opacity = 0.25 + 0.15 * pulse;
   renderer.render(scene, camera);
 });
