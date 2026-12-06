@@ -64,6 +64,15 @@ cost.
 You'd also need a plain body base (the main prompt with "smooth mannequin, no muscle definition") for the pieces
 to sit on.
 
+## What happened (2026-12-06)
+
+Round 1 with the prompt above gave four bodybuilder-style figures in a T-pose, all with a sculpted brief.
+Josh is 6'4" and about 220 lb, so round 2 asked for a "tall lean athletic ... rower and swimmer build", arms
+hanging at 30 degrees, and "featureless sculpture like a store mannequin" (Tripo's content filter rejects
+plainer wording for the hips). Josh picked round-2 body 7 (seed 7707). Abs still came out more cut than asked,
+and a faint brief line remains. API notes: `https://openapi.tripo3d.ai/v3`, `POST /generation/text-to-model`,
+model `v3.1-20260211`, `texture:false`, `face_limit:40000`, 10 credits each.
+
 ## After generating
 
 Put the chosen GLB in the project files, or commit it to `prototype/models/`. A session then wires it into the
