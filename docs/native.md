@@ -13,3 +13,21 @@ account is approved (Apple Watch and HealthKit need native). Keep the web versio
   event id.
 - Going private: GitHub Pages on a free account only serves public repos. When the repo goes private, the web
   version needs another host (Cloudflare Pages, or the Mac mini), or retires once the native app ships.
+
+## The WKWebView shell (`ios/`, built on the Mac)
+
+`ios/project.yml` (XcodeGen) bundles `index.html`, `styles.css`, `src/` and `icons/` into an app called "Progress"
+(`com.joshrutz.exercise`) and serves them from `exercise://app/`, so it works offline with no service worker. Results
+live in the app's own web storage, separate from the Safari home-screen copy: move them with Export in Safari, then
+Import in the app. Build and install, on the Mac:
+
+```sh
+cd ios && xcodegen
+. ~/.houseview/build.env && xcodebuild -project Exercise.xcodeproj -scheme Exercise -destination 'generic/platform=iOS' \
+  -derivedDataPath build -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM_ID" build
+xcrun devicectl device install app --device <phone id> build/Build/Products/Debug-iphoneos/Exercise.app
+```
+
+Free Personal Team: the install expires after 7 days (reinstall to renew), and at most 3 such apps fit on the phone
+(Game Nav, House View and this one fill it). Checked in the simulator (2026-12-06): the app opens, a logged result
+survives a relaunch. Not checked: Export's share sheet inside the app.
