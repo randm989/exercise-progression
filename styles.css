@@ -58,3 +58,13 @@ ul.plan li { align-items: baseline; gap: 12px; }
 ul.plan li span:first-child { white-space: nowrap; color: var(--text); }
 ul.plan li span:last-child { text-align: right; }
 ul.plan b { color: var(--text); }
+.body { margin: 0 -16px 8px; }
+.body .stage { position: relative; height: 56vh; max-height: 520px; }
+.body .stage canvas { display: block; width: 100%; height: 100%; }
+.body .views { position: absolute; top: 6px; right: 16px; display: flex; gap: 6px; }
+.body .views button { background: var(--card); border: 1px solid var(--line); color: var(--dim); font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; }
+.body .muscle { padding: 4px 16px 0; min-height: 64px; }
+.body .mname { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.body ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.body li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.body .dim { color: var(--dim); white-space: nowrap; }

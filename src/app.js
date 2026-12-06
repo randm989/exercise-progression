@@ -3,6 +3,7 @@ import { e1rm, formatValue, isBetter, parseTime } from './measure.js';
 import { DEFAULTS, localDay, placesFor, planSchedule } from './rotation.js';
 import { benchmarkEvent } from './events.js';
 import * as store from './store.js';
+import { GROUPS, mountBody, muscleHeat } from './body.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -28,6 +29,7 @@ function shortDate(d) {
 
 function render() {
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+  if (tab === 'progress') bodyView().resume(); else body?.view.pause();
   view.replaceChildren(...{ next: renderNext, progress: renderProgress, settings: renderSettings }[tab]());
   window.scrollTo(0, 0);
 }
@@ -245,9 +247,42 @@ function sparkline(test, history) {
   return svg;
 }
 
+// ---------- Body (Progress tab) ----------
+// One WebGL view kept across renders; paused off this tab.
+let body = null, focus = null;
+function bodyView() {
+  if (!body) {
+    const stage = h('div', { class: 'stage' });
+    const views = h('div', { class: 'views' }, ['front', 'back'].map((v) => h('button', { onclick: () => body.view.turn(v) }, v === 'front' ? 'Front' : 'Back')));
+    const panel = h('div', { class: 'muscle' });
+    stage.append(views);
+    body = { el: h('div', { class: 'body' }, stage, panel), panel };
+    body.view = mountBody(stage, { onSelect: (g) => { focus = g; renderMuscle(); } });
+  }
+  return body.view;
+}
+
+function renderMuscle() {
+  const events = store.loadEvents();
+  const { panel } = body;
+  if (!focus) {
+    panel.replaceChildren(h('p', { class: 'note' }, 'Tap a muscle to see the tests that work it. Muscles glow brighter the more recently your tests worked them, fading over 6 weeks.'));
+    return;
+  }
+  const role = ['', 'minor', 'secondary', 'primary'];
+  const tests = TESTS.filter((t) => t.muscles?.[focus]).sort((a, b) => b.muscles[focus] - a.muscles[focus]);
+  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('ul', {}, tests.map((t) => {
+    const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+    return h('li', {}, h('span', {}, h('b', {}, t.name), ` · ${role[t.muscles[focus]]}`),
+      h('span', { class: 'dim' }, last ? `${formatValue(t, last.value)} · ${shortDate(last.at)}` : 'not tested yet'));
+  })));
+}
+
 function renderProgress() {
   const events = store.loadEvents();
-  const out = [h('h1', {}, 'Progress')];
+  bodyView().setHeat(muscleHeat(TESTS, events));
+  renderMuscle();
+  const out = [h('h1', {}, 'Progress'), body.el];
   for (const [axis, label] of Object.entries(AXES)) {
     out.push(h('h2', {}, label));
     const tests = TESTS.filter((t) => t.axis === axis && events.some((e) => e.test === t.id));

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -21,7 +21,15 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "pull",
-      "how": "Dead hang start, overhand grip, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom. Stop at the first rep that misses either."
+      "how": "Dead hang start, overhand grip, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom. Stop at the first rep that misses either.",
+      "muscles": {
+        "lats": 3,
+        "rearDelts": 3,
+        "upperBack": 2,
+        "biceps": 2,
+        "forearms": 1,
+        "abs": 1
+      }
     },
     {
       "id": "chinups_strict",
@@ -35,7 +43,14 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "pull",
-      "how": "Underhand grip, shoulder width, dead hang start, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom."
+      "how": "Underhand grip, shoulder width, dead hang start, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom.",
+      "muscles": {
+        "lats": 3,
+        "biceps": 3,
+        "upperBack": 2,
+        "rearDelts": 2,
+        "forearms": 1
+      }
     },
     {
       "id": "trapbar_5",
@@ -49,7 +64,15 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "hinge",
-      "how": "Warm up, then one set of 5 at a weight where you could have done 1 or 2 more. Every rep stands fully upright. Never grind or go to failure. Log the weight and how many reps you had left."
+      "how": "Warm up, then one set of 5 at a weight where you could have done 1 or 2 more. Every rep stands fully upright. Never grind or go to failure. Log the weight and how many reps you had left.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lowerBack": 2,
+        "upperBack": 1,
+        "forearms": 1
+      }
     },
     {
       "id": "dead_hang",
@@ -63,7 +86,12 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
-      "how": "Overhand grip, arms straight, feet off the floor. Time from feet up to the moment either hand lets go."
+      "how": "Overhand grip, arms straight, feet off the floor. Time from feet up to the moment either hand lets go.",
+      "muscles": {
+        "forearms": 3,
+        "lats": 2,
+        "upperBack": 1
+      }
     },
     {
       "id": "flexed_arm_hang",
@@ -77,7 +105,13 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "pull",
-      "how": "Step or jump up so your chin is above the bar, underhand grip. Time until your chin touches or drops below the bar."
+      "how": "Step or jump up so your chin is above the bar, underhand grip. Time until your chin touches or drops below the bar.",
+      "muscles": {
+        "biceps": 3,
+        "lats": 3,
+        "forearms": 2,
+        "upperBack": 2
+      }
     },
     {
       "id": "farmer_hold",
@@ -91,7 +125,13 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
-      "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. Use the same weight each time so results compare; log it."
+      "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. Use the same weight each time so results compare; log it.",
+      "muscles": {
+        "forearms": 3,
+        "upperBack": 2,
+        "abs": 1,
+        "lowerBack": 1
+      }
     },
     {
       "id": "broad_jump",
@@ -105,7 +145,13 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "jump",
-      "how": "Toes behind a line, two-foot takeoff, no step. Measure from the line to the back of your rearmost heel. Best of 3. A jump only counts if you land without falling back or stepping."
+      "how": "Toes behind a line, two-foot takeoff, no step. Measure from the line to the back of your rearmost heel. Best of 3. A jump only counts if you land without falling back or stepping.",
+      "muscles": {
+        "glutes": 3,
+        "quads": 3,
+        "hamstrings": 2,
+        "calves": 2
+      }
     },
     {
       "id": "grip_dyno",
@@ -117,7 +163,10 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
-      "how": "Best of 3 squeezes per hand, standing, arm at your side. Log the better hand. Off until you have a dynamometer: turn it on in Settings."
+      "how": "Best of 3 squeezes per hand, standing, arm at your side. Log the better hand. Off until you have a dynamometer: turn it on in Settings.",
+      "muscles": {
+        "forearms": 3
+      }
     },
     {
       "id": "row_500",
@@ -133,7 +182,18 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
-      "how": "Concept2, drag factor about 110 to 130. Log the time from the PM5."
+      "how": "Concept2, drag factor about 110 to 130. Log the time from the PM5.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "row_1min",
@@ -148,7 +208,18 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "row",
-      "how": "Concept2, 1:00 timed piece after a full warm-up. Log the distance from the PM5."
+      "how": "Concept2, 1:00 timed piece after a full warm-up. Log the distance from the PM5.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "row_20min_r20",
@@ -163,7 +234,18 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "row",
-      "how": "Concept2, 20:00 timed piece. Keep the stroke rate at 20 or below the whole way (watch the s/m number). Log the distance. It doesn't count if your rate went over 20 for more than a few strokes."
+      "how": "Concept2, 20:00 timed piece. Keep the stroke rate at 20 or below the whole way (watch the s/m number). Log the distance. It doesn't count if your rate went over 20 for more than a few strokes.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "row_2k",
@@ -179,7 +261,18 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
-      "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5."
+      "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "row_1k",
@@ -195,7 +288,18 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
-      "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5."
+      "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "row_5k",
@@ -211,7 +315,18 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
-      "how": "Concept2, steady pace you can hold. Log the time from the PM5."
+      "how": "Concept2, steady pace you can hold. Log the time from the PM5.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "row_30min",
@@ -226,7 +341,18 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "row",
-      "how": "Concept2, 30:00 timed piece. Log the distance from the PM5."
+      "how": "Concept2, 30:00 timed piece. Log the distance from the PM5.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "lats": 2,
+        "upperBack": 2,
+        "lowerBack": 2,
+        "biceps": 1,
+        "abs": 1,
+        "calves": 1
+      }
     },
     {
       "id": "cooper_12min",
@@ -240,7 +366,13 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "run",
-      "how": "Treadmill at 1% incline. Run or walk as far as you can in 12:00, changing speed whenever you like. Log the distance from the treadmill in miles."
+      "how": "Treadmill at 1% incline. Run or walk as far as you can in 12:00, changing speed whenever you like. Log the distance from the treadmill in miles.",
+      "muscles": {
+        "calves": 3,
+        "quads": 3,
+        "glutes": 2,
+        "hamstrings": 2
+      }
     }
   ]
 }
