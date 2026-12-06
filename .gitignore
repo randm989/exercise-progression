@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+# iPhone shell (ios/, built on the Mac): generated project and build output.
+ios/*.xcodeproj/
+ios/build/
+xcuserdata/
