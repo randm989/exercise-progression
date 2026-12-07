@@ -23,8 +23,8 @@ export function muscleHeat(tests, events, now = Date.now()) {
   return heat;
 }
 
-const BASE = new THREE.Color('#262c33'), COOL = new THREE.Color('#3a4652'), WARM = new THREE.Color('#f0a030'),
-  HOT = new THREE.Color('#ffe2a8'), SOCKET = new THREE.Color('#0b0e11');
+const BASE = new THREE.Color('#2a2724'), COOL = new THREE.Color('#8a8278'), WARM = new THREE.Color('#e8a33d'),
+  HOT = new THREE.Color('#ffe2a8'), SOCKET = new THREE.Color('#0f0e0d');
 export function heatColor(v, out = new THREE.Color()) {
   if (v <= 0) return out.copy(COOL);
   return v < 0.7 ? out.copy(COOL).lerp(WARM, v / 0.7) : out.copy(WARM).lerp(HOT, (v - 0.7) / 0.3);

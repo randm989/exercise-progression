@@ -23,6 +23,22 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
+// Line icons (lucide shapes), drawn in the text color.
+const ICONS = {
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name];
+  return s;
+}
+
+function daysUntil(d) {
+  return Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+}
+
 function shortDate(d) {
   return new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
@@ -42,7 +58,7 @@ document.getElementById('tabs').addEventListener('click', (e) => {
 // ---------- Next ----------
 
 function relDay(d) {
-  const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  const diff = daysUntil(d);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
   return `${shortDate(d)} (in ${diff} days)`;
@@ -67,9 +83,15 @@ function renderNext() {
   // What to train toward: the next exhausting test.
   const nextMax = plan.flatMap((d) => d.tests.map((p) => ({ ...p, date: d.date }))).find((p) => p.test.effort === 'max' && p.status !== 'done');
   if (nextMax) {
-    out.push(h('div', { class: 'focus' }, h('div', { class: 'note' }, 'Next all-out test'),
-      h('div', { class: 'focus-name' }, nextMax.test.name), h('div', {}, relDay(nextMax.date),
-        relDay(nextMax.date) === 'Today' ? ' · do it last, after the other tests' : ' · come in rested: no hard training the 2 days before')));
+    const days = daysUntil(nextMax.date);
+    out.push(h('section', { class: 'focus' },
+      h('div', { class: 'focus-text' },
+        h('div', { class: 'eyebrow' }, days === 0 ? 'Next all-out test' : `Next all-out test · ${shortDate(nextMax.date)}`),
+        h('div', { class: 'focus-name' }, nextMax.test.name),
+        h('div', { class: 'advice' }, days === 0 ? 'Do it last, after the other tests' : 'Come in rested, no hard training the 2 days before')),
+      days === 0
+        ? h('div', { class: 'count today' }, h('span', { class: 'fig' }, 'Today'))
+        : h('div', { class: 'count' }, h('span', { class: 'fig' }, String(days)), h('span', { class: 'unit' }, days === 1 ? 'day' : 'days'))));
   }
 
   out.push(h('h1', {}, "Today's tests"), seg);
@@ -89,21 +111,24 @@ function renderNext() {
     out.push(h('p', { class: 'note' }, `Also today, at the ${other.toLowerCase()}: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
   }
   if (ahead.length) {
-    out.push(h('h2', {}, 'Coming up'), h('div', { class: 'prog' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => h('li', {},
-      h('span', {}, relDay(d.date)),
-      h('span', {}, d.tests.map((p, i) => [i ? ', ' : '', p.test.effort === 'max' ? h('b', {}, p.test.name) : p.test.name]))))),
-      h('p', { class: 'note' }, 'Bold = all-out. The plan moves as you log, skip or miss days.')));
+    out.push(h('h2', {}, 'Coming up'), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
+      const n = daysUntil(d.date);
+      return h('li', {},
+        h('div', { class: 'when' }, h('b', {}, shortDate(d.date)), h('span', {}, n === 1 ? 'Tomorrow' : `In ${n} days`)),
+        h('div', { class: 'what' }, d.tests.map((p) => h('div', {}, p.test.name, p.test.effort === 'max' ? h('span', { class: 'tag' }, 'all-out') : null))));
+    }))),
+      h('p', { class: 'note' }, 'The plan moves as you log, skip or miss days'));
   }
   return out;
 }
 
 function statusLine(pick) {
   switch (pick.status) {
-    case 'done': return h('div', { class: 'status due' }, 'Done today');
-    case 'pinned': return h('div', { class: 'status due' }, 'Pinned in Settings');
-    case 'due': return h('div', { class: 'status due' }, 'Due today');
-    case 'overdue': return h('div', { class: 'status due' }, 'Overdue');
-    case 'first': return h('div', { class: 'status due' }, 'First time: sets your baseline');
+    case 'done': return h('div', { class: 'status done' }, 'Done today');
+    case 'pinned': return h('div', { class: 'status' }, 'Pinned in Settings');
+    case 'due': return h('div', { class: 'status' }, 'Due today');
+    case 'overdue': return h('div', { class: 'status' }, 'Overdue');
+    case 'first': return h('div', { class: 'status' }, 'First time, sets your baseline');
     case 'swapped': return h('div', { class: 'status' }, 'Your pick for today');
     default: return null;
   }
@@ -112,26 +137,28 @@ function statusLine(pick) {
 function testCard(pick, slot, place, settings, events, inPlan) {
   const test = pick.test;
   const card = h('section', { class: `card ${test.axis}` },
-    h('div', { class: 'axis' }, AXES[test.axis], test.effort === 'max' ? ' · all-out, do it last' : ''));
+    h('div', { class: 'axis' }, h('span', { class: `dot ${test.axis}` }), AXES[test.axis],
+      test.effort === 'max' ? h('span', { class: 'allout' }, '· All-out, do it last') : null));
   const history = events.filter((e) => e.test === test.id);
   const best = bestOf(test, history);
   card.append(
     h('div', { class: 'test-name' }, test.name),
     statusLine(pick),
-    h('details', {}, h('summary', {}, best ? `How to run it · Best ${formatValue(test, best.value)}` : 'How to run it'), h('p', {}, test.how)),
+    h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to run it',
+      best ? [' · Best ', h('span', { class: 'fig' }, formatValue(test, best.value))] : null), h('p', {}, test.how)),
   );
   if (pick.status === 'done') {
     const todays = history.filter((e) => localDay(e.at) === localDay(new Date())).at(-1);
-    card.append(h('div', { class: 'saved' }, lastSaved[test.id] || `Logged ${formatValue(test, todays.value)}.`));
+    card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value))));
     return card;
   }
   card.append(entryForm(test, place));
   const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
     others.length
-      ? h('select', { 'aria-label': 'Pick another test', style: 'width:auto;font-size:14px;padding:4px', onchange: (e) => {
+      ? h('select', { class: 'quiet', 'aria-label': 'Pick another test', onchange: (e) => {
           if (e.target.value) { swapped[slot] = e.target.value; render(); }
-        } }, h('option', { value: '' }, 'Pick another…'), others.map((t) => h('option', { value: t.id }, t.name)))
+        } }, h('option', { value: '' }, 'Pick another test'), others.map((t) => h('option', { value: t.id }, t.name)))
       : h('span'),
     pick.status === 'pinned' || pick.status === 'swapped' ? h('span') : h('button', { onclick: () => {
       const s = store.loadSettings(); s.skips = { ...s.skips, [test.id]: localDay(new Date()) }; store.saveSettings(s);
@@ -142,7 +169,7 @@ function testCard(pick, slot, place, settings, events, inPlan) {
 }
 
 function numberInput(name, label, attrs = {}) {
-  return h('label', { class: 'f' }, label, h('input', { name, type: 'number', inputmode: 'decimal', step: 'any', min: '0', ...attrs }));
+  return h('label', { class: 'f' }, label, h('input', { name, type: 'number', inputmode: 'decimal', step: 'any', min: '0', placeholder: '0', ...attrs }));
 }
 
 function entryForm(test, place) {
@@ -199,7 +226,8 @@ function entryForm(test, place) {
     syncNow();
     const pb = !before || isBetter(test, r.value, before.value);
     for (const k in swapped) delete swapped[k];
-    lastSaved[test.id] = `Saved ${formatValue(test, r.value)}.${pb ? ' New personal best.' : ` Best is ${formatValue(test, before.value)}.`}`;
+    lastSaved[test.id] = h('div', { class: 'saved' }, 'Saved', h('span', { class: 'fig' }, formatValue(test, r.value)),
+      pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value)}`));
     render();
   });
   return form;
@@ -214,7 +242,7 @@ function bestOf(test, history) {
 }
 
 function sparkline(test, history) {
-  const W = 300, H = 44, P = 4;
+  const W = 300, H = 40, P = 4;
   const vals = history.map((e) => e.value);
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const span = hi - lo || 1;
@@ -230,20 +258,18 @@ function sparkline(test, history) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('preserveAspectRatio', 'none');
   const color = `var(--${test.axis})`;
-  if (pts.length > 1) {
-    const line = document.createElementNS(ns, 'polyline');
-    line.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
-    line.setAttribute('fill', 'none');
-    line.setAttribute('stroke', color);
-    line.setAttribute('stroke-width', '2');
-    line.setAttribute('vector-effect', 'non-scaling-stroke');
-    svg.append(line);
-  }
-  for (const [x, y] of pts) {
-    const c = document.createElementNS(ns, 'circle');
-    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '3'); c.setAttribute('fill', color);
-    svg.append(c);
-  }
+  // A quiet baseline at the first result, the trend in the axis color, and the latest result marked.
+  const base = document.createElementNS(ns, 'line');
+  base.setAttribute('x1', P); base.setAttribute('x2', W - P); base.setAttribute('y1', pts[0][1]); base.setAttribute('y2', pts[0][1]);
+  base.setAttribute('stroke', 'var(--line-strong)'); base.setAttribute('stroke-dasharray', '2 4'); base.setAttribute('vector-effect', 'non-scaling-stroke');
+  const line = document.createElementNS(ns, 'polyline');
+  line.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', color);
+  line.setAttribute('stroke-width', '2');
+  line.setAttribute('stroke-linejoin', 'round');
+  line.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.append(base, line);
   return svg;
 }
 
@@ -253,7 +279,10 @@ let body = null, focus = null;
 function bodyView() {
   if (!body) {
     const stage = h('div', { class: 'stage' });
-    const views = h('div', { class: 'views' }, ['front', 'back'].map((v) => h('button', { onclick: () => body.view.turn(v) }, v === 'front' ? 'Front' : 'Back')));
+    const views = h('div', { class: 'views' }, ['front', 'back'].map((v) => h('button', { onclick: (e) => {
+      for (const b of views.children) b.classList.toggle('on', b === e.currentTarget);
+      body.view.turn(v);
+    } }, v === 'front' ? 'Front' : 'Back')));
     const panel = h('div', { class: 'muscle' });
     stage.append(views);
     body = { el: h('div', { class: 'body' }, stage, panel), panel };
@@ -266,15 +295,15 @@ function renderMuscle() {
   const events = store.loadEvents();
   const { panel } = body;
   if (!focus) {
-    panel.replaceChildren(h('p', { class: 'note' }, 'Tap a muscle to see the tests that work it. Muscles glow brighter the more recently your tests worked them, fading over 6 weeks.'));
+    panel.replaceChildren(h('p', { class: 'note' }, 'Tap a muscle to see the tests that work it. Brighter means a test worked it more recently, fading over 6 weeks.'));
     return;
   }
   const role = ['', 'minor', 'secondary', 'primary'];
   const tests = TESTS.filter((t) => t.muscles?.[focus]).sort((a, b) => b.muscles[focus] - a.muscles[focus]);
   panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('ul', {}, tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
-    return h('li', {}, h('span', {}, h('b', {}, t.name), ` · ${role[t.muscles[focus]]}`),
-      h('span', { class: 'dim' }, last ? `${formatValue(t, last.value)} · ${shortDate(last.at)}` : 'not tested yet'));
+    return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
+      last ? h('span', { class: 'dim' }, `${formatValue(t, last.value)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
   })));
 }
 
@@ -284,31 +313,56 @@ function renderProgress() {
   renderMuscle();
   const out = [h('h1', {}, 'Progress'), body.el];
   for (const [axis, label] of Object.entries(AXES)) {
-    out.push(h('h2', {}, label));
+    out.push(h('h2', {}, h('span', { class: `dot ${axis}` }), label));
     const tests = TESTS.filter((t) => t.axis === axis && events.some((e) => e.test === t.id));
     if (!tests.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
     for (const test of tests) {
       const history = events.filter((e) => e.test === test.id).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
       const best = bestOf(test, history);
+      const first = history[0], last = history.at(-1);
       out.push(h('div', { class: 'prog' },
-        h('div', { class: 'top' }, h('span', {}, test.name), h('span', { class: 'best' }, formatValue(test, best.value))),
-        sparkline(test, history),
-        h('ul', {}, history.slice().reverse().slice(0, 8).map((e) => h('li', {},
-          h('span', {}, `${shortDate(e.at)} · ${PLACES[e.place] ?? e.place}`),
-          h('span', {}, formatValue(test, e.value), ' ', deleteButton(e.id)),
-        ))),
+        h('div', { class: 'top' }, h('span', { class: 'name' }, test.name), bestFigure(test, best.value)),
+        h('div', { class: 'change' }, history.length > 1 ? changeLine(test, first, last) : `First result ${shortDate(first.at)}`),
+        history.length > 1 ? sparkline(test, history) : null,
+        h('details', {}, h('summary', {}, icon('chevron'), history.length === 1 ? 'History' : `${history.length} results`),
+          h('ul', {}, history.slice().reverse().map((e) => h('li', {},
+            h('span', {}, `${shortDate(e.at)} · ${PLACES[e.place] ?? e.place}`),
+            h('span', { class: 'v' }, formatValue(test, e.value), deleteButton(e.id)),
+          )))),
       ));
     }
   }
   return out;
 }
 
+// The best result as a monitor-style figure, its unit set smaller beside it.
+function bestFigure(test, value) {
+  const text = formatValue(test, value);
+  const m = text.match(/^([\d.:]+)\s*(.*)$/);
+  return h('span', { class: 'best fig' }, m ? m[1] : text, m?.[2] ? h('small', {}, m[2]) : null);
+}
+
+// "+17 s since Nov 10", "7.3 s faster since Nov 7": the change from the first result, and what it compares to.
+function changeLine(test, first, last) {
+  const d = last.value - first.value;
+  const better = isBetter(test, last.value, first.value);
+  const since = ` since ${shortDate(first.at)}`;
+  if (d === 0) return `Same as ${shortDate(first.at)}`;
+  let text;
+  if (test.kind === 'time') text = `${Math.abs(d).toFixed(1)} s ${d < 0 ? 'faster' : 'slower'}`;
+  else {
+    const unit = formatValue(test, Math.abs(d)).replace(/^[\d.]+\s*/, '').replace(' e1RM', '');
+    text = `${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 10) / 10} ${unit}`;
+  }
+  return [h('span', { class: better ? 'up' : '' }, text), since];
+}
+
 function deleteButton(id) {
-  const b = h('button', { 'aria-label': 'Delete result' }, '✕');
+  const b = h('button', { 'aria-label': 'Delete result' }, icon('x'));
   b.addEventListener('click', () => {
     if (b.classList.contains('armed')) { store.deleteEvent(id); syncNow(); render(); return; }
-    b.classList.add('armed'); b.textContent = 'Delete?';
-    setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000);
+    b.classList.add('armed'); b.replaceChildren('Delete');
+    setTimeout(() => { b.classList.remove('armed'); b.replaceChildren(icon('x')); }, 3000);
   });
   return b;
 }
@@ -318,26 +372,27 @@ function deleteButton(id) {
 function renderSettings() {
   const settings = store.loadSettings();
   const save = () => store.saveSettings(settings);
-  const choice = (label, key, def, values, fmt) => h('div', { class: 'set' }, h('label', { class: 'f' }, label,
+  const choice = (label, key, def, values, fmt) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings[key] = Number(e.target.value); save(); } },
-      values.map((v) => h('option', { value: v, selected: (settings[key] ?? def) === v }, fmt(v))))));
+      values.map((v) => h('option', { value: v, selected: (settings[key] ?? def) === v }, fmt(v)))));
   const out = [h('h1', {}, 'Settings'), h('h2', {}, 'Schedule'),
-    choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
-    choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7 (weekly)' : String(v))),
-    choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v)),
+    h('div', { class: 'group' },
+      choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
+      choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7, weekly' : String(v))),
+      choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v))),
     h('p', { class: 'note' }, 'Low-fatigue tests (dead hang, trap bar set of 5, farmer hold, broad jump, rate-20 row) come round weekly.'),
-    h('h2', {}, 'Pinned test'),
-    h('p', { class: 'note' }, 'A pinned test stays front and center until you unpin it.')];
-  for (const [axis, label] of Object.entries(AXES)) {
-    out.push(h('div', { class: 'set' }, h('label', { class: 'f' }, label,
-      h('select', { onchange: (e) => { settings.pins = { ...settings.pins, [axis]: e.target.value || undefined }; save(); } },
-        h('option', { value: '' }, 'None (use the rotation)'),
-        TESTS.filter((t) => t.axis === axis).map((t) => h('option', { value: t.id, selected: settings.pins?.[axis] === t.id }, t.name))))));
-  }
+    h('h2', {}, 'Pinned test')];
+  out.push(h('div', { class: 'group' }, Object.entries(AXES).map(([axis, label]) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
+    h('select', { onchange: (e) => { settings.pins = { ...settings.pins, [axis]: e.target.value || undefined }; save(); } },
+      h('option', { value: '' }, 'Rotation'),
+      TESTS.filter((t) => t.axis === axis).map((t) => h('option', { value: t.id, selected: settings.pins?.[axis] === t.id }, t.name)))))),
+  h('p', { class: 'note' }, 'A pinned test stays front and center until you unpin it.'));
   out.push(h('h2', {}, 'Where each test can be done'));
+  const where = h('div', { class: 'group' });
+  out.push(where);
   for (const test of TESTS) {
-    out.push(h('div', { class: 'set' }, h('div', { class: 'name' }, test.name),
-      h('div', { class: 'checks' }, Object.entries(PLACES).map(([pid, plabel]) => h('label', {},
+    where.append(h('div', { class: 'set' }, h('div', { class: 'name' }, test.name),
+      h('div', { class: 'checks' }, Object.entries(PLACES).map(([pid, plabel]) => h('label', { class: 'chip' },
         h('input', { type: 'checkbox', checked: placesFor(test, settings).includes(pid), onchange: (e) => {
           const cur = new Set(placesFor(test, settings));
           if (e.target.checked) cur.add(pid); else cur.delete(pid);
@@ -349,7 +404,7 @@ function renderSettings() {
     h('p', { class: 'note', id: 'sync-note' }, syncNote()),
     h('div', { class: 'row' },
       h('button', { class: 'primary', onclick: exportData }, 'Export'),
-      h('label', { class: 'primary', style: 'text-align:center;display:block;width:100%;font-weight:700;padding:14px;border-radius:12px;background:var(--line)' },
+      h('label', { class: 'secondary', role: 'button' },
         'Import', h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: importData }))),
     h('p', { class: 'note', id: 'backup-msg' }));
   return out;
