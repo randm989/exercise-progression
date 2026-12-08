@@ -27,6 +27,23 @@ tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` pl
   test for this visit only. "Skip today" moves a test to a later day.
 - The schedule ignores place: a gym test planned for today shows as "also today, at the gym" when you're home.
 
+## Prescribed weights
+
+Josh, 2026-12-08: once a baseline exists, test day has no choices about weight or reps, to keep it consistent. Only
+two tests carry a weight; every other test's protocol is fixed by the test itself (max reps, a timed row, a hang).
+`src/prescribe.js` decides from the log, with fixed rules so the result is predictable:
+
+- Trap bar set of 5: the rep scheme stays 5 reps stopping with 1 or 2 left, so every session still yields a
+  gradeable e1RM. The weight comes from the latest set (not the best): 2 left last time adds 5 lb, 3 or more adds
+  10 lb, 1 left keeps the weight, fewer than 5 reps drops to the weight that would leave 2 in the tank.
+- Time away: no increase after 14 days; then 5% lighter after 21 days, 10% after 6 weeks, 15% after 12 weeks
+  (strength holds about 3 weeks untrained, then fades: Bosquet 2013, McMaster 2013). Rounded to 5 lb, at least 45.
+- Farmer hold: the weight from the first hold, always, so times compare.
+- The first session of each sets the baseline, and there the weight is typed.
+- "Time away" counts from the last time this test was logged. The app can't see free-choice workouts.
+- No model call: one lift's next weight is a lookup, and the rule works offline at the gym. Revisit if more loaded
+  tests join the catalog.
+
 ## Planned
 
 - Fixed-heart-rate 20-minute row (average watts at a set HR), once there's a chest strap.

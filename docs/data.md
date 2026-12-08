@@ -29,7 +29,8 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
 - `at` is UTC ISO 8601.
 - `exercise.benchmark`: `value` is the comparable number for the test (seconds for timed rows, estimated 1RM in lb
   for the trap bar, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
-  just `value`.
+  just `value`. `inputs.prescribed: true` means the app set the weight (`src/prescribe.js`)
+  rather than Josh typing it.
 
 - `gamify.retract`: `target` is the id of an earlier event that was deleted. Logs only grow, so a delete travels
   as its own event; readers drop the target.

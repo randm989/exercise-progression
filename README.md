@@ -16,6 +16,7 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 
 - `src/catalog.json`: the tests (data, shared with a future native app). Read `docs/tests.md` before adding one.
 - `src/rotation.js`: plans the test schedule. Pure and unit tested.
+- `src/prescribe.js`: the weight for loaded tests on test day, from the log. Pure and unit tested.
 - `src/measure.js`: e1RM, time parsing and formatting, and which value is better.
 - `src/events.js`: the shared event format (`docs/data.md`).
 - `src/store.js`: on-phone storage, export, and import.

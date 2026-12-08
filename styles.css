@@ -89,6 +89,11 @@ input::placeholder { color: var(--muted); opacity: 0.6; }
 .links button, button.link { background: none; border: 0; color: var(--soft); padding: 8px 0; }
 select.quiet { width: auto; height: 36px; padding: 0 8px; margin-left: -8px; font-size: 15px; color: var(--soft);
   background: none; border: 0; }
+.rx { margin: 4px 0 12px; }
+.rx-load { display: flex; align-items: baseline; gap: 6px; }
+.rx-load .fig { font-size: 36px; line-height: 1.1; color: var(--accent); }
+.rx-load small { font-size: 15px; color: var(--soft); }
+.rx-why { font-size: 14px; color: var(--soft); margin: 2px 0 12px; }
 .calc { font-size: 14px; color: var(--soft); margin: -4px 0 12px; min-height: 20px; }
 .saved { font-size: 17px; color: var(--text); margin-top: 12px; display: flex; align-items: baseline; gap: 8px; }
 .saved .fig { font-size: 28px; }

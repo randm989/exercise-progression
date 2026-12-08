@@ -2,6 +2,7 @@ import { AXES, PLACES, TESTS, testById } from './catalog.js';
 import { e1rm, formatValue, isBetter, parseTime } from './measure.js';
 import { DEFAULTS, localDay, placesFor, planSchedule } from './rotation.js';
 import { benchmarkEvent } from './events.js';
+import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { GROUPS, mountBody, muscleHeat } from './body.js';
 
@@ -152,7 +153,7 @@ function testCard(pick, slot, place, settings, events, inPlan) {
     card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value))));
     return card;
   }
-  card.append(entryForm(test, place));
+  card.append(entryForm(test, place, prescribe(test, history)));
   const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
     others.length
@@ -172,18 +173,34 @@ function numberInput(name, label, attrs = {}) {
   return h('label', { class: 'f' }, label, h('input', { name, type: 'number', inputmode: 'decimal', step: 'any', min: '0', placeholder: '0', ...attrs }));
 }
 
-function entryForm(test, place) {
+// rx: today's prescribed weight (src/prescribe.js), or null before a baseline. With one, the weight isn't asked.
+function entryForm(test, place, rx) {
   const form = h('form', { autocomplete: 'off' });
+  if (rx) {
+    form.append(h('div', { class: 'rx' },
+      h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, rx.reps ? `${rx.reps} × ${rx.weight}` : String(rx.weight)),
+        h('small', {}, rx.reps ? 'lb' : 'lb each hand')),
+      h('div', { class: 'rx-why' }, rx.why)));
+  } else if (test.kind === 'e1rm') {
+    form.append(h('p', { class: 'rx-why' }, 'Baseline: warm up, then pick a weight you can lift 5 times with 1 or 2 left. From then on the app sets the weight.'));
+  } else if (test.kind === 'hold') {
+    form.append(h('p', { class: 'rx-why' }, 'Baseline: pick dumbbells you can hold for about a minute. The app keeps that weight from then on.'));
+  }
   const calc = h('div', { class: 'calc' });
   if (test.kind === 'time') {
     form.append(h('div', { class: 'row' }, numberInput('min', 'Minutes', { inputmode: 'numeric', step: '1' }), numberInput('sec', 'Seconds (e.g. 05.3)')));
   } else if (test.kind === 'hold') {
-    form.append(h('div', { class: 'row' }, numberInput('weight', 'Each dumbbell (lb)'), numberInput('value', 'Seconds')));
+    form.append(rx
+      ? h('div', { class: 'row' }, numberInput('value', 'Seconds'))
+      : h('div', { class: 'row' }, numberInput('weight', 'Each dumbbell (lb)'), numberInput('value', 'Seconds')));
   } else if (test.kind === 'e1rm') {
     form.append(
-      h('div', { class: 'row' }, numberInput('weight', 'Weight (lb)'), numberInput('reps', 'Reps', { value: '5', inputmode: 'numeric', step: '1' })),
-      h('div', { class: 'row' }, h('label', { class: 'f' }, 'Reps you had left',
-        h('select', { name: 'rir' }, h('option', { value: '1' }, '1'), h('option', { value: '2', selected: true }, '2')))),
+      h('div', { class: 'row' },
+        rx ? null : numberInput('weight', 'Weight (lb)'),
+        numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
+        h('label', { class: 'f' }, 'Reps you had left',
+          h('select', { name: 'rir' }, h('option', { value: '1' }, '1'), h('option', { value: '2', selected: true }, '2'),
+            rx ? h('option', { value: '3' }, '3 or more') : null))),
       calc,
     );
   } else {
@@ -201,14 +218,14 @@ function entryForm(test, place) {
       return ok ? { value: sec, inputs: {} } : null;
     }
     if (test.kind === 'e1rm') {
-      const w = Number(f.weight), r = Number(f.reps), rir = Number(f.rir);
+      const w = rx ? rx.weight : Number(f.weight), r = Number(f.reps), rir = Number(f.rir);
       if (!(w > 0 && r >= 1 && r <= 10)) return null;
-      return { value: Math.round(e1rm(w, r, rir) * 10) / 10, inputs: { weight_lb: w, reps: r, reps_in_reserve: rir } };
+      return { value: Math.round(e1rm(w, r, rir) * 10) / 10, inputs: { weight_lb: w, reps: r, reps_in_reserve: rir, ...(rx ? { prescribed: true } : {}) } };
     }
     const v = Number(f.value);
     if (test.kind === 'hold') {
-      const w = Number(f.weight);
-      return w > 0 && v > 0 ? { value: v, inputs: { weight_lb: w } } : null;
+      const w = rx ? rx.weight : Number(f.weight);
+      return w > 0 && v > 0 ? { value: v, inputs: { weight_lb: w, ...(rx ? { prescribed: true } : {}) } } : null;
     }
     return f.value !== '' && v > 0 ? { value: v, inputs: {} } : null;
   };
@@ -230,6 +247,7 @@ function entryForm(test, place) {
       pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value)}`));
     render();
   });
+  form.dispatchEvent(new Event('input')); // a prescribed set is ready to log as is
   return form;
 }
 
