@@ -28,7 +28,7 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
 - `id` is unique across apps, so merging two logs is a union by id.
 - `at` is UTC ISO 8601.
 - `exercise.benchmark`: `value` is the comparable number for the test (seconds for timed rows, estimated 1RM in lb
-  for the trap bar, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
+  for the trap bar, per dumbbell for the dumbbell bench, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
   just `value`. `inputs.prescribed: true` means the app set the weight (`src/prescribe.js`)
   rather than Josh typing it.
 

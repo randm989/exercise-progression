@@ -1,7 +1,7 @@
 # Exercise Progression
 
 Josh's personal benchmark log for strength and stamina, on separate axes. It's a home-screen web app for iPhone:
-type a result on site (home Concept2 rower, Life Time Fitness gym). The app plans which of 16 tests to run when, and shows the next all-out test ahead of time.
+type a result on site (home Concept2 rower, Life Time Fitness gym). The app plans which of 17 tests to run when, and shows the next all-out test ahead of time.
 
 No build step and no dependencies. It's plain HTML, CSS and ES modules, so it runs from any static host and is edited on any machine.
 
