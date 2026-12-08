@@ -64,7 +64,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "hinge",
-      "how": "Warm up, then one set of 5 at a weight where you could have done 1 or 2 more. Every rep stands fully upright. Never grind or go to failure. Log the weight and how many reps you had left.",
+      "how": "Warm up, then one set of 5. The first time, pick a weight where you could have done 1 or 2 more; after that the app sets it. Every rep stands fully upright. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
       "muscles": {
         "quads": 3,
         "glutes": 3,
@@ -125,7 +125,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
-      "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. Use the same weight each time so results compare; log it.",
+      "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. The app keeps the weight from your first hold so results compare.",
       "muscles": {
         "forearms": 3,
         "upperBack": 2,

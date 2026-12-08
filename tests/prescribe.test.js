@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { prescribe } from '../src/prescribe.js';
+
+const trap = { id: 'trapbar_5', kind: 'e1rm' };
+const farmer = { id: 'farmer_hold', kind: 'hold' };
+const pull = { id: 'pullups_strict', kind: 'reps' };
+const now = new Date('2026-12-20T18:00:00Z');
+const ago = (days) => new Date(now - days * 864e5).toISOString();
+const set = (days, weight_lb, reps, reps_in_reserve) => ({ test: 'trapbar_5', at: ago(days), inputs: { weight_lb, reps, reps_in_reserve } });
+
+test('nothing to prescribe without a baseline or a weight', () => {
+  assert.equal(prescribe(trap, [], now), null);
+  assert.equal(prescribe(pull, [{ test: 'pullups_strict', at: ago(3), value: 10, inputs: {} }], now), null);
+});
+
+test('progress by reps left last time', () => {
+  assert.equal(prescribe(trap, [set(7, 275, 5, 2)], now).weight, 280);
+  assert.equal(prescribe(trap, [set(7, 275, 5, 3)], now).weight, 285);
+  assert.equal(prescribe(trap, [set(7, 275, 5, 1)], now).weight, 275);
+  assert.equal(prescribe(trap, [set(7, 275, 5, 2)], now).reps, 5);
+});
+
+test('uses the latest set, not the best', () => {
+  assert.equal(prescribe(trap, [set(7, 275, 5, 1), set(30, 315, 5, 1)], now).weight, 275);
+});
+
+test('a short set drops to the weight that leaves 2 in the tank', () => {
+  // 300 x 3 with 1 left: e1RM 340, at 5 reps + 2 left -> 340 / (1 + 7/30) = 275.7 -> 275.
+  assert.equal(prescribe(trap, [set(7, 300, 3, 1)], now).weight, 275);
+});
+
+test('time away holds then lowers the weight', () => {
+  assert.equal(prescribe(trap, [set(18, 275, 5, 2)], now).weight, 275); // no increase, no cut
+  assert.equal(prescribe(trap, [set(25, 300, 5, 2)], now).weight, 285); // -5%
+  assert.equal(prescribe(trap, [set(50, 300, 5, 2)], now).weight, 270); // -10%
+  assert.equal(prescribe(trap, [set(100, 300, 5, 2)], now).weight, 255); // -15%
+  assert.match(prescribe(trap, [set(50, 300, 5, 2)], now).why, /50 days.*10% lighter/);
+});
+
+test('never below an empty bar, always a multiple of 5', () => {
+  assert.equal(prescribe(trap, [set(100, 50, 5, 1)], now).weight, 45);
+  assert.equal(prescribe(trap, [set(7, 137, 5, 2)], now).weight % 5, 0);
+});
+
+test('farmer hold keeps the first weight', () => {
+  const h = (days, w) => ({ test: 'farmer_hold', at: ago(days), inputs: { weight_lb: w } });
+  assert.equal(prescribe(farmer, [h(3, 80), h(20, 70)], now).weight, 70);
+});
