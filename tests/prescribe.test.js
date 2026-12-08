@@ -55,3 +55,34 @@ test('dumbbell bench steps one dumbbell size and floors at the lightest pair', (
   assert.equal(prescribe(bench, [b(7, 60, 3)], now).weight, 70);
   assert.equal(prescribe(bench, [b(100, 10, 2)], now).weight, 10);
 });
+
+// Machine tests: each machine is its own baseline, in its own unit and step.
+const legExt = { id: 'leg_ext_5', kind: 'e1rm', machine: true };
+const mset = (days, machine, weight, weight_unit, step, reps, reps_in_reserve, setup = '') =>
+  ({ test: 'leg_ext_5', at: ago(days), inputs: { machine, weight, weight_unit, step, setup, reps, reps_in_reserve } });
+
+test('machine: no baseline on a machine means no prescription there', () => {
+  const h = [mset(7, 'Technogym', 50, 'kg', 5, 5, 2)];
+  assert.equal(prescribe(legExt, h, now, 'Life Fitness'), null);
+  assert.equal(prescribe(legExt, h, now, null), null);
+});
+
+test('machine: steps in the machine\'s own unit and plate size, keeps setup', () => {
+  const rx = prescribe(legExt, [mset(7, 'Technogym', 50, 'kg', 5, 5, 2, 'seat 4')], now, 'Technogym');
+  assert.deepEqual([rx.weight, rx.unit, rx.setup, rx.machine], [55, 'kg', 'seat 4', 'Technogym']);
+  assert.match(rx.why, /50 kg left 2/);
+  assert.equal(prescribe(legExt, [mset(7, 'LF', 150, 'lb', 10, 5, 3)], now, 'LF').weight, 170);
+});
+
+test('machine: weights stay on a stack that starts off the step grid', () => {
+  // A 15 lb top plate then 10s: 15, 25, 35 ... A short set must land on that grid, not on a multiple of 10.
+  const rx = prescribe(legExt, [mset(7, 'Stack', 95, 'lb', 10, 3, 1)], now, 'Stack');
+  assert.equal((rx.weight - 15) % 10, 0);
+  assert.equal(prescribe(legExt, [mset(100, 'Stack', 15, 'lb', 10, 5, 1)], now, 'Stack').weight, 15);
+});
+
+test('machine: only that machine\'s sets set the weight; time away counts any machine', () => {
+  const h = [mset(40, 'A', 100, 'lb', 10, 5, 2), mset(3, 'B', 60, 'kg', 5, 5, 2)];
+  assert.equal(prescribe(legExt, h, now, 'A').weight, 110); // last on A was 40 days ago but the test was done 3 days ago
+  assert.equal(prescribe(legExt, h, now, 'B').weight, 65);
+});

@@ -20,9 +20,10 @@ export function formatTime(seconds) {
   return `${m}:${String(Math.floor(rest / 10)).padStart(2, '0')}.${rest % 10}`;
 }
 
-export function formatValue(test, value) {
+// unit: the event's own unit, for machine tests whose stack may read in kg.
+export function formatValue(test, value, unit) {
   if (test.kind === 'time') return formatTime(value);
-  if (test.kind === 'e1rm') return `${Math.round(value)} lb e1RM${test.perHand ? ' each' : ''}`;
+  if (test.kind === 'e1rm') return `${Math.round(value)} ${test.machine ? unit ?? 'lb' : 'lb'} e1RM${test.perHand ? ' each' : ''}`;
   if (test.kind === 'seconds') return `${Math.round(value)} s`;
   return `${Math.round(value * 10) / 10} ${test.unit}`;
 }

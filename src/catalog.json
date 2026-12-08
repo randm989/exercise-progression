@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -100,6 +100,65 @@
         "chest": 3,
         "frontDelts": 2,
         "triceps": 2
+      }
+    },
+    {
+      "id": "leg_ext_5",
+      "axis": "strength",
+      "name": "Leg extension, set of 5",
+      "kind": "e1rm",
+      "unit": "lb",
+      "machine": true,
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 7,
+      "effort": "low",
+      "system": "knee",
+      "how": "Any selectorized or plate-loaded leg extension. Line your knees up with the machine's pivot and set the shin pad just above your ankles; the app keeps your seat and pad settings. Warm up, then one set of 5. Each rep straightens your knees fully, holds a beat at the top, and lowers until the stack nearly touches. No kicking or lifting your hips off the seat. The first time on a machine, pick a weight you could lift 1 or 2 more times; after that the app sets it. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
+      "muscles": {
+        "quads": 3
+      }
+    },
+    {
+      "id": "leg_curl_5",
+      "axis": "strength",
+      "name": "Leg curl, set of 5",
+      "kind": "e1rm",
+      "unit": "lb",
+      "machine": true,
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 7,
+      "effort": "low",
+      "system": "hamstring",
+      "how": "Seated or lying leg curl; the machine you log is the one that counts. Line your knees up with the pivot, pad just above your heels; the app keeps your settings. Warm up, then one set of 5. Each rep starts with your legs straight, curls until the machine's stop or as far as your first rep went, holds a beat, and lowers under control. A rep that falls short of the first rep's range doesn't count. No hips coming up. The first time on a machine, pick a weight you could lift 1 or 2 more times; after that the app sets it. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
+      "muscles": {
+        "hamstrings": 3,
+        "calves": 1
+      }
+    },
+    {
+      "id": "machine_row_5",
+      "axis": "strength",
+      "name": "Chest-supported row, set of 5",
+      "kind": "e1rm",
+      "unit": "lb",
+      "machine": true,
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 7,
+      "effort": "low",
+      "system": "pull",
+      "how": "A seated row machine with a chest pad (stack or plate-loaded, both arms together). Set the seat so the handles line up with the bottom of your chest; the app keeps your settings. Warm up, then one set of 5. Your chest stays on the pad the whole set. Each rep starts with arms straight, pulls until your elbows are level with your torso, holds a beat, and returns to straight arms. Plate-loaded: log the plates you add, not counting the machine. The first time on a machine, pick a weight you could lift 1 or 2 more times; after that the app sets it. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
+      "muscles": {
+        "upperBack": 3,
+        "lats": 3,
+        "rearDelts": 2,
+        "biceps": 2,
+        "forearms": 1
       }
     },
     {

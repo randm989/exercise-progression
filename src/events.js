@@ -2,7 +2,8 @@
 export const SCHEMA = 'gamify.event/1';
 export const SOURCE = 'exercise-progression';
 
-export function benchmarkEvent({ test, place, value, inputs, at, note, id }) {
+// unit: overrides the test's unit (machine tests log in the stack's own lb or kg).
+export function benchmarkEvent({ test, place, value, inputs, at, note, id, unit }) {
   return {
     schema: SCHEMA,
     id: id ?? crypto.randomUUID(),
@@ -13,7 +14,7 @@ export function benchmarkEvent({ test, place, value, inputs, at, note, id }) {
     test: test.id,
     axis: test.axis,
     value,
-    unit: test.kind === 'time' ? 's' : test.unit,
+    unit: unit ?? (test.kind === 'time' ? 's' : test.unit),
     inputs: inputs ?? {},
     ...(note ? { note } : {}),
   };
