@@ -31,6 +31,9 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
   for the trap bar, per dumbbell for the dumbbell bench, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
   just `value`. `inputs.prescribed: true` means the app set the weight (`src/prescribe.js`)
   rather than Josh typing it.
+  Machine tests (`leg_ext_5`, `leg_curl_5`, `machine_row_5`) log `inputs.weight` in `inputs.weight_unit` (lb or kg,
+  as the machine reads), with `inputs.machine` (name), `inputs.step` (smallest jump) and `inputs.setup` (seat and
+  pad settings). Their `value` is the e1RM in that unit and `unit` says which. Compare only within one machine.
 
 - `gamify.retract`: `target` is the id of an earlier event that was deleted. Logs only grow, so a delete travels
   as its own event; readers drop the target.

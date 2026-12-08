@@ -51,6 +51,28 @@ three tests carry a weight; every other test's protocol is fixed by the test its
 - No model call: one lift's next weight is a lookup, and the rule works offline at the gym. Revisit if more loaded
   tests join the catalog.
 
+## Machine tests
+
+Josh, 2026-12-08: machines are the more predictable measuring tool (fixed path, no balance, a clear end to every
+rep, nothing to drop), and his main gym has a big selectorized floor plus plate-loaded machines. Three tests fill the
+gaps the catalog had: leg extension (quads), leg curl (hamstrings), chest-supported row (a low-fatigue pull; the
+other pulling tests are all-out). Same set of 5 at 1 or 2 left, same prescribed-weight rules.
+
+- **Each machine is its own baseline.** The number on a stack isn't a standard force: cams, lever arms and stack
+  plates differ by brand and model, and plate-loaded machines have their own unloaded resistance. So a set records
+  which machine (a name Josh types), whether it reads in lb or kg, its smallest jump, and the seat and pad settings.
+  Results only compare on the same machine: Progress shows one line per machine, and the weight comes only from that
+  machine's last set, kept on its stack (baseline plus or minus whole jumps, so a stack starting at 15 lb stays on
+  15, 25, 35). Time away counts from the test on any machine.
+- **Moving gyms** (Josh may move soon): pick "A different machine" on the card and set a new baseline there. Old
+  machines stay in the picker and on Progress. Nothing assumes one gym or one brand.
+- **No population percentiles.** There are none for machine loads, for the reason above, and none will be invented.
+  These tests track Josh against himself only.
+- **Left out:** leg press and hack squat (depth is a judgment call, the same reason squats are out); machine chest
+  press (the dumbbell bench covers it); lat pulldown (leaning back makes the range easy to cheat).
+- Ideas not yet in: SkiErg pieces (the gym has Concept2 SkiErgs; Concept2 publishes SkiErg rankings, so these could
+  carry percentiles), air bike calories.
+
 ## Planned
 
 - Fixed-heart-rate 20-minute row (average watts at a set HR), once there's a chest strap.

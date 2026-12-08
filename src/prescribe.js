@@ -9,6 +9,11 @@
 //   (strength holds about 3 weeks without training, then fades; Bosquet 2013, McMaster 2013).
 // - Rounded to the step, never below test.load.min (an empty 45 lb trap bar, 10 lb dumbbells).
 // Farmer hold (kind "hold"): the weight from the first hold, always, so hold times stay comparable.
+// Machine tests (test.machine): the same set-of-5 rules, but each machine is its own baseline, because the number
+// on a stack or the plates on a lever don't mean the same force from one machine to the next. Only sets on the chosen
+// machine count for the weight; the step and unit (lb or kg) are what Josh typed for that machine at its baseline,
+// and the weight stays on that machine's stack (baseline weight plus or minus whole steps). Time away counts from
+// the last set of the test on any machine, since that's about him, not the machine.
 import { e1rm } from './measure.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,40 +34,59 @@ function daysBetween(a, b) {
 
 // Returns null when there's nothing to prescribe (not a loaded test, or no baseline yet).
 // Otherwise { weight, reps, why }: why is one plain sentence for the card.
-export function prescribe(test, history, now = new Date()) {
+// machine: for machine tests, which machine (its name as typed at its baseline).
+export function prescribe(test, history, now = new Date(), machine = null) {
   if (test.kind !== 'e1rm' && test.kind !== 'hold') return null;
-  const logged = history.filter((e) => e.test === test.id && e.inputs?.weight_lb > 0)
+  const all = history.filter((e) => e.test === test.id && loadOf(e) > 0)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const logged = test.machine ? all.filter((e) => e.inputs.machine === machine) : all;
   if (!logged.length) return null;
 
   if (test.kind === 'hold') {
-    const w = logged[0].inputs.weight_lb;
-    return { weight: w, why: `Same as your first hold, so the times compare` };
+    const w = loadOf(logged[0]);
+    return { weight: w, unit: 'lb', why: `Same as your first hold, so the times compare` };
   }
 
-  const { step = 5, min = 5 } = test.load ?? {};
-  const round = (lb) => Math.max(min, Math.round(lb / step) * step);
   const last = logged.at(-1);
-  const { weight_lb: w, reps = TARGET_REPS, reps_in_reserve: rir = TARGET_RIR } = last.inputs;
-  const away = Math.max(0, daysBetween(last.at, now));
+  const { reps = TARGET_REPS, reps_in_reserve: rir = TARGET_RIR } = last.inputs;
+  const w = loadOf(last);
+  const unit = test.machine ? last.inputs.weight_unit ?? 'lb' : 'lb';
+  const step = test.machine ? (last.inputs.step > 0 ? last.inputs.step : 5) : test.load?.step ?? 5;
+  let round;
+  if (test.machine) {
+    // Stay on this machine's stack: the last weight plus or minus whole steps, never below one step above zero.
+    const lowest = w - Math.floor((w - 1e-9) / step) * step;
+    round = (x) => Math.max(lowest, w + Math.round((x - w) / step) * step);
+  } else {
+    const min = test.load?.min ?? 5;
+    round = (x) => Math.max(min, Math.round(x / step) * step);
+  }
+  const away = Math.max(0, daysBetween(all.at(-1).at, now));
   let base, why;
   if (reps < TARGET_REPS) {
     base = e1rm(w, reps, rir) / (1 + (TARGET_REPS + TARGET_RIR) / 30);
-    why = `Last time ${w} lb stopped at ${reps} reps, so lighter`;
+    why = `Last time ${w} ${unit} stopped at ${reps} reps, so lighter`;
   } else if (away > NO_INCREASE_AFTER_DAYS) {
     base = w;
     why = `${away} days since your last set, so no increase`;
   } else if (rir >= 3) {
     base = w + 2 * step;
-    why = `Last time ${w} lb left 3 or more in the tank`;
+    why = `Last time ${w} ${unit} left 3 or more in the tank`;
   } else if (rir === 2) {
     base = w + step;
-    why = `Last time ${w} lb left 2 in the tank`;
+    why = `Last time ${w} ${unit} left 2 in the tank`;
   } else {
     base = w;
-    why = `Last time ${w} lb left 1 in the tank, so the same again`;
+    why = `Last time ${w} ${unit} left 1 in the tank, so the same again`;
   }
   const keep = LAYOFF.find(([days]) => away > days)?.[1] ?? 1;
   if (keep < 1) why = `${away} days since your last set, so ${Math.round((1 - keep) * 100)}% lighter`;
-  return { weight: round(base * keep), reps: TARGET_REPS, why };
+  const out = { weight: round(base * keep), reps: TARGET_REPS, unit, why };
+  if (test.machine) Object.assign(out, { machine, setup: last.inputs.setup ?? '', step: last.inputs.step });
+  return out;
+}
+
+// The weight a logged set used: weight_lb for free weights, weight (in weight_unit) for machines.
+export function loadOf(e) {
+  return e.inputs?.weight_lb ?? e.inputs?.weight ?? 0;
 }

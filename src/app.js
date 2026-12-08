@@ -11,6 +11,9 @@ let tab = 'next';
 // Slot -> test id, for "Pick another" on this visit only. Pins in Settings last.
 const swapped = {};
 let lastSaved = {};
+// Test id -> machine name picked on this visit (NEW_MACHINE for a new baseline). Default: the last one used.
+const machinePick = {};
+const NEW_MACHINE = '\u0000new';
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -140,20 +143,29 @@ function testCard(pick, slot, place, settings, events, inPlan) {
   const card = h('section', { class: `card ${test.axis}` },
     h('div', { class: 'axis' }, h('span', { class: `dot ${test.axis}` }), AXES[test.axis],
       test.effort === 'max' ? h('span', { class: 'allout' }, '· All-out, do it last') : null));
-  const history = events.filter((e) => e.test === test.id);
+  const allHistory = events.filter((e) => e.test === test.id);
+  const machines = machinesUsed(allHistory);
+  const machine = test.machine ? machinePick[test.id] ?? machines[0] ?? NEW_MACHINE : null;
+  const history = test.machine ? allHistory.filter((e) => e.inputs?.machine === machine) : allHistory;
   const best = bestOf(test, history);
   card.append(
     h('div', { class: 'test-name' }, test.name),
     statusLine(pick),
     h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to run it',
-      best ? [' · Best ', h('span', { class: 'fig' }, formatValue(test, best.value))] : null), h('p', {}, test.how)),
+      best ? [' · Best ', h('span', { class: 'fig' }, formatValue(test, best.value, best.unit))] : null), h('p', {}, test.how)),
   );
   if (pick.status === 'done') {
-    const todays = history.filter((e) => localDay(e.at) === localDay(new Date())).at(-1);
-    card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value))));
+    const todays = allHistory.filter((e) => localDay(e.at) === localDay(new Date())).at(-1);
+    card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value, todays.unit))));
     return card;
   }
-  card.append(entryForm(test, place, prescribe(test, history)));
+  if (test.machine && machines.length) {
+    card.append(h('label', { class: 'f machine-pick' }, 'Machine',
+      h('select', { onchange: (e) => { machinePick[test.id] = e.target.value; render(); } },
+        machines.map((m) => h('option', { value: m, selected: m === machine }, m)),
+        h('option', { value: NEW_MACHINE, selected: machine === NEW_MACHINE }, 'A different machine (new baseline)'))));
+  }
+  card.append(entryForm(test, place, machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine), machine));
   const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
     others.length
@@ -169,18 +181,40 @@ function testCard(pick, slot, place, settings, events, inPlan) {
   return card;
 }
 
+// Machine names logged for a test, most recently used first.
+function machinesUsed(history) {
+  const seen = [];
+  for (const e of history.slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
+    const m = e.inputs?.machine;
+    if (m && !seen.includes(m)) seen.push(m);
+  }
+  return seen;
+}
+
 function numberInput(name, label, attrs = {}) {
   return h('label', { class: 'f' }, label, h('input', { name, type: 'number', inputmode: 'decimal', step: 'any', min: '0', placeholder: '0', ...attrs }));
 }
 
 // rx: today's prescribed weight (src/prescribe.js), or null before a baseline. With one, the weight isn't asked.
-function entryForm(test, place, rx) {
+// machine: for machine tests, the machine this set is on (NEW_MACHINE when it's a new baseline).
+function entryForm(test, place, rx, machine) {
   const form = h('form', { autocomplete: 'off' });
   if (rx) {
     form.append(h('div', { class: 'rx' },
       h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, rx.reps ? `${rx.reps} × ${rx.weight}` : String(rx.weight)),
-        h('small', {}, rx.reps && !test.perHand ? 'lb' : 'lb each hand')),
-      h('div', { class: 'rx-why' }, rx.why)));
+        h('small', {}, test.perHand || !rx.reps ? `${rx.unit} each hand` : rx.unit)),
+      h('div', { class: 'rx-why' }, rx.why),
+      rx.setup ? h('div', { class: 'rx-why' }, `Set it up as before: ${rx.setup}`) : null));
+  } else if (test.machine) {
+    form.append(h('p', { class: 'rx-why' }, 'Baseline for this machine: warm up, then pick a weight you can lift 5 times with 1 or 2 left. Results only compare on the same machine, so a new machine starts a new line on Progress. From then on the app sets the weight.'),
+      h('label', { class: 'f' }, 'Name this machine', h('input', { name: 'machine', type: 'text', placeholder: 'e.g. Technogym leg extension' })),
+      h('div', { class: 'row' },
+        h('label', { class: 'f' }, 'Weights read in', h('select', { name: 'unit', onchange: (e) => {
+          const step = form.elements.step;
+          if (!step.dataset.touched) step.value = e.target.value === 'kg' ? '5' : '10';
+        } }, h('option', { value: 'lb' }, 'lb'), h('option', { value: 'kg' }, 'kg'))),
+        numberInput('step', 'Smallest jump', { value: '10', oninput: (e) => { e.target.dataset.touched = '1'; } })),
+      h('label', { class: 'f' }, 'Seat and pad settings', h('input', { name: 'setup', type: 'text', placeholder: 'e.g. seat 4, back pad 2' })));
   } else if (test.kind === 'e1rm') {
     form.append(h('p', { class: 'rx-why' }, `Baseline: warm up, then pick ${test.perHand ? 'dumbbells' : 'a weight'} you can lift 5 times with 1 or 2 left. From then on the app sets the weight.`));
   } else if (test.kind === 'hold') {
@@ -196,7 +230,7 @@ function entryForm(test, place, rx) {
   } else if (test.kind === 'e1rm') {
     form.append(
       h('div', { class: 'row' },
-        rx ? null : numberInput('weight', test.perHand ? 'Each dumbbell (lb)' : 'Weight (lb)'),
+        rx ? null : numberInput('weight', test.perHand ? 'Each dumbbell (lb)' : test.machine ? 'Weight' : 'Weight (lb)'),
         numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
         h('label', { class: 'f' }, 'Reps you had left',
           h('select', { name: 'rir' }, h('option', { value: '1' }, '1'), h('option', { value: '2', selected: true }, '2'),
@@ -220,7 +254,13 @@ function entryForm(test, place, rx) {
     if (test.kind === 'e1rm') {
       const w = rx ? rx.weight : Number(f.weight), r = Number(f.reps), rir = Number(f.rir);
       if (!(w > 0 && r >= 1 && r <= 10)) return null;
-      return { value: Math.round(e1rm(w, r, rir) * 10) / 10, inputs: { weight_lb: w, reps: r, reps_in_reserve: rir, ...(rx ? { prescribed: true } : {}) } };
+      const value = Math.round(e1rm(w, r, rir) * 10) / 10;
+      const done = { reps: r, reps_in_reserve: rir, ...(rx ? { prescribed: true } : {}) };
+      if (!test.machine) return { value, unit: 'lb', inputs: { weight_lb: w, ...done } };
+      const m = rx ? { machine: rx.machine, weight_unit: rx.unit, step: rx.step, setup: rx.setup }
+        : { machine: (f.machine ?? '').trim(), weight_unit: f.unit, step: Number(f.step), setup: (f.setup ?? '').trim() };
+      if (!m.machine || !(m.step > 0)) return null;
+      return { value, unit: m.weight_unit, inputs: { weight: w, ...m, ...done } };
     }
     const v = Number(f.value);
     if (test.kind === 'hold') {
@@ -232,19 +272,20 @@ function entryForm(test, place, rx) {
   form.addEventListener('input', () => {
     const r = read();
     btn.disabled = !r;
-    if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} lb${test.perHand ? ' each' : ''}` : '';
+    if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} ${r.unit}${test.perHand ? ' each' : ''}` : '';
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const r = read();
     if (!r) return;
-    const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id));
-    store.addEvent(benchmarkEvent({ test, place, value: r.value, inputs: r.inputs, at: new Date() }));
+    const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id && (!test.machine || x.inputs?.machine === r.inputs.machine)));
+    store.addEvent(benchmarkEvent({ test, place, value: r.value, inputs: r.inputs, at: new Date(), unit: r.unit }));
+    if (test.machine) delete machinePick[test.id]; // the machine just used is now the default
     syncNow();
     const pb = !before || isBetter(test, r.value, before.value);
     for (const k in swapped) delete swapped[k];
-    lastSaved[test.id] = h('div', { class: 'saved' }, 'Saved', h('span', { class: 'fig' }, formatValue(test, r.value)),
-      pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value)}`));
+    lastSaved[test.id] = h('div', { class: 'saved' }, 'Saved', h('span', { class: 'fig' }, formatValue(test, r.value, r.unit)),
+      pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value, before.unit)}`));
     render();
   });
   form.dispatchEvent(new Event('input')); // a prescribed set is ready to log as is
@@ -321,7 +362,7 @@ function renderMuscle() {
   panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('ul', {}, tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
-      last ? h('span', { class: 'dim' }, `${formatValue(t, last.value)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
+      last ? h('span', { class: 'dim' }, `${formatValue(t, last.value, last.unit)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
   })));
 }
 
@@ -334,18 +375,23 @@ function renderProgress() {
     out.push(h('h2', {}, h('span', { class: `dot ${axis}` }), label));
     const tests = TESTS.filter((t) => t.axis === axis && events.some((e) => e.test === t.id));
     if (!tests.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
-    for (const test of tests) {
-      const history = events.filter((e) => e.test === test.id).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    // A machine test gets one line per machine: loads don't compare across machines.
+    const lines = tests.flatMap((test) => {
+      const all = events.filter((e) => e.test === test.id).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+      if (!test.machine) return [{ test, history: all, name: test.name }];
+      return machinesUsed(all).map((m) => ({ test, history: all.filter((e) => e.inputs?.machine === m), name: test.name, sub: m }));
+    });
+    for (const { test, history, name, sub } of lines) {
       const best = bestOf(test, history);
       const first = history[0], last = history.at(-1);
       out.push(h('div', { class: 'prog' },
-        h('div', { class: 'top' }, h('span', { class: 'name' }, test.name), bestFigure(test, best.value)),
+        h('div', { class: 'top' }, h('span', { class: 'name' }, name, sub ? h('small', { class: 'machine' }, sub) : null), bestFigure(test, best.value, best.unit)),
         h('div', { class: 'change' }, history.length > 1 ? changeLine(test, first, last) : `First result ${shortDate(first.at)}`),
         history.length > 1 ? sparkline(test, history) : null,
         h('details', {}, h('summary', {}, icon('chevron'), history.length === 1 ? 'History' : `${history.length} results`),
           h('ul', {}, history.slice().reverse().map((e) => h('li', {},
             h('span', {}, `${shortDate(e.at)} · ${PLACES[e.place] ?? e.place}`),
-            h('span', { class: 'v' }, formatValue(test, e.value), deleteButton(e.id)),
+            h('span', { class: 'v' }, formatValue(test, e.value, e.unit), deleteButton(e.id)),
           )))),
       ));
     }
@@ -354,8 +400,8 @@ function renderProgress() {
 }
 
 // The best result as a monitor-style figure, its unit set smaller beside it.
-function bestFigure(test, value) {
-  const text = formatValue(test, value);
+function bestFigure(test, value, unit) {
+  const text = formatValue(test, value, unit);
   const m = text.match(/^([\d.:]+)\s*(.*)$/);
   return h('span', { class: 'best fig' }, m ? m[1] : text, m?.[2] ? h('small', {}, m[2]) : null);
 }
@@ -369,7 +415,7 @@ function changeLine(test, first, last) {
   let text;
   if (test.kind === 'time') text = `${Math.abs(d).toFixed(1)} s ${d < 0 ? 'faster' : 'slower'}`;
   else {
-    const unit = formatValue(test, Math.abs(d)).replace(/^[\d.]+\s*/, '').replace(/ e1RM( each)?/, '');
+    const unit = formatValue(test, Math.abs(d), last.unit).replace(/^[\d.]+\s*/, '').replace(/ e1RM( each)?/, '');
     text = `${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 10) / 10} ${unit}`;
   }
   return [h('span', { class: better ? 'up' : '' }, text), since];

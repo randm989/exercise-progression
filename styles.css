@@ -116,7 +116,8 @@ ul.plan .tag { font-size: 13px; color: var(--accent); margin-left: 4px; }
 .prog { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 8px; }
 .prog .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .prog .name { font-size: 17px; font-weight: 500; }
-.prog .best { font-size: 28px; line-height: 1; }
+.prog .name .machine { display: block; font-size: 14px; font-weight: 400; color: var(--soft); margin-top: 2px; }
+.prog .best { font-size: 28px; line-height: 1; white-space: nowrap; }
 .prog .best small { font-size: 15px; color: var(--soft); margin-left: 2px; }
 .prog .change { font-size: 14px; color: var(--soft); margin-top: 4px; }
 .prog .change .up { color: var(--ok); }
