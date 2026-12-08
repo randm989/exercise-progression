@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -72,6 +72,34 @@
         "lowerBack": 2,
         "upperBack": 1,
         "forearms": 1
+      },
+      "load": {
+        "step": 5,
+        "min": 45
+      }
+    },
+    {
+      "id": "db_bench_5",
+      "axis": "strength",
+      "name": "Dumbbell bench, set of 5",
+      "kind": "e1rm",
+      "unit": "lb",
+      "perHand": true,
+      "places": [
+        "gym"
+      ],
+      "minGapDays": 7,
+      "effort": "low",
+      "system": "press",
+      "load": {
+        "step": 5,
+        "min": 10
+      },
+      "how": "Flat bench, feet on the floor. Warm up, then one set of 5. The first time, pick dumbbells you could press 1 or 2 more times; after that the app sets them. Each rep touches the dumbbells to your chest level with no bounce and locks out at the top. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left. The weight is per dumbbell.",
+      "muscles": {
+        "chest": 3,
+        "frontDelts": 2,
+        "triceps": 2
       }
     },
     {

@@ -1,20 +1,19 @@
 // Decides the weight for loaded tests, so test day has no choices once a baseline exists. Pure: no storage, no DOM,
 // so tests/prescribe.test.js can drive it. The rules are written out in docs/tests.md ("Prescribed weights").
 //
-// Trap bar set of 5 (kind "e1rm"): the rep scheme is fixed (5 reps, stop with 1 or 2 left), the weight comes from
-// the last session:
-// - 2 reps left last time: +5 lb. 3 or more left: +10 lb. 1 left: same weight.
+// Sets of 5 (kind "e1rm": trap bar, dumbbell bench): the rep scheme is fixed (5 reps, stop with 1 or 2 left), the
+// weight comes from the last session. A step is test.load.step (5 lb: a trap bar plate pair, one dumbbell size).
+// - 2 reps left last time: +1 step. 3 or more left: +2 steps. 1 left: same weight.
 // - Fewer than 5 reps last time: the weight that would leave 2 in the tank, from that session's e1RM.
 // - Away a while: no increase after 14 days; after 21 days take off 5%, after 6 weeks 10%, after 12 weeks 15%
 //   (strength holds about 3 weeks without training, then fades; Bosquet 2013, McMaster 2013).
-// - Rounded to 5 lb, never below an empty 45 lb bar.
+// - Rounded to the step, never below test.load.min (an empty 45 lb trap bar, 10 lb dumbbells).
 // Farmer hold (kind "hold"): the weight from the first hold, always, so hold times stay comparable.
 import { e1rm } from './measure.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const TARGET_REPS = 5;
 const TARGET_RIR = 2;
-const MIN_LB = 45;
 
 export const LAYOFF = [ // [days away, more than] -> share of the base kept
   [84, 0.85],
@@ -23,7 +22,6 @@ export const LAYOFF = [ // [days away, more than] -> share of the base kept
 ];
 export const NO_INCREASE_AFTER_DAYS = 14;
 
-const round5 = (lb) => Math.max(MIN_LB, Math.round(lb / 5) * 5);
 
 function daysBetween(a, b) {
   return Math.floor((Date.parse(b) - Date.parse(a)) / DAY);
@@ -42,6 +40,8 @@ export function prescribe(test, history, now = new Date()) {
     return { weight: w, why: `Same as your first hold, so the times compare` };
   }
 
+  const { step = 5, min = 5 } = test.load ?? {};
+  const round = (lb) => Math.max(min, Math.round(lb / step) * step);
   const last = logged.at(-1);
   const { weight_lb: w, reps = TARGET_REPS, reps_in_reserve: rir = TARGET_RIR } = last.inputs;
   const away = Math.max(0, daysBetween(last.at, now));
@@ -53,10 +53,10 @@ export function prescribe(test, history, now = new Date()) {
     base = w;
     why = `${away} days since your last set, so no increase`;
   } else if (rir >= 3) {
-    base = w + 10;
+    base = w + 2 * step;
     why = `Last time ${w} lb left 3 or more in the tank`;
   } else if (rir === 2) {
-    base = w + 5;
+    base = w + step;
     why = `Last time ${w} lb left 2 in the tank`;
   } else {
     base = w;
@@ -64,5 +64,5 @@ export function prescribe(test, history, now = new Date()) {
   }
   const keep = LAYOFF.find(([days]) => away > days)?.[1] ?? 1;
   if (keep < 1) why = `${away} days since your last set, so ${Math.round((1 - keep) * 100)}% lighter`;
-  return { weight: round5(base * keep), reps: TARGET_REPS, why };
+  return { weight: round(base * keep), reps: TARGET_REPS, why };
 }

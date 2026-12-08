@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prescribe } from '../src/prescribe.js';
 
-const trap = { id: 'trapbar_5', kind: 'e1rm' };
+const trap = { id: 'trapbar_5', kind: 'e1rm', load: { step: 5, min: 45 } };
+const bench = { id: 'db_bench_5', kind: 'e1rm', perHand: true, load: { step: 5, min: 10 } };
 const farmer = { id: 'farmer_hold', kind: 'hold' };
 const pull = { id: 'pullups_strict', kind: 'reps' };
 const now = new Date('2026-12-20T18:00:00Z');
@@ -46,4 +47,11 @@ test('never below an empty bar, always a multiple of 5', () => {
 test('farmer hold keeps the first weight', () => {
   const h = (days, w) => ({ test: 'farmer_hold', at: ago(days), inputs: { weight_lb: w } });
   assert.equal(prescribe(farmer, [h(3, 80), h(20, 70)], now).weight, 70);
+});
+
+test('dumbbell bench steps one dumbbell size and floors at the lightest pair', () => {
+  const b = (days, w, rir) => ({ test: 'db_bench_5', at: ago(days), inputs: { weight_lb: w, reps: 5, reps_in_reserve: rir } });
+  assert.equal(prescribe(bench, [b(7, 60, 2)], now).weight, 65);
+  assert.equal(prescribe(bench, [b(7, 60, 3)], now).weight, 70);
+  assert.equal(prescribe(bench, [b(100, 10, 2)], now).weight, 10);
 });

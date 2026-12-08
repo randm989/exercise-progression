@@ -14,7 +14,7 @@ Based on the research doc's test cadence section (Weakley et al. 2023 and others
 tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` plans forward from your log:
 
 - Each test is `effort: "max"` (exhausting: max reps, all-out rows, the treadmill run) or `"low"` (dead hang,
-  trap bar set of 5, farmer hold, broad jump, rate-20 row). Low tests come round every 7 days. Max tests repeat
+  trap bar and dumbbell bench sets of 5, farmer hold, broad jump, rate-20 row). Low tests come round every 7 days. Max tests repeat
   every 5 weeks by default (Settings: 4, 5, 6 or 8).
 - Test days are 2 days apart by default, with up to 3 tests each (both in Settings).
 - A test day holds at most one max test, and never two tests on the same system (rows, pulling, grip).
@@ -27,17 +27,24 @@ tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` pl
   test for this visit only. "Skip today" moves a test to a later day.
 - The schedule ignores place: a gym test planned for today shows as "also today, at the gym" when you're home.
 
+## Dumbbell bench set of 5
+
+Josh, 2026-12-08: added to give the prescribed weights more to do and to cover chest and shoulders. Dumbbells, not a
+barbell, so a set never traps you without a spotter. Graded like the trap bar: dumbbells to chest level with no
+bounce, lock out at the top, stop with 1 or 2 left. e1RM is per dumbbell.
+
 ## Prescribed weights
 
 Josh, 2026-12-08: once a baseline exists, test day has no choices about weight or reps, to keep it consistent. Only
-two tests carry a weight; every other test's protocol is fixed by the test itself (max reps, a timed row, a hang).
+three tests carry a weight; every other test's protocol is fixed by the test itself (max reps, a timed row, a hang).
 `src/prescribe.js` decides from the log, with fixed rules so the result is predictable:
 
-- Trap bar set of 5: the rep scheme stays 5 reps stopping with 1 or 2 left, so every session still yields a
-  gradeable e1RM. The weight comes from the latest set (not the best): 2 left last time adds 5 lb, 3 or more adds
-  10 lb, 1 left keeps the weight, fewer than 5 reps drops to the weight that would leave 2 in the tank.
+- Trap bar and dumbbell bench sets of 5: the rep scheme stays 5 reps stopping with 1 or 2 left, so every session
+  still yields a gradeable e1RM. The weight comes from the latest set (not the best): 2 left last time adds one
+  step (`load.step`, 5 lb: a plate pair or one dumbbell size), 3 or more adds two, 1 left keeps the weight, fewer than 5 reps drops to the weight that would leave 2 in the tank.
 - Time away: no increase after 14 days; then 5% lighter after 21 days, 10% after 6 weeks, 15% after 12 weeks
-  (strength holds about 3 weeks untrained, then fades: Bosquet 2013, McMaster 2013). Rounded to 5 lb, at least 45.
+  (strength holds about 3 weeks untrained, then fades: Bosquet 2013, McMaster 2013). Rounded to the step, at least `load.min`
+  (45 lb trap bar, 10 lb dumbbells).
 - Farmer hold: the weight from the first hold, always, so times compare.
 - The first session of each sets the baseline, and there the weight is typed.
 - "Time away" counts from the last time this test was logged. The app can't see free-choice workouts.

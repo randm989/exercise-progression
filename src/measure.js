@@ -22,7 +22,7 @@ export function formatTime(seconds) {
 
 export function formatValue(test, value) {
   if (test.kind === 'time') return formatTime(value);
-  if (test.kind === 'e1rm') return `${Math.round(value)} lb e1RM`;
+  if (test.kind === 'e1rm') return `${Math.round(value)} lb e1RM${test.perHand ? ' each' : ''}`;
   if (test.kind === 'seconds') return `${Math.round(value)} s`;
   return `${Math.round(value * 10) / 10} ${test.unit}`;
 }

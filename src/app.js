@@ -179,10 +179,10 @@ function entryForm(test, place, rx) {
   if (rx) {
     form.append(h('div', { class: 'rx' },
       h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, rx.reps ? `${rx.reps} × ${rx.weight}` : String(rx.weight)),
-        h('small', {}, rx.reps ? 'lb' : 'lb each hand')),
+        h('small', {}, rx.reps && !test.perHand ? 'lb' : 'lb each hand')),
       h('div', { class: 'rx-why' }, rx.why)));
   } else if (test.kind === 'e1rm') {
-    form.append(h('p', { class: 'rx-why' }, 'Baseline: warm up, then pick a weight you can lift 5 times with 1 or 2 left. From then on the app sets the weight.'));
+    form.append(h('p', { class: 'rx-why' }, `Baseline: warm up, then pick ${test.perHand ? 'dumbbells' : 'a weight'} you can lift 5 times with 1 or 2 left. From then on the app sets the weight.`));
   } else if (test.kind === 'hold') {
     form.append(h('p', { class: 'rx-why' }, 'Baseline: pick dumbbells you can hold for about a minute. The app keeps that weight from then on.'));
   }
@@ -196,7 +196,7 @@ function entryForm(test, place, rx) {
   } else if (test.kind === 'e1rm') {
     form.append(
       h('div', { class: 'row' },
-        rx ? null : numberInput('weight', 'Weight (lb)'),
+        rx ? null : numberInput('weight', test.perHand ? 'Each dumbbell (lb)' : 'Weight (lb)'),
         numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
         h('label', { class: 'f' }, 'Reps you had left',
           h('select', { name: 'rir' }, h('option', { value: '1' }, '1'), h('option', { value: '2', selected: true }, '2'),
@@ -232,7 +232,7 @@ function entryForm(test, place, rx) {
   form.addEventListener('input', () => {
     const r = read();
     btn.disabled = !r;
-    if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} lb` : '';
+    if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} lb${test.perHand ? ' each' : ''}` : '';
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -369,7 +369,7 @@ function changeLine(test, first, last) {
   let text;
   if (test.kind === 'time') text = `${Math.abs(d).toFixed(1)} s ${d < 0 ? 'faster' : 'slower'}`;
   else {
-    const unit = formatValue(test, Math.abs(d)).replace(/^[\d.]+\s*/, '').replace(' e1RM', '');
+    const unit = formatValue(test, Math.abs(d)).replace(/^[\d.]+\s*/, '').replace(/ e1RM( each)?/, '');
     text = `${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 10) / 10} ${unit}`;
   }
   return [h('span', { class: better ? 'up' : '' }, text), since];
@@ -398,7 +398,7 @@ function renderSettings() {
       choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
       choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7, weekly' : String(v))),
       choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v))),
-    h('p', { class: 'note' }, 'Low-fatigue tests (dead hang, trap bar set of 5, farmer hold, broad jump, rate-20 row) come round weekly.'),
+    h('p', { class: 'note' }, 'Low-fatigue tests (dead hang, trap bar and dumbbell bench sets of 5, farmer hold, broad jump, rate-20 row) come round weekly.'),
     h('h2', {}, 'Pinned test')];
   out.push(h('div', { class: 'group' }, Object.entries(AXES).map(([axis, label]) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings.pins = { ...settings.pins, [axis]: e.target.value || undefined }; save(); } },
