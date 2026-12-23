@@ -128,7 +128,7 @@ function renderNext() {
     out.push(h('h2', {}, 'Coming up'), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
       const n = daysUntil(d.date);
       return h('li', {},
-        h('div', { class: 'when' }, h('b', {}, shortDate(d.date)), h('span', {}, n === 1 ? 'Tomorrow' : `In ${n} days`)),
+        h('div', { class: 'when' }, h('b', {}, shortDate(d.date)), h('span', {}, n === 1 ? 'Tomorrow' : `In ${n} days`), h('span', {}, whereFor(d.tests, settings))),
         h('div', { class: 'what' }, d.tests.map((p) => h('div', {}, p.test.name, p.test.effort === 'max' ? h('span', { class: 'tag' }, 'all-out') : null))));
     }))),
       h('p', { class: 'note' }, 'The plan moves as you log, skip or miss days'));
@@ -164,6 +164,12 @@ function arrivalNote({ place, arrivedAt, placePickedAt }) {
   if (placePickedAt && Date.parse(placePickedAt) >= Date.parse(arrivedAt)) return [];
   const time = new Date(arrivedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return [h('p', { class: 'note' }, `Set to ${PLACES[place]} from your drive, ${time}`)];
+}
+
+// Where a planned day can be done: one place that has every test, or both when the day needs both.
+function whereFor(picks, settings) {
+  const all = Object.keys(PLACES).filter((id) => picks.every((p) => placesFor(p.test, settings).includes(id)));
+  return (all.length ? all : Object.keys(PLACES)).map((id) => PLACES[id]).join(all.length ? ' or ' : ' and ').replace(/ (or|and) (\w)/, (m, w, c) => ` ${w} ${c.toLowerCase()}`);
 }
 
 // Adds a test to today: in place of another (forId), or as an extra (null).
@@ -410,7 +416,12 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
     const r = read();
     if (!r) return;
     const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id && (!test.machine || x.inputs?.machine === r.inputs.machine)));
-    store.addEvent(benchmarkEvent({ test, place, value: r.value, inputs: { ...r.inputs, ...(extra ? { extra: true } : {}) }, at: new Date(), unit: r.unit }));
+    const saved = benchmarkEvent({ test, place, value: r.value, inputs: { ...r.inputs, ...(extra ? { extra: true } : {}) }, at: new Date(), unit: r.unit });
+    try { store.addEvent(saved); } catch {
+      calc.textContent = 'This phone has no room to save it. Free some storage, then log it again.';
+      calc.classList.add('doubt');
+      return;
+    }
     store.saveDraft(key, day, null);
     if (test.machine) delete machinePick[test.id]; // the machine just used is now the default
     syncNow();
@@ -443,7 +454,8 @@ function plateLine(weight) {
 function sparkline(test, history, W, H) {
   const P = 4;
   const vals = history.map((e) => e.value), days = history.map((e) => Date.parse(e.at));
-  const lo = Math.min(...vals), span = Math.max(...vals) - lo || 1, from = days[0], long = days.at(-1) - from || 1;
+  // At least 6% of the value top to bottom, so day-to-day wobble doesn't draw as mountains.
+  const min = Math.min(...vals), max = Math.max(...vals), span = Math.max(max - min, max * 0.06), lo = (min + max - span) / 2, from = days[0], long = days.at(-1) - from || 1;
   const pts = history.map((e, i) => {
     const n = (vals[i] - lo) / span;
     return [P + ((days[i] - from) / long) * (W - 2 * P), H - P - (test.lowerIsBetter ? 1 - n : n) * (H - 2 * P)];

@@ -9,9 +9,11 @@ const SYNC = 'ep.sync';
 const DRAFTS = 'ep.drafts';
 
 function read(key, fallback) {
+  const raw = localStorage.getItem(key);
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    return JSON.parse(raw) ?? fallback;
   } catch {
+    localStorage.setItem(`${key}.damaged`, raw); // the next save would write over the only copy
     return fallback;
   }
 }
