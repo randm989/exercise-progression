@@ -1,28 +1,8 @@
-// 3D body on the Progress tab: each muscle group warms up with how recently your logged tests worked it.
+// 3D body on the Progress tab, loaded when that tab first opens: each muscle group warms up with how recently your logged tests worked it.
 // Presentation only: no ranks or scores. Model: Tripo body 7, muscle group per vertex (see prototype/models/tools).
 import * as THREE from './vendor/three.module.min.js';
 
-export const GROUPS = {
-  chest: 'Chest', frontDelts: 'Front shoulders', rearDelts: 'Rear shoulders', upperBack: 'Upper back', lats: 'Lats',
-  lowerBack: 'Lower back', abs: 'Abs', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms and grip',
-  glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves',
-};
 const MIDLINE = new Set(['upperBack', 'lowerBack', 'abs']);
-const FADE_DAYS = 42;
-
-// heat per group, 0..1: sum of (role weight / 3) x freshness of the latest result of each test, capped at 1.
-export function muscleHeat(tests, events, now = Date.now()) {
-  const last = {};
-  for (const e of events) last[e.test] = Math.max(last[e.test] ?? 0, Date.parse(e.at));
-  const heat = {};
-  for (const t of tests) {
-    if (!last[t.id] || !t.muscles) continue;
-    const fresh = Math.max(0, 1 - (now - last[t.id]) / (FADE_DAYS * 864e5));
-    for (const [g, w] of Object.entries(t.muscles)) heat[g] = Math.min(1, (heat[g] ?? 0) + (w / 3) * fresh);
-  }
-  return heat;
-}
-
 const BASE = new THREE.Color('#2a2724'), COOL = new THREE.Color('#8a8278'), WARM = new THREE.Color('#e8a33d'),
   HOT = new THREE.Color('#ffe2a8'), SOCKET = new THREE.Color('#0f0e0d');
 export function heatColor(v, out = new THREE.Color()) {
@@ -63,7 +43,7 @@ export function mountBody(stage, { onSelect } = {}) {
   const rim = new THREE.DirectionalLight(0xffd9a0, 1.6); rim.position.set(-2, 2, -3); scene.add(rim);
   const body = new THREE.Group(); scene.add(body);
 
-  let mesh = null, colors = null, heat = {}, selected = null, alive = true;
+  let mesh = null, colors = null, heat = {}, selected = null, alive = true, time = 0, pulseUntil = 0;
   const vertsOf = {}, pieces = [], tmp = new THREE.Color();
 
   function paint() {
@@ -76,6 +56,7 @@ export function mountBody(stage, { onSelect } = {}) {
       for (const i of idx) colors.setXYZ(i, tmp.r, tmp.g, tmp.b);
     }
     colors.needsUpdate = true;
+    wake();
   }
 
   // The focused group lifts out along each side's average normal and slides back in when let go.
@@ -115,6 +96,7 @@ export function mountBody(stage, { onSelect } = {}) {
 
   function select(name) {
     selected = name;
+    pulseUntil = reduced ? 0 : time + (Math.PI * 2 * 3) / 3;
     popOut(name);
     paint();
   }
@@ -138,20 +120,21 @@ export function mountBody(stage, { onSelect } = {}) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
+    wake();
   }
-  const ro = new ResizeObserver(resize); ro.observe(stage); resize();
-
-  // Drag to turn, tap to pick.
+  // Drag to turn, tap to pick. Until touched it makes one slow turn, then rests.
   let rotY = 0.4, target = rotY, auto = !reduced, drag = null;
+  const restAt = rotY + 2 * Math.PI;
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   const canvas = renderer.domElement;
   canvas.style.touchAction = 'pan-y';
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, start: target, moved: 0 }; auto = false; });
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, start: target, moved: 0 }; auto = false; wake(); });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const dx = e.clientX - drag.x;
     drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(e.clientY - drag.y));
     target = drag.start + dx * 0.012;
+    wake();
   });
   canvas.addEventListener('pointerup', (e) => {
     if (drag && drag.moved < 8 && mesh) {
@@ -168,13 +151,24 @@ export function mountBody(stage, { onSelect } = {}) {
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
 
+  // Draws only while something moves, the tab is open and the body is on screen; a still body costs nothing.
   const clock = new THREE.Clock();
+  let running = false, active = true, visible = true;
+  function wake() {
+    if (running || !active || !visible || !alive) return;
+    running = true;
+    clock.getDelta();
+    renderer.setAnimationLoop(loop);
+  }
+  function sleep() { running = false; renderer.setAnimationLoop(null); }
   const loop = () => {
-    const dt = clock.getDelta();
-    if (auto) target += dt * 0.3;
+    const dt = Math.min(clock.getDelta(), 0.1);
+    time += dt; // moving time only, so a rest doesn't use up the glow
+    if (auto) { target += dt * 0.3; if (target >= restAt) { target = restAt; auto = false; } }
     rotY += (target - rotY) * Math.min(1, dt * 10);
     body.rotation.y = rotY;
-    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 3);
+    // The lifted muscle glows and fades a few times, then holds steady.
+    const beat = pulseUntil - time, pulse = beat > 0 ? 0.5 + 0.5 * Math.sin(beat * 3) : 0.5;
     for (let i = pieces.length - 1; i >= 0; i--) {
       const m = pieces[i], u = m.userData;
       u.t = reduced ? u.goal : u.t + (u.goal - u.t) * Math.min(1, dt * 7);
@@ -183,17 +177,21 @@ export function mountBody(stage, { onSelect } = {}) {
       if (!u.goal && u.t < 0.01) { body.remove(m); m.geometry.dispose(); m.material.dispose(); pieces.splice(i, 1); paint(); }
     }
     renderer.render(scene, camera);
+    const settling = Math.abs(target - rotY) > 0.001 || pieces.some((m) => Math.abs(m.userData.goal - m.userData.t) > 0.002);
+    if (!auto && !drag && !settling && beat <= 0) sleep();
   };
-  renderer.setAnimationLoop(loop);
+  const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); else sleep(); });
+  seen.observe(stage);
+  const ro = new ResizeObserver(resize); ro.observe(stage); resize();
 
   return {
     setHeat(h) { heat = h; paint(); },
     select(name) { select(name); },
-    turn(view) { auto = false; target = Math.round(target / (2 * Math.PI)) * 2 * Math.PI + (view === 'back' ? Math.PI : 0); },
-    pause() { renderer.setAnimationLoop(null); },
-    resume() { clock.getDelta(); renderer.setAnimationLoop(loop); },
+    turn(view) { auto = false; target = Math.round(target / (2 * Math.PI)) * 2 * Math.PI + (view === 'back' ? Math.PI : 0); wake(); },
+    pause() { active = false; sleep(); },
+    resume() { active = true; wake(); },
     dispose() {
-      alive = false; ro.disconnect(); renderer.setAnimationLoop(null); renderer.dispose(); canvas.remove();
+      alive = false; ro.disconnect(); seen.disconnect(); renderer.setAnimationLoop(null); renderer.dispose(); canvas.remove();
     },
   };
 }
