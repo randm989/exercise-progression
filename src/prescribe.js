@@ -9,7 +9,8 @@
 //   5 or fewer (nothing left at 5, or stopped short with nothing much left): the weight that would leave 2 in the
 //   tank, from that session's e1RM, and at least one step lighter. Fewer than 5 reps never earns an increase.
 // - Away a while: no increase after 14 days; after 21 days take off 5%, after 6 weeks 10%, after 12 weeks 15%
-//   (strength holds about 3 weeks without training, then fades; Bosquet 2013, McMaster 2013).
+//   (strength holds about 3 weeks without training, then fades; Bosquet 2013, McMaster 2013). A logged free workout
+//   on the same muscles breaks up that time, but only a set of the test itself earns an increase.
 // - Rounded to the step (so a cut smaller than half a step is no cut, and the card says so), never below test.load.min (an empty 45 lb trap bar, 10 lb dumbbells).
 // Farmer hold (kind "hold"): the weight from the first hold, always, so hold times stay comparable.
 // Machine tests (test.machine): the same set-of-5 rules, but each machine is its own baseline, because the number
@@ -19,6 +20,7 @@
 // the last set of the test on any machine, since that's about him, not the machine.
 import { warmups } from './coach.js';
 import { e1rm } from './measure.js';
+import { trains } from './workouts.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const TARGET_REPS = 5;
@@ -40,7 +42,8 @@ function daysBetween(a, b) {
 // Returns null when there's nothing to prescribe (not a loaded test, or no baseline yet).
 // Otherwise { weight, reps, why }: why is one plain sentence for the card.
 // machine: for machine tests, which machine (its name as typed at its baseline).
-export function prescribe(test, history, now = new Date(), machine = null) {
+// workouts: logged free workouts; ones that train this test's main muscles break up time away.
+export function prescribe(test, history, now = new Date(), machine = null, workouts = []) {
   if (test.kind !== 'e1rm' && test.kind !== 'hold') return null;
   const all = history.filter((e) => e.test === test.id && loadOf(e) > 0)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -80,15 +83,23 @@ export function prescribe(test, history, now = new Date(), machine = null) {
     base = w;
     why = `Last time ${w} ${unit} left 1 in the tank, so the same again`;
   }
-  const keep = LAYOFF.find(([days]) => away > days)?.[1] ?? 1;
+  const gap = longestGap(test, all.at(-1).at, now, workouts);
+  const keep = LAYOFF.find(([days]) => gap > days)?.[1] ?? 1;
   const weight = round(base * keep);
   if (keep < 1) {
     const cut = Math.round((1 - weight / w) * 100); // what the rounded weight really is, not the target
-    why = `${away} days since your last set, so ${cut > 0 ? `${cut}% lighter` : 'no increase'}`;
+    why = `${gap} days ${gap < away ? 'without training this' : 'since your last set'}, so ${cut > 0 ? `${cut}% lighter` : 'no increase'}`;
   }
   const out = { weight, reps: TARGET_REPS, unit, why, warmups: warmups(weight, round) };
   if (test.machine) Object.assign(out, { machine, setup: last.inputs.setup ?? '', step: last.inputs.step });
   return out;
+}
+
+// The longest stretch since the last set with no training of these muscles. One workout at the end of three months off
+// doesn't undo the three months, so it's the longest gap that counts and not the latest.
+function longestGap(test, since, now, workouts) {
+  const days = [since, ...workouts.filter((w) => w.at > since && Date.parse(w.at) <= +now && trains(w, test)).map((w) => w.at).sort(), now.toISOString()];
+  return Math.max(0, ...days.slice(1).map((d, i) => daysBetween(days[i], d)));
 }
 
 // Any weight -> the nearest one that can be loaded, given a set already done on that equipment.

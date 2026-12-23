@@ -61,7 +61,8 @@ three tests carry a weight; every other test's protocol is fixed by the test its
   (45 lb trap bar, 10 lb dumbbells).
 - Farmer hold: the weight from the first hold, always, so times compare.
 - The first session of each sets the baseline, and there the weight is typed.
-- "Time away" counts from the last time this test was logged. The app can't see free-choice workouts.
+- "Time away" counts from the last time this test was logged. A logged free workout on the same main muscles breaks it
+  up (the longest gap counts), but only the test itself earns an increase.
 - No model call: one lift's next weight is a lookup, and the rule works offline at the gym. Revisit if more loaded
   tests join the catalog.
 
@@ -100,6 +101,13 @@ other pulling tests are all-out). Same set of 5 at 1 or 2 left, same prescribed-
   press (the dumbbell bench covers it); lat pulldown (leaning back makes the range easy to cheat).
 - Ideas not yet in: SkiErg pieces (the gym has Concept2 SkiErgs; Concept2 publishes SkiErg rankings, so these could
   carry percentiles), air bike calories.
+
+## Free workouts
+
+`src/workouts.js`. After the tests, or on their own, Josh does what he likes (his rule, 2026-12-07: unprescribed). The
+Next tab has seven chips (Legs, Push, Pull, Core, Row, Run, Other) and an optional note. No sets, weights or scores. A logged one
+lights its muscles on the body, softens the time-away cut, and counts as activity for the "first day back" rule. It
+never moves the test days.
 
 ## Planned
 

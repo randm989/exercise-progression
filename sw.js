@@ -1,8 +1,8 @@
 // Offline app shell. Bump VERSION whenever any file below changes, or phones keep the old copy.
-const VERSION = 'v21';
+const VERSION = 'v22';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/edit.js', 'src/events.js', 'src/measure.js', 'src/muscles.js', 'src/native.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/timer.js',
+  'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/edit.js', 'src/events.js', 'src/measure.js', 'src/muscles.js', 'src/native.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/timer.js', 'src/workouts.js',
   'src/fonts/barlow-latin-400-normal.woff2', 'src/fonts/barlow-latin-500-normal.woff2', 'src/fonts/barlow-latin-600-normal.woff2', 'src/fonts/barlow-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
@@ -22,13 +22,13 @@ const PATIENCE_MS = 2500;
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const saved = () => caches.match(e.request, { ignoreSearch: true });
-  const fresh = fetch(e.request).then((res) => {
-    if (res.ok && new URL(e.request.url).origin === location.origin) {
-      const copy = res.clone();
-      e.waitUntil(caches.open(VERSION).then((c) => c.put(e.request, copy)));
-    }
-    return res;
-  });
+  const fresh = fetch(e.request);
+  // Runs on after a slow page has been served from the saved copy, so the update is there next time.
+  e.waitUntil(fresh.then(async (res) => {
+    if (!res.ok || new URL(e.request.url).origin !== location.origin) return;
+    const copy = res.clone();
+    await (await caches.open(VERSION)).put(e.request, copy);
+  }).catch(() => {}));
   const late = new Promise((done) => setTimeout(done, PATIENCE_MS)).then(saved).then((hit) => hit ?? fresh);
   e.respondWith(Promise.race([fresh, late]).catch(async () => (await saved()) ?? Response.error()));
 });

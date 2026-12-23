@@ -7,6 +7,7 @@ import { benchmarkEvent } from './events.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runTimer } from './timer.js';
+import { KINDS, labelOf, workoutEvent } from './workouts.js';
 import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
 import { GROUPS, muscleHeat } from './muscles.js';
@@ -87,7 +88,7 @@ function renderNext() {
         const s = store.loadSettings(); s.place = id; s.placePickedAt = new Date().toISOString(); store.saveSettings(s);
         render({ keepScroll: true });
       } }, label)));
-  const plan = planSchedule({ tests: TESTS, events, settings, now: new Date(), place });
+  const plan = planSchedule({ tests: TESTS, events, settings, now: new Date(), place, workouts: store.loadWorkouts() });
   const [today, ...ahead] = plan;
   const out = [];
 
@@ -132,6 +133,7 @@ function renderNext() {
       const s = store.loadSettings(); for (const id of skipped) delete s.skips[id]; store.saveSettings(s);
       render({ keepScroll: true });
     } }, `Bring back ${skipped.length === 1 ? testById(skipped[0]).name : `${skipped.length} skipped`}`) : null));
+  out.push(...workoutSection(place));
   if (ahead.length) {
     out.push(h('h2', {}, 'Coming up'), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
       const n = daysUntil(d.date);
@@ -159,7 +161,7 @@ function restoreCard() {
     h('div', { class: 'test-name' }, 'Bring back your results?'),
     h('p', { class: 'rx-why' }, `The Mac has ${backup.length} result${backup.length === 1 ? '' : 's'} this phone doesn't, the latest on ${shortDate(last.at)}.`),
     h('button', { class: 'primary', onclick: () => {
-      store.saveEvents(store.mergeEvents(store.loadEvents(), backup, store.retractedIds()).events);
+      store.takeIn(backup);
       backup = [];
       render();
       syncNow();
@@ -183,6 +185,33 @@ function arrivalNote({ place, arrivedAt, placePickedAt }) {
 function whereFor(picks, settings) {
   const all = Object.keys(PLACES).filter((id) => picks.every((p) => placesFor(p.test, settings).includes(id)));
   return (all.length ? all : Object.keys(PLACES)).map((id) => PLACES[id]).join(all.length ? ' or ' : ' and ').replace(/ (or|and) (\w)/, (m, w, c) => ` ${w} ${c.toLowerCase()}`);
+}
+
+// Free workout: pick what you did, log it. No sets or weights asked, nothing prescribed.
+const chosen = new Set();
+let workoutNote = '';
+function workoutSection(place) {
+  const today = store.loadWorkouts().filter((w) => localDay(w.at) === localDay(new Date()));
+  const log = h('button', { class: 'primary', disabled: !chosen.size, onclick: () => {
+    try { store.addWorkout(workoutEvent({ kinds: KINDS.map((k) => k.id).filter((id) => chosen.has(id)), place, note: workoutNote, at: new Date() })); } catch { log.textContent = NO_ROOM; return; }
+    chosen.clear(); workoutNote = '';
+    syncNow();
+    haptic('success');
+    render({ keepScroll: true });
+  } }, 'Log workout');
+  const note = h('input', { type: 'text', value: workoutNote, maxlength: '500', placeholder: 'Note, if you want one', 'aria-label': 'Workout note', oninput: (e) => { workoutNote = e.target.value; } });
+  const more = h('div', { class: 'workout-more', hidden: !chosen.size }, note, log);
+  return [h('h2', {}, 'Free workout'), h('section', { class: 'card workout' },
+    today.length ? h('ul', {}, today.map(workoutLine)) : null,
+    h('div', { class: 'kinds' }, KINDS.map((k) => h('label', { class: 'chip' }, h('input', { type: 'checkbox', checked: chosen.has(k.id), onchange: (e) => {
+      if (e.target.checked) chosen.add(k.id); else chosen.delete(k.id);
+      log.disabled = !chosen.size; more.hidden = !chosen.size;
+    } }), k.label))), more)];
+}
+
+function workoutLine(w) {
+  return h('li', {}, h('span', {}, labelOf(w), h('small', {}, [localDay(w.at) === localDay(new Date()) ? 'Today' : shortDate(w.at), w.note].filter(Boolean).join(' · '))),
+    h('span', { class: 'v' }, deleteButton(w.id, store.deleteWorkout)));
 }
 
 // Adds a test to today: in place of another (forId), or as an extra (null).
@@ -240,7 +269,7 @@ function testCard(pick, today, place, settings, events, inPlan) {
   const machines = machinesUsed(allHistory);
   const machine = test.machine ? machinePick[test.id] ?? machines[0] ?? NEW_MACHINE : null;
   const history = test.machine ? allHistory.filter((e) => e.inputs?.machine === machine) : allHistory;
-  const rx = machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine);
+  const rx = machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine, store.loadWorkouts());
   // A prescribed set of 5 has its own number to look at; an estimated max beside it is one too many.
   const target = rx?.reps ? '' : targetLine(test, history, { tests: TESTS, events });
   card.append(
@@ -285,7 +314,7 @@ function testCard(pick, today, place, settings, events, inPlan) {
 // "Next time 5 × 280 lb": what today's set earns, if the test comes round in about a week as planned.
 function nextTime(test, history, set) {
   if (test.kind !== 'e1rm') return '';
-  const rx = prescribe(test, history, new Date(Date.now() + 7 * 864e5), set.inputs?.machine);
+  const rx = prescribe(test, history, new Date(Date.now() + 7 * 864e5), set.inputs?.machine, store.loadWorkouts());
   return rx ? `Next time ${rx.reps} × ${rx.weight} ${rx.unit}` : '';
 }
 
@@ -538,7 +567,7 @@ function bodyView() {
     // The 3D engine and the model are most of the app's weight, so they load here and not at launch.
     import('./body.js').then(({ mountBody }) => {
       body.view = mountBody(stage, { onSelect: (g) => { focus = g; renderMuscle(); } });
-      body.view.setHeat(muscleHeat(TESTS, store.loadEvents()));
+      body.view.setHeat(muscleHeat(TESTS, store.loadEvents(), store.loadWorkouts()));
       if (tab !== 'progress') body.view.pause();
     }).catch(() => { stage.append(h('p', { class: 'note' }, 'The 3D body could not load.')); });
   }
@@ -549,7 +578,7 @@ function renderMuscle() {
   const events = store.loadEvents();
   const { panel } = body;
   if (!focus) {
-    panel.replaceChildren(h('p', { class: 'note' }, 'Tap a muscle to see the tests that work it. Brighter means a test worked it more recently, fading over 6 weeks.'));
+    panel.replaceChildren(h('p', { class: 'note' }, 'Tap a muscle to see the tests that work it. Brighter means a test or workout worked it more recently, fading over 6 weeks.'));
     return;
   }
   const role = ['', 'minor', 'secondary', 'primary'];
@@ -563,7 +592,7 @@ function renderMuscle() {
 
 function renderProgress() {
   const events = store.loadEvents();
-  body.view?.setHeat(muscleHeat(TESTS, events));
+  body.view?.setHeat(muscleHeat(TESTS, events, store.loadWorkouts()));
   renderMuscle();
   const out = [h('h1', {}, 'Progress'), body.el];
   for (const [axis, label] of Object.entries(AXES)) {
@@ -580,6 +609,12 @@ function renderProgress() {
       repeated.length ? h('span', { class: 'tally' }, `${up} of ${repeated.length} better than at the start`) : null));
     if (!lines.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
     out.push(h('div', { class: 'list results' }, lines.map(resultLine)));
+  }
+  const workouts = store.loadWorkouts().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  if (workouts.length) {
+    const recent = workouts.filter((w) => Date.now() - Date.parse(w.at) < 28 * 864e5).length;
+    out.push(h('h2', {}, 'Free workouts', h('span', { class: 'tally' }, `${recent} in the last 4 weeks`)),
+      h('section', { class: 'card workout' }, h('ul', {}, workouts.slice(0, 10).map(workoutLine))));
   }
   return out;
 }
@@ -648,10 +683,10 @@ function changeLine(test, first, last) {
   return [h('span', { class: better ? 'up' : '' }, text), since];
 }
 
-function deleteButton(id) {
-  const b = h('button', { 'aria-label': 'Delete result' }, icon('x'));
+function deleteButton(id, remove = store.deleteEvent) {
+  const b = h('button', { 'aria-label': 'Delete' }, icon('x'));
   b.addEventListener('click', () => {
-    if (b.classList.contains('armed')) { store.deleteEvent(id); syncNow(); render({ keepScroll: true }); return; }
+    if (b.classList.contains('armed')) { remove(id); syncNow(); render({ keepScroll: true }); return; }
     b.classList.add('armed'); b.replaceChildren('Delete');
     setTimeout(() => { b.classList.remove('armed'); b.replaceChildren(icon('x')); }, 3000);
   });
@@ -711,7 +746,7 @@ function renderSettings() {
 }
 
 async function exportData() {
-  const data = JSON.stringify({ exported: new Date().toISOString(), events: store.loadEvents(), settings: store.loadSettings() }, null, 1);
+  const data = JSON.stringify({ exported: new Date().toISOString(), events: [...store.loadEvents(), ...store.loadWorkouts()], settings: store.loadSettings() }, null, 1);
   const name = `exercise-progression-${localDay(new Date())}.json`;
   if (await shareFile(name, data)) return;
   const file = new File([data], name, { type: 'application/json' });
@@ -727,8 +762,7 @@ async function importData(e) {
   const msg = document.getElementById('backup-msg');
   try {
     const parsed = JSON.parse(await e.target.files[0].text());
-    const { events, added } = store.mergeEvents(store.loadEvents(), parsed.events, store.retractedIds());
-    store.saveEvents(events);
+    const added = store.takeIn(parsed.events);
     const adopted = store.adoptSettings(parsed.settings);
     if (adopted) render({ keepScroll: true });
     syncNow();
@@ -743,14 +777,14 @@ async function importData(e) {
 function updateReminders() {
   if (!hasNative()) return;
   const settings = store.loadSettings();
-  setReminders(settings.reminders ? remindersFor(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date() })) : []);
+  setReminders(settings.reminders ? remindersFor(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() })) : []);
 }
 
 // The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
 function syncNow() {
   if (!window.EP_SYNC_URL) return;
   const settings = store.loadSettings();
-  const plan = planEvent(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date() }), settings);
+  const plan = planEvent(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() }), settings);
   if (plan) sendEvent(window.EP_SYNC_URL, plan);
   store.sync(window.EP_SYNC_URL).then(() => { if (tab === 'settings') document.querySelector('#sync-note')?.replaceChildren(syncNote()); });
 }
