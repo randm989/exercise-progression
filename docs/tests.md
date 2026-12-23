@@ -56,6 +56,20 @@ three tests carry a weight; every other test's protocol is fixed by the test its
 - No model call: one lift's next weight is a lookup, and the rule works offline at the gym. Revisit if more loaded
   tests join the catalog.
 
+## On the card
+
+`src/coach.js`. Guidance around a set; none of it changes a prescribed weight or scores anything.
+
+- Last and best result, and for rows the split that matches the best. A first-ever all-out row of 1k or more gets a
+  rough starting split from the closest other all-out row, by the rowers' rule of thumb of 5 s per 500 m for each
+  doubling of distance ("Paul's Law"; rowers report it doesn't hold for sprints, so 500 m and 1 minute are left out).
+- Warm-up sets: about 50% for 5, 70% for 3, 85% for 2, on weights that exist. A lighter version of the ramp in the
+  AIS strength testing protocols (40-60%, 60-70%, 70-80%, 90%), since a set at 1 or 2 left isn't a max.
+- Trap bar plates per side, once the bar's weight is picked (hex bars run from 45 to 75 lb).
+- "Reps you had left" has no default: it sets the next weight, so it takes a tap.
+- A result far from the last one, or a rowing split no one rows, asks for a second look but can still be logged.
+- Hangs and holds have a timer: 5 seconds to get set, a beep every 10. Tap late and the number can be edited.
+
 ## Machine tests
 
 Josh, 2026-12-08: machines are the more predictable measuring tool (fixed path, no balance, a clear end to every
