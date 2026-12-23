@@ -7,13 +7,15 @@ const SETTINGS = 'ep.settings';
 const RETRACTS = 'ep.retracts';
 const SYNC = 'ep.sync';
 const DRAFTS = 'ep.drafts';
+const IGNORED = 'ep.ignored';
 
 function read(key, fallback) {
   const raw = localStorage.getItem(key);
   try {
     return JSON.parse(raw) ?? fallback;
   } catch {
-    localStorage.setItem(`${key}.damaged`, raw); // the next save would write over the only copy
+    // The next save would write over the only copy, so set it aside: the first damaged one, not later wreckage.
+    try { if (!localStorage.getItem(`${key}.damaged`)) localStorage.setItem(`${key}.damaged`, raw); } catch { /* no room */ }
     return fallback;
   }
 }
@@ -37,6 +39,22 @@ export function deleteEvent(id) {
   localStorage.setItem(RETRACTS, JSON.stringify([...read(RETRACTS, []), retractEvent(id)]));
 }
 
+// Puts a corrected result in the old one's place in a single write, then withdraws the old id.
+export function replaceEvent(id, event) {
+  saveEvents(loadEvents().map((e) => (e.id === id ? event : e)));
+  localStorage.setItem(RETRACTS, JSON.stringify([...read(RETRACTS, []), retractEvent(id)]));
+}
+
+// Which of the Mac's results this phone lacks, leaving out ones deleted or turned down here.
+export function missingHere(results) {
+  const skip = new Set([...loadEvents().map((e) => e.id), ...retractedIds(), ...read(IGNORED, [])]);
+  return results.filter((e) => !skip.has(e.id));
+}
+
+export function ignoreBackup(results) {
+  localStorage.setItem(IGNORED, JSON.stringify([...read(IGNORED, []), ...results.map((e) => e.id)]));
+}
+
 // Sends every event and retraction; the store keeps each id once, so resending is harmless.
 // shortcut: sends the whole log each time, fine for hundreds of results; send only unsent ones if it grows large.
 export async function sync(url, fetchFn = fetch) {
@@ -55,7 +73,7 @@ export async function sync(url, fetchFn = fetch) {
   return status;
 }
 
-// This app's results on the Mac, for a phone that has none (a reinstall or a new phone). Deleted ones stay out.
+// This app's results on the Mac, for a phone that lost them (a reinstall or a new phone). Deleted ones stay out.
 // [] when the Mac can't be reached. Asks for everything and filters here, so an older store answers too.
 export async function fetchBackup(url, fetchFn = fetch) {
   try {
@@ -99,7 +117,7 @@ export function saveDraft(key, day, values) {
   const d = read(DRAFTS, null);
   const cards = d?.day === day ? d.cards : {};
   if (values) cards[key] = values; else delete cards[key];
-  localStorage.setItem(DRAFTS, JSON.stringify({ day, cards }));
+  try { localStorage.setItem(DRAFTS, JSON.stringify({ day, cards })); } catch { /* no room: the form still works */ }
 }
 
 export function retractedIds() {

@@ -42,3 +42,21 @@ test('a damaged log is set aside, not written over', () => {
   assert.equal(mem.get('ep.events.damaged'), '[{"id":"a"');
   assert.equal(store.loadEvents().length, 1);
 });
+
+test('a correction swaps in place and withdraws the old id', () => {
+  mem.clear();
+  store.saveEvents([{ id: 'a' }, { id: 'b' }]);
+  store.replaceEvent('a', { id: 'c' });
+  assert.deepEqual(store.loadEvents().map((e) => e.id), ['c', 'b']);
+  assert.ok(store.retractedIds().has('a'));
+});
+
+test('the Mac\'s extra results are offered until brought back, deleted or turned down', () => {
+  mem.clear();
+  store.saveEvents([{ id: 'here' }, { id: 'gone' }]);
+  store.deleteEvent('gone');
+  const mac = ['here', 'gone', 'lost', 'junk'].map((id) => ({ id }));
+  assert.deepEqual(store.missingHere(mac).map((e) => e.id), ['lost', 'junk']);
+  store.ignoreBackup([{ id: 'junk' }]);
+  assert.deepEqual(store.missingHere(mac).map((e) => e.id), ['lost']);
+});
