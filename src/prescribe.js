@@ -15,6 +15,7 @@
 // machine count for the weight; the step and unit (lb or kg) are what Josh typed for that machine at its baseline,
 // and the weight stays on that machine's stack (baseline weight plus or minus whole steps). Time away counts from
 // the last set of the test on any machine, since that's about him, not the machine.
+import { warmups } from './coach.js';
 import { e1rm } from './measure.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -53,15 +54,7 @@ export function prescribe(test, history, now = new Date(), machine = null) {
   const w = loadOf(last);
   const unit = test.machine ? last.inputs.weight_unit ?? 'lb' : 'lb';
   const step = test.machine ? (last.inputs.step > 0 ? last.inputs.step : 5) : test.load?.step ?? 5;
-  let round;
-  if (test.machine) {
-    // Stay on this machine's stack: the last weight plus or minus whole steps, never below one step above zero.
-    const lowest = w - Math.floor((w - 1e-9) / step) * step;
-    round = (x) => Math.max(lowest, w + Math.round((x - w) / step) * step);
-  } else {
-    const min = test.load?.min ?? 5;
-    round = (x) => Math.max(min, Math.round(x / step) * step);
-  }
+  const round = rounder(test, last);
   const away = Math.max(0, daysBetween(all.at(-1).at, now));
   let base, why;
   const did = `${reps} rep${reps === 1 ? '' : 's'} at ${w} ${unit}`;
@@ -91,9 +84,21 @@ export function prescribe(test, history, now = new Date(), machine = null) {
     const cut = Math.round((1 - weight / w) * 100); // what the rounded weight really is, not the target
     why = `${away} days since your last set, so ${cut > 0 ? `${cut}% lighter` : 'no increase'}`;
   }
-  const out = { weight, reps: TARGET_REPS, unit, why };
+  const out = { weight, reps: TARGET_REPS, unit, why, warmups: warmups(weight, round) };
   if (test.machine) Object.assign(out, { machine, setup: last.inputs.setup ?? '', step: last.inputs.step });
   return out;
+}
+
+// Any weight -> the nearest one that can be loaded, given a set already done on that equipment.
+export function rounder(test, set) {
+  if (test.machine) {
+    // Stay on this machine's stack: that set's weight plus or minus whole steps, never below one step above zero.
+    const w = loadOf(set), step = set.inputs.step > 0 ? set.inputs.step : 5;
+    const lowest = w - Math.floor((w - 1e-9) / step) * step;
+    return (x) => Math.max(lowest, w + Math.round((x - w) / step) * step);
+  }
+  const step = test.load?.step ?? 5, min = test.load?.min ?? 5;
+  return (x) => Math.max(min, Math.round(x / step) * step);
 }
 
 // The weight a logged set used: weight_lb for free weights, weight (in weight_unit) for machines.

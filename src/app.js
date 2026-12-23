@@ -1,9 +1,11 @@
 import { AXES, PLACES, TESTS, testById } from './catalog.js';
-import { e1rm, formatValue, isBetter, parseTime } from './measure.js';
+import { bestOf, doubtful, platesPerSide, splitOf, targetLine } from './coach.js';
+import { e1rm, formatTime, formatValue, isBetter, parseTime } from './measure.js';
 import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotation.js';
 import { benchmarkEvent } from './events.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
+import { runTimer } from './timer.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
 import { GROUPS, mountBody, muscleHeat } from './body.js';
 
@@ -181,7 +183,7 @@ function statusLine(pick) {
     case 'first': return h('div', { class: 'status' }, 'First time, sets your baseline');
     case 'swapped': return h('div', { class: 'status' }, `Instead of ${testById(pick.for)?.name ?? 'another test'}`);
     case 'extra': return h('div', { class: 'status' }, 'Extra, your test days stay as planned');
-    default: return null;
+    default: return '';
   }
 }
 
@@ -194,17 +196,17 @@ function testCard(pick, today, place, settings, events, inPlan) {
   const machines = machinesUsed(allHistory);
   const machine = test.machine ? machinePick[test.id] ?? machines[0] ?? NEW_MACHINE : null;
   const history = test.machine ? allHistory.filter((e) => e.inputs?.machine === machine) : allHistory;
-  const best = bestOf(test, history);
+  const target = targetLine(test, history, { tests: TESTS, events });
   card.append(
     h('div', { class: 'test-name' }, test.name),
     statusLine(pick),
-    h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to run it',
-      best ? [' · Best ', h('span', { class: 'fig' }, formatValue(test, best.value, best.unit))] : null), h('p', {}, test.how)),
+    target && pick.status !== 'done' ? h('div', { class: 'target' }, target) : '',
+    h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to run it'), h('p', {}, test.how)),
   );
   if (pick.status === 'done') {
     const todays = allHistory.filter((e) => localDay(e.at) === localDay(new Date())).at(-1);
     card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value, todays.unit))),
-      h('div', { class: 'links' }, h('span'), h('button', { onclick: () => correct(test, todays) }, 'Fix a typo')));
+      h('div', { class: 'links' }, h('span', { class: 'next-time' }, nextTime(test, allHistory, todays)), h('button', { onclick: () => correct(test, todays) }, 'Fix a typo')));
     return card;
   }
   if (test.machine && machines.length) {
@@ -213,7 +215,7 @@ function testCard(pick, today, place, settings, events, inPlan) {
         machines.map((m) => h('option', { value: m, selected: m === machine }, m)),
         h('option', { value: NEW_MACHINE, selected: machine === NEW_MACHINE }, 'A different machine (new baseline)'))));
   }
-  card.append(entryForm(test, place, machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine), machine, machines, pick.extra || !today.isTestDay));
+  card.append(entryForm(test, place, machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine), machine, machines, history, pick.extra || !today.isTestDay));
   const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
     pick.status === 'pinned' ? h('span') : testPicker('Pick another test', others, events, (id) => pickToday(id, test.id)),
@@ -228,6 +230,13 @@ function testCard(pick, today, place, settings, events, inPlan) {
         } }, 'Skip today'),
   ));
   return card;
+}
+
+// "Next time 5 × 280 lb": what today's set earns, if the test comes round in about a week as planned.
+function nextTime(test, history, set) {
+  if (test.kind !== 'e1rm') return '';
+  const rx = prescribe(test, history, new Date(Date.now() + 7 * 864e5), set.inputs?.machine);
+  return rx ? `Next time ${rx.reps} × ${rx.weight} ${rx.unit}` : '';
 }
 
 // Takes back a result logged today and puts what was typed back in the form.
@@ -267,14 +276,16 @@ function numberInput(name, label, attrs = {}) {
 
 // rx: today's prescribed weight (src/prescribe.js), or null before a baseline. With one, the weight isn't asked.
 // machine: for machine tests, the machine this set is on (NEW_MACHINE when it's a new baseline).
-// machines: names already used for this test. extra: this set is outside the plan, so it won't move the test days.
-function entryForm(test, place, rx, machine, machines, extra) {
+// machines: names already used for this test. history: earlier results this one compares to. extra: this set is outside the plan, so it won't move the test days.
+function entryForm(test, place, rx, machine, machines, history, extra) {
   const form = h('form', { autocomplete: 'off' });
   if (rx) {
     form.append(h('div', { class: 'rx' },
       h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, rx.reps ? `${rx.reps} × ${rx.weight}` : String(rx.weight)),
         h('small', {}, test.perHand || !rx.reps ? `${rx.unit} each hand` : rx.unit)),
       h('div', { class: 'rx-why' }, rx.why),
+      rx.warmups?.length ? h('div', { class: 'rx-why' }, 'Warm up with ', h('b', {}, rx.warmups.map((s) => `${s.reps} × ${s.weight}`).join(', '))) : null,
+      test.bar ? plateLine(rx.weight) : null,
       rx.setup ? h('div', { class: 'rx-why' }, `Set it up as before: ${rx.setup}`) : null));
   } else if (test.machine) {
     form.append(h('p', { class: 'rx-why' }, 'Baseline for this machine: warm up, then pick a weight you can lift 5 times with 1 or 2 left. Results only compare on the same machine, so a new machine starts a new line on Progress. From then on the app sets the weight.'),
@@ -292,26 +303,31 @@ function entryForm(test, place, rx, machine, machines, extra) {
     form.append(h('p', { class: 'rx-why' }, 'Baseline: pick dumbbells you can hold for about a minute. The app keeps that weight from then on.'));
   }
   const calc = h('div', { class: 'calc' });
+  const timerButton = () => h('button', { type: 'button', class: 'secondary start', onclick: () => runTimer({
+    name: test.name, best: bestOf(test, history)?.value,
+    onDone: (s) => { if (s) { form.elements.value.value = s; changed(); } },
+  }) }, 'Start timer');
   if (test.kind === 'time') {
     form.append(h('div', { class: 'row' }, numberInput('min', 'Minutes', { inputmode: 'numeric', step: '1' }), numberInput('sec', 'Seconds (e.g. 05.3)')));
   } else if (test.kind === 'hold') {
     form.append(rx
-      ? h('div', { class: 'row' }, numberInput('value', 'Seconds'))
-      : h('div', { class: 'row' }, numberInput('weight', 'Each dumbbell (lb)'), numberInput('value', 'Seconds')));
+      ? h('div', { class: 'row' }, numberInput('value', 'Seconds'), timerButton())
+      : h('div', { class: 'row' }, numberInput('weight', 'Each dumbbell (lb)'), numberInput('value', 'Seconds'), timerButton()));
   } else if (test.kind === 'e1rm') {
     form.append(
       h('div', { class: 'row' },
         rx ? null : numberInput('weight', test.perHand ? 'Each dumbbell (lb)' : test.machine ? 'Weight' : 'Weight (lb)'),
         numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
-        h('label', { class: 'f' }, 'Reps you had left',
-          h('select', { name: 'rir' }, h('option', { value: '0' }, 'None'), h('option', { value: '1' }, '1'),
-            h('option', { value: '2', selected: true }, '2'), h('option', { value: '3' }, '3 or more')))),
-      calc,
+      ),
+      h('fieldset', { class: 'rir' }, h('legend', {}, 'Reps you had left'),
+        [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3+']].map(([v, l]) => h('label', {}, h('input', { type: 'radio', name: 'rir', value: v }), h('span', {}, l)))),
     );
   } else {
     const label = { reps: 'Reps', seconds: 'Seconds', meters: 'Meters', number: { in: 'Inches', mi: 'Miles', kg: 'Kilograms' }[test.unit] ?? test.unit }[test.kind];
-    form.append(h('div', { class: 'row' }, numberInput('value', label, test.kind === 'reps' ? { inputmode: 'numeric', step: '1' } : {})));
+    form.append(h('div', { class: 'row' }, numberInput('value', label, test.kind === 'reps' ? { inputmode: 'numeric', step: '1' } : {}),
+      test.kind === 'seconds' ? timerButton() : null));
   }
+  form.append(calc);
   const btn = h('button', { class: 'primary', type: 'submit', disabled: true }, 'Log result');
   form.append(btn);
 
@@ -326,7 +342,7 @@ function entryForm(test, place, rx, machine, machines, extra) {
     }
     if (test.kind === 'e1rm') {
       const w = rx ? rx.weight : Number(f.weight), r = Number(f.reps), rir = Number(f.rir);
-      if (!(w > 0 && r >= 1 && r <= 10)) return null;
+      if (!(w > 0 && r >= 1 && r <= 10) || !f.rir) return null;
       const value = Math.round(e1rm(w, r, rir) * 10) / 10;
       const done = { reps: r, reps_in_reserve: rir, ...(rx ? { prescribed: true } : {}) };
       if (!test.machine) return { value, unit: 'lb', inputs: { weight_lb: w, ...done } };
@@ -346,14 +362,22 @@ function entryForm(test, place, rx, machine, machines, extra) {
   const draft = store.loadDraft(key, day);
   for (const [name, v] of Object.entries(draft ?? {})) if (form.elements[name]) form.elements[name].value = v;
   if (draft && form.elements.step) form.elements.step.dataset.touched = '1';
-  form.addEventListener('input', (e) => {
+  const changed = () => { store.saveDraft(key, day, Object.fromEntries(new FormData(form))); refresh(); };
+  const refresh = () => {
     const r = read();
     btn.disabled = !r;
-    if (e.isTrusted) store.saveDraft(key, day, Object.fromEntries(new FormData(form)));
     const name = form.elements.machine?.value.trim();
     if (name && taken(name)) calc.textContent = 'You already have that machine. Choose it in the Machine menu above.';
-    else if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} ${r.unit}${test.perHand ? ' each' : ''}` : '';
-  });
+    else {
+      const doubt = r ? doubtful(test, r.value, history) : '';
+      const split = r && splitOf(test, r.value);
+      calc.textContent = doubt || (split ? `${formatTime(split)} per 500m`
+        : r && test.kind === 'e1rm' ? `Estimated 1-rep max: ${Math.round(r.value)} ${r.unit}${test.perHand ? ' each' : ''}` : '');
+      calc.classList.toggle('doubt', Boolean(doubt));
+      btn.textContent = doubt ? 'Log it anyway' : 'Log result';
+    }
+  };
+  form.addEventListener('input', changed);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const r = read();
@@ -368,17 +392,24 @@ function entryForm(test, place, rx, machine, machines, extra) {
       pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value, before.unit)}`));
     render({ keepScroll: true });
   });
-  form.dispatchEvent(new Event('input')); // a prescribed set is ready to log as is
+  refresh();
   return form;
 }
 
-// ---------- Progress ----------
-
-function bestOf(test, history) {
-  let best = null;
-  for (const e of history) if (!best || isBetter(test, e.value, best.value)) best = e;
-  return best;
+// Plates for the trap bar. Bars run from 45 to 75 lb, so it asks once which one the gym has.
+function plateLine(weight) {
+  const bar = store.loadSettings().bar;
+  const plates = bar && platesPerSide(weight, bar);
+  return h('div', { class: 'plates' },
+    h('span', {}, !bar ? 'Pick your bar to see the plates' : plates?.length ? ['Each side ', h('b', {}, plates.join(' + '))]
+      : plates ? 'Just the bar' : `Plates can't make ${weight} on this bar`),
+    h('select', { class: 'quiet', 'aria-label': 'Bar weight', onchange: (e) => {
+      const s = store.loadSettings(); s.bar = Number(e.target.value) || undefined; store.saveSettings(s);
+      render({ keepScroll: true });
+    } }, h('option', { value: '' }, 'Bar weight'), [45, 50, 55, 60, 65, 70, 75].map((b) => h('option', { value: b, selected: b === bar }, `${b} lb bar`))));
 }
+
+// ---------- Progress ----------
 
 function sparkline(test, history) {
   const W = 300, H = 40, P = 4;

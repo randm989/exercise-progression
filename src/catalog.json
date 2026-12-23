@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -76,7 +76,8 @@
       "load": {
         "step": 5,
         "min": 45
-      }
+      },
+      "bar": true
     },
     {
       "id": "db_bench_5",
@@ -280,7 +281,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "meters": 500
     },
     {
       "id": "row_1min",
@@ -306,7 +308,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "seconds": 60
     },
     {
       "id": "row_20min_r20",
@@ -332,7 +335,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "seconds": 1200
     },
     {
       "id": "row_2k",
@@ -359,7 +363,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "meters": 2000
     },
     {
       "id": "row_1k",
@@ -386,7 +391,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "meters": 1000
     },
     {
       "id": "row_5k",
@@ -413,7 +419,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "meters": 5000
     },
     {
       "id": "row_30min",
@@ -439,7 +446,8 @@
         "biceps": 1,
         "abs": 1,
         "calves": 1
-      }
+      },
+      "seconds": 1800
     },
     {
       "id": "cooper_12min",
@@ -459,7 +467,8 @@
         "quads": 3,
         "glutes": 2,
         "hamstrings": 2
-      }
+      },
+      "minutes": 12
     }
   ]
 }
