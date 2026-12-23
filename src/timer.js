@@ -1,5 +1,7 @@
 // A hands-free clock for hangs and holds: a 5 second lead-in to get set, then a count big enough to read from the
 // bar, with a beep every 10 seconds. Tap anywhere to stop. The seconds go in the form, where they can be changed.
+import { haptic, keepAwake } from './native.js';
+
 const LEAD_IN = 5;
 
 let audio = null;
@@ -18,6 +20,8 @@ export function runTimer({ name, best = null, onDone }) {
   try { audio ??= new (window.AudioContext ?? window.webkitAudioContext)(); audio.resume(); } catch { audio = null; }
   let lock = null, over = false;
   navigator.wakeLock?.request('screen').then((l) => { if (over) l.release(); else lock = l; }).catch(() => {});
+
+  keepAwake(true);
 
   const el = document.createElement('button');
   el.type = 'button'; el.className = 'timer';
@@ -44,6 +48,8 @@ export function runTimer({ name, best = null, onDone }) {
     over = true;
     clearInterval(id);
     lock?.release();
+    keepAwake(false);
+    haptic('tap');
     el.remove();
     const s = Math.floor((Date.now() - start) / 1000);
     onDone(s >= 1 ? s : null);

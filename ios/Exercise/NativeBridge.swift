@@ -1,0 +1,63 @@
+import UIKit
+import UserNotifications
+import WebKit
+
+/// Answers `webkit.messageHandlers.native.postMessage({do: …})` from src/native.js. Everything it does is asked for by
+/// the bundled web app; it reads nothing back but whether notifications are allowed.
+final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
+              let action = body["do"] as? String else { return replyHandler(nil, "bad message") }
+        switch action {
+        case "haptic":
+            if body["kind"] as? String == "success" {
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            } else {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
+            replyHandler(true, nil)
+        case "awake":
+            UIApplication.shared.isIdleTimerDisabled = body["on"] as? Bool ?? false
+            replyHandler(true, nil)
+        case "share":
+            replyHandler(share(name: body["name"] as? String, text: body["text"] as? String, from: message.webView), nil)
+        case "askToRemind":
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                DispatchQueue.main.async { replyHandler(granted, nil) }
+            }
+        case "remind":
+            remind(body["items"] as? [[String: Any]] ?? [])
+            replyHandler(true, nil)
+        default:
+            replyHandler(nil, "unknown action")
+        }
+    }
+
+    /// Replaces every pending reminder. Times are the phone's local time, so a trip moves them along.
+    private func remind(_ items: [[String: Any]]) {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        for item in items.prefix(60) { // iOS keeps 64 at most
+            guard let id = item["id"] as? String, let title = item["title"] as? String,
+                  let day = (item["day"] as? String)?.split(separator: "-").compactMap({ Int($0) }), day.count == 3,
+                  let hour = item["hour"] as? Int else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = item["body"] as? String ?? ""
+            content.sound = .default
+            let when = DateComponents(year: day[0], month: day[1], day: day[2], hour: hour)
+            center.add(UNNotificationRequest(identifier: id, content: content,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
+        }
+    }
+
+    /// Opens the share sheet on a text file. False when there's nothing to share or nowhere to show it.
+    private func share(name: String?, text: String?, from view: UIView?) -> Bool {
+        guard let name, let text, let host = view?.window?.rootViewController else { return false }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent)
+        guard (try? text.write(to: file, atomically: true, encoding: .utf8)) != nil else { return false }
+        host.present(UIActivityViewController(activityItems: [file], applicationActivities: nil), animated: true)
+        return true
+    }
+}

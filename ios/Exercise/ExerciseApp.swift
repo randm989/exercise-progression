@@ -4,7 +4,7 @@ import WebKit
 @main
 struct ExerciseApp: App {
     var body: some Scene {
-        WindowGroup { WebShell().ignoresSafeArea().background(Color(red: 0x10 / 255, green: 0x14 / 255, blue: 0x18 / 255)) }
+        WindowGroup { WebShell().ignoresSafeArea().background(Color(red: 0x15 / 255, green: 0x14 / 255, blue: 0x12 / 255)) }
     }
 }
 
@@ -25,6 +25,7 @@ struct WebShell: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: "exercise")
+        config.userContentController.addScriptMessageHandler(NativeBridge(), contentWorld: .page, name: "native")
         if let url = Self.syncURL, let json = try? JSONEncoder().encode(url),
            let js = String(data: json, encoding: .utf8) {
             config.userContentController.addUserScript(WKUserScript(
@@ -65,7 +66,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     private static let types = [
         "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
         "css": "text/css; charset=utf-8", "json": "application/json; charset=utf-8", "png": "image/png",
-        "glb": "model/gltf-binary",
+        "glb": "model/gltf-binary", "woff2": "font/woff2",
     ]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
