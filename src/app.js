@@ -4,6 +4,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { benchmarkEvent } from './events.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
+import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
 import { GROUPS, mountBody, muscleHeat } from './body.js';
 
 const view = document.getElementById('view');
@@ -77,7 +78,7 @@ function renderNext() {
   const seg = h('div', { class: 'seg' },
     Object.entries(PLACES).map(([id, label]) =>
       h('button', { class: id === place ? 'on' : '', onclick: () => {
-        const s = store.loadSettings(); s.place = id; store.saveSettings(s);
+        const s = store.loadSettings(); s.place = id; s.placePickedAt = new Date().toISOString(); store.saveSettings(s);
         render({ keepScroll: true });
       } }, label)));
   const plan = planSchedule({ tests: TESTS, events, settings, now: new Date() });
@@ -98,7 +99,7 @@ function renderNext() {
         : h('div', { class: 'count' }, h('span', { class: 'fig' }, String(days)), h('span', { class: 'unit' }, days === 1 ? 'day' : 'days'))));
   }
 
-  out.push(h('h1', {}, "Today's tests"), seg);
+  out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
   const elsewhere = today.tests.filter((p) => !here.includes(p));
@@ -128,6 +129,14 @@ function renderNext() {
       h('p', { class: 'note' }, 'The plan moves as you log, skip or miss days'));
   }
   return out;
+}
+
+// Says why the place changed by itself, for as long as that arrival counts.
+function arrivalNote({ place, arrivedAt, placePickedAt }) {
+  if (!arrivedAt || Date.now() - Date.parse(arrivedAt) > ARRIVAL_HOURS * 3600e3) return [];
+  if (placePickedAt && Date.parse(placePickedAt) >= Date.parse(arrivedAt)) return [];
+  const time = new Date(arrivedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return [h('p', { class: 'note' }, `Set to ${PLACES[place]} from your drive, ${time}`)];
 }
 
 // Adds a test to today: in place of another (forId), or as an extra (null).
@@ -572,7 +581,22 @@ async function importData(e) {
 // The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
 function syncNow() {
   if (!window.EP_SYNC_URL) return;
+  const settings = store.loadSettings();
+  const plan = planEvent(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date() }), settings);
+  if (plan) sendEvent(window.EP_SYNC_URL, plan);
   store.sync(window.EP_SYNC_URL).then(() => { if (tab === 'settings') document.querySelector('#sync-note')?.replaceChildren(syncNote()); });
+}
+
+// Game Nav knows when a drive ended at the gym or at home, so the tests for that place are already up.
+async function checkArrival() {
+  if (!window.EP_SYNC_URL) return;
+  const arrival = await fetchArrival(window.EP_SYNC_URL, PLACES);
+  // Not while something is being typed: redrawing would clear it. The next visit picks it up.
+  if (tab === 'next' && view.contains(document.activeElement) && document.activeElement.matches('input, select')) return;
+  const next = applyArrival(store.loadSettings(), arrival);
+  if (!next) return;
+  store.saveSettings(next);
+  if (tab === 'next') render({ keepScroll: true });
 }
 
 function syncNote() {
@@ -586,11 +610,13 @@ function syncNote() {
 
 render();
 syncNow();
+checkArrival();
 // Coming back to the app: send what's new, and on a new day show that day's tests (iOS keeps the page for days).
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (shownDay !== localDay(new Date())) { lastSaved = {}; render(); }
   syncNow();
+  checkArrival();
 });
 store.askPersist();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
