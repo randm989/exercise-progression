@@ -18,3 +18,19 @@ test('sync sends results and deletions, and records the outcome', async () => {
   assert.equal(down.ok, false);
   assert.equal(store.syncStatus().ok, false);
 });
+
+test('backup: this app\'s results only, without deleted ones, and nothing when the Mac is away', async () => {
+  const r = (id, x = {}) => ({ schema: 's', id, source: 'exercise-progression', type: 'exercise.benchmark', test: 'dead_hang', at: '2026-12-01T10:00:00Z', value: 40, ...x });
+  const events = [r('a'), r('b'), { ...r('c'), source: 'game-nav' }, { ...r('d'), type: 'exercise.plan' },
+    { schema: 's', id: 'x', source: 'exercise-progression', type: 'gamify.retract', target: 'b' }];
+  const got = await store.fetchBackup('https://mac/events', async () => ({ ok: true, json: async () => ({ events }) }));
+  assert.deepEqual(got.map((e) => e.id), ['a']);
+  assert.deepEqual(await store.fetchBackup('https://mac/events', async () => { throw new Error('offline'); }), []);
+});
+
+test('backup settings are taken only by a phone with none', () => {
+  mem.delete('ep.settings');
+  assert.equal(store.adoptSettings({ testsPerDay: 2 }), true);
+  assert.equal(store.adoptSettings({ testsPerDay: 1 }), false);
+  assert.equal(store.loadSettings().testsPerDay, 2);
+});
