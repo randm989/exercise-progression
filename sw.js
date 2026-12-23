@@ -1,8 +1,8 @@
 // Offline app shell. Bump VERSION whenever any file below changes, or phones keep the old copy.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/events.js', 'src/measure.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/timer.js',
+  'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/events.js', 'src/measure.js', 'src/muscles.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/timer.js',
   'src/fonts/barlow-latin-400-normal.woff2', 'src/fonts/barlow-latin-500-normal.woff2', 'src/fonts/barlow-latin-600-normal.woff2', 'src/fonts/barlow-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
@@ -17,14 +17,18 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-// Network first so updates land when online; cache when the gym has no signal.
+// Network first so updates land when online; the saved copy when the gym has no signal, or one bar that never answers.
+const PATIENCE_MS = 2500;
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request)
-    .then((res) => {
+  const saved = () => caches.match(e.request, { ignoreSearch: true });
+  const fresh = fetch(e.request).then((res) => {
+    if (res.ok && new URL(e.request.url).origin === location.origin) {
       const copy = res.clone();
-      caches.open(VERSION).then((c) => c.put(e.request, copy));
-      return res;
-    })
-    .catch(() => caches.match(e.request, { ignoreSearch: true })));
+      e.waitUntil(caches.open(VERSION).then((c) => c.put(e.request, copy)));
+    }
+    return res;
+  });
+  const late = new Promise((done) => setTimeout(done, PATIENCE_MS)).then(saved).then((hit) => hit ?? fresh);
+  e.respondWith(Promise.race([fresh, late]).catch(async () => (await saved()) ?? Response.error()));
 });

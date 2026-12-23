@@ -7,7 +7,7 @@ import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runTimer } from './timer.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
-import { GROUPS, mountBody, muscleHeat } from './body.js';
+import { GROUPS, muscleHeat } from './muscles.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -54,7 +54,7 @@ function render({ keepScroll = false } = {}) {
   const y = window.scrollY;
   shownDay = localDay(new Date());
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-  if (tab === 'progress') bodyView().resume(); else body?.view.pause();
+  if (tab === 'progress') bodyView(); else body?.view?.pause();
   view.replaceChildren(...{ next: renderNext, progress: renderProgress, settings: renderSettings }[tab]());
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -451,14 +451,19 @@ function bodyView() {
     const stage = h('div', { class: 'stage' });
     const views = h('div', { class: 'views' }, ['front', 'back'].map((v) => h('button', { onclick: (e) => {
       for (const b of views.children) b.classList.toggle('on', b === e.currentTarget);
-      body.view.turn(v);
+      body.view?.turn(v);
     } }, v === 'front' ? 'Front' : 'Back')));
     const panel = h('div', { class: 'muscle' });
     stage.append(views);
     body = { el: h('div', { class: 'body' }, stage, panel), panel };
-    body.view = mountBody(stage, { onSelect: (g) => { focus = g; renderMuscle(); } });
+    // The 3D engine and the model are most of the app's weight, so they load here and not at launch.
+    import('./body.js').then(({ mountBody }) => {
+      body.view = mountBody(stage, { onSelect: (g) => { focus = g; renderMuscle(); } });
+      body.view.setHeat(muscleHeat(TESTS, store.loadEvents()));
+      if (tab !== 'progress') body.view.pause();
+    }).catch(() => { stage.append(h('p', { class: 'note' }, 'The 3D body could not load.')); });
   }
-  return body.view;
+  body.view?.resume();
 }
 
 function renderMuscle() {
@@ -479,7 +484,7 @@ function renderMuscle() {
 
 function renderProgress() {
   const events = store.loadEvents();
-  bodyView().setHeat(muscleHeat(TESTS, events));
+  body.view?.setHeat(muscleHeat(TESTS, events));
   renderMuscle();
   const out = [h('h1', {}, 'Progress'), body.el];
   for (const [axis, label] of Object.entries(AXES)) {
