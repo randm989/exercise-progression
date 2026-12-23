@@ -9,7 +9,11 @@
 // - An exhausting test needs at least 2 days (about 48 h) after the previous one, so you come to it rested,
 //   and a week after the last exhausting test on the same system (no max pull-ups two days after max chin-ups).
 // - Within a day, low-fatigue tests come first and the exhausting one last.
-// - Tests already logged today stay in today's list, marked done. Pins join today. Tests skipped today move on.
+// - Tests already logged today stay in today's list, marked done. Pins join today.
+// - settings.skips { id: day }: that test moves to a later day and nothing takes its place today.
+// - settings.picks { id: { day, for } }: a test Josh added today. `for` names the test it stands in for, or is
+//   null for an extra one. Extras, and anything logged on a rest day (inputs.extra), don't move the test days,
+//   but an exhausting one still counts for rest.
 
 export const DEFAULTS = { testsPerDay: 3, testDayGapDays: 2, maxGapWeeks: 5 };
 export const REST_DAYS_BEFORE_MAX = 2;
@@ -45,7 +49,23 @@ export function gapDays(test, settings) {
   return test.effort === 'max' ? 7 * (settings.maxGapWeeks ?? DEFAULTS.maxGapWeeks) : test.minGapDays;
 }
 
-const order = (a, b) => (a.test.effort === 'max') - (b.test.effort === 'max');
+// When an exhausting test is next allowed after what's been logged: null if now, else that day (a Date).
+export function restUntil(test, { tests, events, now }) {
+  if (test.effort !== 'max') return null;
+  const byId = new Map(tests.map((t) => [t.id, t]));
+  let until = null;
+  for (const e of events) {
+    const t = byId.get(e.test);
+    if (t?.effort !== 'max') continue;
+    const day = addDays(startOfDay(e.at), t.system === test.system ? SAME_SYSTEM_MAX_DAYS : REST_DAYS_BEFORE_MAX);
+    if (!until || day > until) until = day;
+  }
+  return until && until > startOfDay(now) ? until : null;
+}
+
+// All-out last; Josh's own picks after the planned tests, so choosing one doesn't reshuffle the cards above it.
+const picked = (p) => p.status === 'swapped' || p.status === 'extra';
+const order = (a, b) => (a.test.effort === 'max') - (b.test.effort === 'max') || picked(a) - picked(b);
 
 export function planSchedule({ tests, events, settings, now, horizonDays = 42 }) {
   const opt = { ...DEFAULTS, ...settings };
@@ -68,7 +88,7 @@ export function planSchedule({ tests, events, settings, now, horizonDays = 42 })
     if (localDay(e.at) === todayKey) continue;
     const day = startOfDay(e.at);
     if (!lastDone.has(e.test) || day > lastDone.get(e.test)) lastDone.set(e.test, day);
-    if (!lastTestDay || day > lastTestDay) lastTestDay = day;
+    if (!e.inputs?.extra && (!lastTestDay || day > lastTestDay)) lastTestDay = day;
     noteMax(byId.get(e.test), day);
   }
   const NEVER = new Date(0); // never-run tests are the most overdue
@@ -80,7 +100,7 @@ export function planSchedule({ tests, events, settings, now, horizonDays = 42 })
       lastDone.set(p.test.id, day);
       noteMax(p.test, day);
     }
-    if (picks.length) lastTestDay = day;
+    if (picks.some((p) => !p.extra)) lastTestDay = day;
   };
   const maxAllowedOn = (day, t) =>
     (!lastMaxDay || dayDiff(day, lastMaxDay) >= REST_DAYS_BEFORE_MAX) &&
@@ -103,18 +123,29 @@ export function planSchedule({ tests, events, settings, now, horizonDays = 42 })
 
   // Today.
   const doneToday = new Set(events.filter((e) => localDay(e.at) === todayKey).map((e) => e.test));
-  const todayPicks = [...doneToday].filter((id) => byId.has(id)).map((id) => ({ test: byId.get(id), status: 'done' }));
+  const isTestDay = !lastTestDay || dayDiff(today, lastTestDay) >= opt.testDayGapDays;
+  const extraDone = new Set(events.filter((e) => localDay(e.at) === todayKey && e.inputs?.extra).map((e) => e.test));
+  const todayPicks = [...doneToday].filter((id) => byId.has(id))
+    .map((id) => ({ test: byId.get(id), status: 'done', extra: extraDone.has(id) }));
   for (const p of todayPicks) noteMax(p.test, today);
   for (const id of Object.values(settings.pins ?? {})) {
     const t = byId.get(id);
-    if (t && !todayPicks.some((p) => p.test.id === id)) todayPicks.push({ test: t, status: 'pinned' });
+    if (t && !todayPicks.some((p) => p.test.id === id)) todayPicks.push({ test: t, status: 'pinned', extra: !isTestDay });
+  }
+  const picks = Object.entries(settings.picks ?? {}).filter(([, p]) => p.day === todayKey);
+  for (const [id, p] of picks) {
+    const t = byId.get(id);
+    if (t && !todayPicks.some((q) => q.test.id === id)) todayPicks.push({ test: t, status: p.for ? 'swapped' : 'extra', extra: !p.for, for: p.for });
   }
   const skippedToday = new Set(Object.entries(settings.skips ?? {}).filter(([, d]) => d === todayKey).map(([id]) => id));
-  const isTestDay = doneToday.size > 0 || !lastTestDay || dayDiff(today, lastTestDay) >= opt.testDayGapDays;
-  if (isTestDay) fill(today, todayPicks, { skip: skippedToday });
+  if (isTestDay) {
+    const out = new Set([...skippedToday, ...picks.map(([, p]) => p.for).filter(Boolean)]);
+    const extras = todayPicks.filter((p) => p.extra).length;
+    fill(today, todayPicks, { skip: out, size: opt.testsPerDay - skippedToday.size + extras });
+  }
   todayPicks.sort(order);
   commit(today, todayPicks);
-  days.push({ date: today, tests: todayPicks, isToday: true });
+  days.push({ date: today, tests: todayPicks, isToday: true, isTestDay });
 
   // Following test days.
   for (let d = 1; d <= horizonDays; d++) {

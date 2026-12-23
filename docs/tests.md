@@ -23,8 +23,11 @@ tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` pl
 - Within a day, low-fatigue tests are listed first and the max test last.
 - The Next screen shows the next all-out test and its date at the top, so training can aim at it, then today's
   tests, then the coming test days. The plan recalculates whenever you log, skip or miss a day.
-- Tests logged today stay on screen, marked done. A pin in Settings adds that test to today. "Pick another" swaps a
-  test for this visit only. "Skip today" moves a test to a later day.
+- Tests logged today stay on screen, marked done ("Fix a typo" takes the result back and refills the form). A pin in
+  Settings adds that test to today. "Pick another test" swaps a test for today only. "Skip today" moves a test to a
+  later day, and nothing takes its place.
+- "Do another test" adds an extra, on any day. Extras (and anything logged on a rest day) don't move the test days,
+  but an all-out one still counts for rest. All-out tests that need more rest are listed with the day they open up.
 - The schedule ignores place: a gym test planned for today shows as "also today, at the gym" when you're home.
 
 ## Dumbbell bench set of 5
@@ -41,7 +44,9 @@ three tests carry a weight; every other test's protocol is fixed by the test its
 
 - Trap bar and dumbbell bench sets of 5: the rep scheme stays 5 reps stopping with 1 or 2 left, so every session
   still yields a gradeable e1RM. The weight comes from the latest set (not the best): 2 left last time adds one
-  step (`load.step`, 5 lb: a plate pair or one dumbbell size), 3 or more adds two, 1 left keeps the weight, fewer than 5 reps drops to the weight that would leave 2 in the tank.
+  step (`load.step`, 5 lb: a plate pair or one dumbbell size), 3 or more adds two, 1 left keeps the weight. None left,
+  or a set cut short with nothing much left, drops to the weight that would leave 2 in the tank, at least one step.
+  Extra reps count as reps left. Fewer than 5 reps never earns an increase.
 - Time away: no increase after 14 days; then 5% lighter after 21 days, 10% after 6 weeks, 15% after 12 weeks
   (strength holds about 3 weeks untrained, then fades: Bosquet 2013, McMaster 2013). Rounded to the step, at least `load.min`
   (45 lb trap bar, 10 lb dumbbells).
