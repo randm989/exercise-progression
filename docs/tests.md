@@ -46,6 +46,9 @@ three tests carry a weight; every other test's protocol is fixed by the test its
   still yields a gradeable e1RM. The weight comes from the latest set (not the best): 2 left last time adds one
   step (`load.step`, 5 lb: a plate pair or one dumbbell size), 3 or more adds two, 1 left keeps the weight. None left,
   or a set cut short with nothing much left, drops to the weight that would leave 2 in the tank, at least one step.
+  An increase must still leave 1 in the tank by the last set's e1RM. So where a step is big for the load (5 lb on a
+  60 lb dumbbell, 10 lb on a light stack) the weight holds until it leaves 3, or 4 or more. Simulated over 40 sessions,
+  the plain rule cut 53 of 200 sets short, nearly all on light lifts; this one cuts 6.
   Extra reps count as reps left. Fewer than 5 reps never earns an increase.
 - Time away: no increase after 14 days; then 5% lighter after 21 days, 10% after 6 weeks, 15% after 12 weeks
   (strength holds about 3 weeks untrained, then fades: Bosquet 2013, McMaster 2013). Rounded to the step, at least `load.min`

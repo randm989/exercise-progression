@@ -51,8 +51,11 @@ test('farmer hold keeps the first weight', () => {
 
 test('dumbbell bench steps one dumbbell size and floors at the lightest pair', () => {
   const b = (days, w, rir) => ({ test: 'db_bench_5', at: ago(days), inputs: { weight_lb: w, reps: 5, reps_in_reserve: rir } });
-  assert.equal(prescribe(bench, [b(7, 60, 2)], now).weight, 65);
-  assert.equal(prescribe(bench, [b(7, 60, 3)], now).weight, 70);
+  // 5 lb on 60 is 8%, about 2 reps: it waits until 4 or more are left.
+  assert.equal(prescribe(bench, [b(7, 60, 2)], now).weight, 60);
+  assert.match(prescribe(bench, [b(7, 60, 2)], now).why, /big jump, so stay until this leaves 4 or more/);
+  assert.equal(prescribe(bench, [b(7, 60, 4)], now).weight, 65);
+  assert.equal(prescribe(bench, [b(7, 100, 3)], now).weight, 105);
   assert.equal(prescribe(bench, [b(100, 10, 2)], now).weight, 10);
 });
 
@@ -68,10 +71,10 @@ test('machine: no baseline on a machine means no prescription there', () => {
 });
 
 test('machine: steps in the machine\'s own unit and plate size, keeps setup', () => {
-  const rx = prescribe(legExt, [mset(7, 'Technogym', 50, 'kg', 5, 5, 2, 'seat 4')], now, 'Technogym');
+  const rx = prescribe(legExt, [mset(7, 'Technogym', 50, 'kg', 5, 5, 4, 'seat 4')], now, 'Technogym');
   assert.deepEqual([rx.weight, rx.unit, rx.setup, rx.machine], [55, 'kg', 'seat 4', 'Technogym']);
-  assert.match(rx.why, /50 kg left 2/);
-  assert.equal(prescribe(legExt, [mset(7, 'LF', 150, 'lb', 10, 5, 3)], now, 'LF').weight, 170);
+  assert.match(rx.why, /50 kg left 4 or more/);
+  assert.equal(prescribe(legExt, [mset(7, 'LF', 250, 'lb', 10, 5, 3)], now, 'LF').weight, 260);
 });
 
 test('machine: weights stay on a stack that starts off the step grid', () => {
@@ -82,7 +85,7 @@ test('machine: weights stay on a stack that starts off the step grid', () => {
 });
 
 test('machine: only that machine\'s sets set the weight; time away counts any machine', () => {
-  const h = [mset(40, 'A', 100, 'lb', 10, 5, 2), mset(3, 'B', 60, 'kg', 5, 5, 2)];
+  const h = [mset(40, 'A', 100, 'lb', 10, 5, 4), mset(3, 'B', 60, 'kg', 5, 5, 4)];
   assert.equal(prescribe(legExt, h, now, 'A').weight, 110); // last on A was 40 days ago but the test was done 3 days ago
   assert.equal(prescribe(legExt, h, now, 'B').weight, 65);
 });

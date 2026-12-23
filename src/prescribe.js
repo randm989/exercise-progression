@@ -4,6 +4,8 @@
 // Sets of 5 (kind "e1rm": trap bar, dumbbell bench): the rep scheme is fixed (5 reps, stop with 1 or 2 left), the
 // weight comes from the last session. A step is test.load.step (5 lb: a trap bar plate pair, one dumbbell size).
 // - What counts is reps done plus reps left. 7 (5 with 2 left): +1 step. 8 or more: +2 steps. 6: same weight.
+//   An increase must still leave 1 in the tank by that session's e1RM, so a step that's big for the load (5 lb on a
+//   60 lb dumbbell, 10 lb on a light stack) waits until the weight leaves 3, or 4 or more. 9 always earns one step.
 //   5 or fewer (nothing left at 5, or stopped short with nothing much left): the weight that would leave 2 in the
 //   tank, from that session's e1RM, and at least one step lighter. Fewer than 5 reps never earns an increase.
 // - Away a while: no increase after 14 days; after 21 days take off 5%, after 6 weeks 10%, after 12 weeks 15%
@@ -21,6 +23,7 @@ import { e1rm } from './measure.js';
 const DAY = 24 * 60 * 60 * 1000;
 const TARGET_REPS = 5;
 const TARGET_RIR = 2;
+const PLENTY = 9; // 5 reps with 4 or more left: the most the card can record
 
 export const LAYOFF = [ // [days away, more than] -> share of the base kept
   [84, 0.85],
@@ -68,12 +71,11 @@ export function prescribe(test, history, now = new Date(), machine = null) {
   } else if (away > NO_INCREASE_AFTER_DAYS) {
     base = w;
     why = `${away} days since your last set, so no increase`;
-  } else if (capacity >= 8) {
-    base = w + 2 * step;
-    why = reps > TARGET_REPS ? `Last time you did ${did}, so two steps up` : `Last time ${w} ${unit} left 3 or more in the tank`;
-  } else if (capacity === 7) {
-    base = w + step;
-    why = reps > TARGET_REPS ? `Last time you did ${did}, so one step up` : `Last time ${w} ${unit} left 2 in the tank`;
+  } else if (capacity >= 7) {
+    const steps = stepsUp(w, step, capacity);
+    const left = capacity - TARGET_REPS, did5 = reps > TARGET_REPS ? `you did ${did}` : `${w} ${unit} left ${left >= 4 ? '4 or more' : left} in the tank`;
+    base = w + steps * step;
+    why = steps ? `Last time ${did5}` : `Last time ${did5}. The next weight up is a big jump, so stay until this leaves ${leftNeeded(w, step)}`;
   } else {
     base = w;
     why = `Last time ${w} ${unit} left 1 in the tank, so the same again`;
@@ -99,6 +101,20 @@ export function rounder(test, set) {
   }
   const step = test.load?.step ?? 5, min = test.load?.min ?? 5;
   return (x) => Math.max(min, Math.round(x / step) * step);
+}
+
+// How many steps up a set earned: at most 1 for 7 reps' worth, 2 for more, and only if 5 reps would still leave 1.
+function stepsUp(w, step, capacity) {
+  for (let n = capacity >= 8 ? 2 : 1; n > 0; n--) {
+    if (30 * (e1rm(w, capacity, 0) / (w + n * step) - 1) >= TARGET_REPS + 1 - 1e-9) return n;
+  }
+  return capacity >= PLENTY ? 1 : 0;
+}
+
+// Reps left at this weight that would earn the next step, as the card says it.
+function leftNeeded(w, step) {
+  for (let c = 7; c < PLENTY; c++) if (stepsUp(w, step, c)) return String(c - TARGET_REPS);
+  return '4 or more';
 }
 
 // The weight a logged set used: weight_lb for free weights, weight (in weight_unit) for machines.

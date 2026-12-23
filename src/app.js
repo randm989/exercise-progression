@@ -347,7 +347,7 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
         numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
       ),
       h('fieldset', { class: 'rir' }, h('legend', {}, 'Reps you had left'),
-        [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3+']].map(([v, l]) => h('label', {}, h('input', { type: 'radio', name: 'rir', value: v }), h('span', {}, l)))),
+        [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']].map(([v, l]) => h('label', {}, h('input', { type: 'radio', name: 'rir', value: v }), h('span', {}, l)))),
     );
   } else {
     const label = { reps: 'Reps', seconds: 'Seconds', meters: 'Meters', number: { in: 'Inches', mi: 'Miles', kg: 'Kilograms' }[test.unit] ?? test.unit }[test.kind];
@@ -549,7 +549,7 @@ function resultLine({ test, history, sub }) {
 // "5 × 280, 2 left", "80 lb each hand", or where it was done when the value says it all.
 function whatWasDone(e) {
   const i = e.inputs ?? {}, w = i.weight_lb ?? i.weight;
-  if (i.reps && w) return `${i.reps} × ${w} ${i.weight_unit ?? 'lb'}, ${i.reps_in_reserve >= 3 ? '3+' : i.reps_in_reserve || 'none'} left`;
+  if (i.reps && w) return `${i.reps} × ${w} ${i.weight_unit ?? 'lb'}, ${i.reps_in_reserve >= 4 ? '4+' : i.reps_in_reserve || 'none'} left`;
   if (w) return `${w} lb each hand`;
   return PLACES[e.place] ?? e.place ?? '';
 }
