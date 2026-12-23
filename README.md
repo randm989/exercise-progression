@@ -21,6 +21,7 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 - `src/timer.js`: the hang and hold timer.
 - `src/measure.js`: e1RM, time parsing and formatting, and which value is better.
 - `src/events.js`: the shared event format (`docs/data.md`).
+- `src/shared.js`: what this app tells Game Nav and House View through the Mac's store, and what it reads back.
 - `src/store.js`: on-phone storage, export, and import.
 - `src/app.js`: the three screens (Next, Progress, Settings).
 - `sw.js`: offline cache. Bump `VERSION` whenever a cached file changes.
