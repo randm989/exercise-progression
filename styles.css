@@ -164,6 +164,19 @@ h2 .tally { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--s
 .result li button .icon { width: 16px; height: 16px; }
 .result li button.armed { color: var(--neg); }
 
+.workout { padding: 16px 20px; }
+.workout .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.workout .kinds .chip { height: 40px; padding: 0 16px; font-size: 15px; }
+.workout-more { display: grid; gap: 12px; margin-top: 12px; }
+.workout-more[hidden] { display: none; }
+.workout ul { list-style: none; margin: 0; padding: 0; }
+.workout ul + .kinds { margin-top: 12px; }
+.workout li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid var(--line); }
+.workout li:first-child { border-top: 0; }
+.workout li small { display: block; font-size: 13px; color: var(--soft); }
+.workout li button { background: none; border: 0; color: var(--muted); padding: 12px 8px; margin-right: -8px; display: flex; font-size: 13px; }
+.workout li button.armed { color: var(--neg); }
+
 form.edit { padding: 12px 0; border-top: 1px solid var(--line); }
 form.edit > label.f { margin-bottom: 12px; }
 form.edit input[type=date] { -webkit-appearance: none; appearance: none; text-align: left; }

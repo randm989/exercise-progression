@@ -1,8 +1,10 @@
 // Everything lives on the phone, in localStorage. Export makes a JSON backup; import merges by event id.
 // The iPhone app also sends every event to the Mac's event store (sync below); the browser copy doesn't.
 import { SOURCE, retractEvent } from './events.js';
+import { isWorkout } from './workouts.js';
 
 const EVENTS = 'ep.events';
+const WORKOUTS = 'ep.workouts';
 const SETTINGS = 'ep.settings';
 const RETRACTS = 'ep.retracts';
 const SYNC = 'ep.sync';
@@ -28,6 +30,32 @@ export function saveEvents(events) {
   localStorage.setItem(EVENTS, JSON.stringify(events));
 }
 
+// Free workouts sit apart from results, so nothing that reads results has to know about them.
+export function loadWorkouts() {
+  return read(WORKOUTS, []);
+}
+
+export function addWorkout(w) {
+  localStorage.setItem(WORKOUTS, JSON.stringify([...loadWorkouts(), w]));
+}
+
+export function deleteWorkout(id) {
+  localStorage.setItem(WORKOUTS, JSON.stringify(loadWorkouts().filter((w) => w.id !== id)));
+  localStorage.setItem(RETRACTS, JSON.stringify([...read(RETRACTS, []), retractEvent(id)]));
+}
+
+// Adds results and workouts from a backup or the Mac, skipping what's here or was deleted here. Returns how many.
+export function takeIn(incoming) {
+  const gone = retractedIds();
+  const { events, added } = mergeEvents(loadEvents(), incoming, gone);
+  const have = new Set([...loadWorkouts().map((w) => w.id), ...gone]);
+  const workouts = [];
+  for (const w of incoming) if (isWorkout(w) && !have.has(w.id)) { have.add(w.id); workouts.push(w); }
+  saveEvents(events);
+  if (workouts.length) localStorage.setItem(WORKOUTS, JSON.stringify([...loadWorkouts(), ...workouts]));
+  return added + workouts.length;
+}
+
 export function addEvent(event) {
   const events = loadEvents();
   events.push(event);
@@ -47,7 +75,7 @@ export function replaceEvent(id, event) {
 
 // Which of the Mac's results this phone lacks, leaving out ones deleted or turned down here.
 export function missingHere(results) {
-  const skip = new Set([...loadEvents().map((e) => e.id), ...retractedIds(), ...read(IGNORED, [])]);
+  const skip = new Set([...loadEvents().map((e) => e.id), ...loadWorkouts().map((e) => e.id), ...retractedIds(), ...read(IGNORED, [])]);
   return results.filter((e) => !skip.has(e.id));
 }
 
@@ -63,7 +91,7 @@ export async function sync(url, fetchFn = fetch) {
     const res = await fetchFn(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ events: [...loadEvents(), ...read(RETRACTS, [])] }),
+      body: JSON.stringify({ events: [...loadEvents(), ...loadWorkouts(), ...read(RETRACTS, [])] }),
       signal: AbortSignal.timeout(15000),
     });
     ok = res.ok;
@@ -81,7 +109,7 @@ export async function fetchBackup(url, fetchFn = fetch) {
     const events = res.ok ? (await res.json()).events : null;
     if (!Array.isArray(events)) return [];
     const gone = new Set(events.filter((e) => e?.type === 'gamify.retract').map((e) => e.target));
-    return mergeEvents([], events.filter((e) => e?.source === SOURCE), gone).events;
+    return events.filter((e) => e?.source === SOURCE && (isResult(e) || isWorkout(e)) && !gone.has(e.id));
   } catch {
     return [];
   }

@@ -35,6 +35,9 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
   as the machine reads), with `inputs.machine` (name), `inputs.step` (smallest jump) and `inputs.setup` (seat and
   pad settings). Their `value` is the e1RM in that unit and `unit` says which. Compare only within one machine.
 
+- `exercise.workout`: a free workout. `kinds` (any of `legs`, `push`, `pull`, `core`, `row`, `run`, `other`), `place`, and an
+  optional `note`. No loads and no score.
+
 - `gamify.retract`: `target` is the id of an earlier event that was deleted. Logs only grow, so a delete travels
   as its own event; readers drop the target. A corrected result is a new event plus a retraction of the old one.
 
@@ -63,7 +66,7 @@ when the store doesn't answer: it is a convenience, never a dependency.
 
 ## Where events live today
 
-On the phone, in `localStorage` (`ep.events`, deletions in `ep.retracts`). Export in Settings writes
+On the phone, in `localStorage` (`ep.events`, free workouts in `ep.workouts`, deletions in `ep.retracts`). Export in Settings writes
 `{ exported, events, settings }` as JSON. Import merges by `id`.
 
 The iPhone app ("Progress", `ios/`) also POSTs every event and retraction to the Mac's store

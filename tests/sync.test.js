@@ -60,3 +60,19 @@ test('the Mac\'s extra results are offered until brought back, deleted or turned
   store.ignoreBackup([{ id: 'junk' }]);
   assert.deepEqual(store.missingHere(mac).map((e) => e.id), ['lost']);
 });
+
+test('workouts are kept apart from results, sent to the Mac, and come back with them', async () => {
+  mem.clear();
+  const result = { schema: 's', id: 'r', type: 'exercise.benchmark', source: 'exercise-progression', test: 'dead_hang', at: '2026-12-01T10:00:00Z', value: 40 };
+  const workout = { schema: 's', id: 'w', type: 'exercise.workout', source: 'exercise-progression', kinds: ['legs'], at: '2026-12-01T11:00:00Z' };
+  assert.equal(store.takeIn([result, workout, workout, { ...workout, id: 'x', kinds: null }]), 2);
+  assert.deepEqual([store.loadEvents().length, store.loadWorkouts().length], [1, 1]);
+  let sent;
+  await store.sync('https://mac/events', async (u, init) => { sent = JSON.parse(init.body).events; return { ok: true }; });
+  assert.deepEqual(sent.map((e) => e.id), ['r', 'w']);
+  const back = await store.fetchBackup('https://mac/events', async () => ({ ok: true, json: async () => ({ events: sent }) }));
+  assert.equal(back.length, 2);
+  assert.equal(store.missingHere(back).length, 0);
+  store.deleteWorkout('w');
+  assert.equal(store.takeIn([workout]), 0);
+});

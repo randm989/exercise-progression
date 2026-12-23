@@ -18,6 +18,7 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 - `src/rotation.js`: plans the test schedule. Pure and unit tested.
 - `src/prescribe.js`: the weight for loaded tests on test day, from the log. Pure and unit tested.
 - `src/coach.js`: what a card says around a set (last and best, pace to hold, warm-ups, plates, typo check). Pure.
+- `src/workouts.js`: free workouts, logged in two taps, never prescribed or scored.
 - `src/timer.js`: the hang and hold timer.
 - `src/measure.js`: e1RM, time parsing and formatting, and which value is better.
 - `src/events.js`: the shared event format (`docs/data.md`).
