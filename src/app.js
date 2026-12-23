@@ -434,35 +434,24 @@ function plateLine(weight) {
 
 // ---------- Progress ----------
 
-function sparkline(test, history) {
-  const W = 300, H = 40, P = 4;
-  const vals = history.map((e) => e.value);
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  const span = hi - lo || 1;
-  const pts = vals.map((v, i) => {
-    const x = vals.length === 1 ? W / 2 : P + (i * (W - 2 * P)) / (vals.length - 1);
-    // Up is always better on the chart, so a faster row climbs too.
-    const n = (v - lo) / span;
-    const y = H - P - (test.lowerIsBetter ? 1 - n : n) * (H - 2 * P);
-    return [x, vals.length === 1 ? H / 2 : y];
+// The trend, placed by date so a gap in testing looks like one. Up is always better, so a faster row climbs too.
+function sparkline(test, history, W, H) {
+  const P = 4;
+  const vals = history.map((e) => e.value), days = history.map((e) => Date.parse(e.at));
+  const lo = Math.min(...vals), span = Math.max(...vals) - lo || 1, from = days[0], long = days.at(-1) - from || 1;
+  const pts = history.map((e, i) => {
+    const n = (vals[i] - lo) / span;
+    return [P + ((days[i] - from) / long) * (W - 2 * P), H - P - (test.lowerIsBetter ? 1 - n : n) * (H - 2 * P)];
   });
   const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
+  const make = (name, attrs) => { const el = document.createElementNS(ns, name); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const svg = make('svg', { viewBox: `0 0 ${W} ${H}`, class: 'spark', 'aria-hidden': 'true' });
   const color = `var(--${test.axis})`;
-  // A quiet baseline at the first result, the trend in the axis color, and the latest result marked.
-  const base = document.createElementNS(ns, 'line');
-  base.setAttribute('x1', P); base.setAttribute('x2', W - P); base.setAttribute('y1', pts[0][1]); base.setAttribute('y2', pts[0][1]);
-  base.setAttribute('stroke', 'var(--line-strong)'); base.setAttribute('stroke-dasharray', '2 4'); base.setAttribute('vector-effect', 'non-scaling-stroke');
-  const line = document.createElementNS(ns, 'polyline');
-  line.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
-  line.setAttribute('fill', 'none');
-  line.setAttribute('stroke', color);
-  line.setAttribute('stroke-width', '2');
-  line.setAttribute('stroke-linejoin', 'round');
-  line.setAttribute('vector-effect', 'non-scaling-stroke');
-  svg.append(base, line);
+  // A quiet line at the first result, the trend in the axis color, and the latest result marked.
+  svg.append(
+    make('line', { x1: P, x2: W - P, y1: pts[0][1], y2: pts[0][1], stroke: 'var(--line-strong)', 'stroke-dasharray': '2 4' }),
+    make('polyline', { points: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }),
+    make('circle', { cx: pts.at(-1)[0], cy: pts.at(-1)[1], r: 3, fill: color }));
   return svg;
 }
 
@@ -511,31 +500,53 @@ function renderProgress() {
   renderMuscle();
   const out = [h('h1', {}, 'Progress'), body.el];
   for (const [axis, label] of Object.entries(AXES)) {
-    out.push(h('h2', {}, h('span', { class: `dot ${axis}` }), label));
     const tests = TESTS.filter((t) => t.axis === axis && events.some((e) => e.test === t.id));
-    if (!tests.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
     // A machine test gets one line per machine: loads don't compare across machines.
     const lines = tests.flatMap((test) => {
       const all = events.filter((e) => e.test === test.id).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-      if (!test.machine) return [{ test, history: all, name: test.name }];
-      return machinesUsed(all).map((m) => ({ test, history: all.filter((e) => e.inputs?.machine === m), name: test.name, sub: m }));
+      if (!test.machine) return [{ test, history: all }];
+      return machinesUsed(all).map((m) => ({ test, history: all.filter((e) => e.inputs?.machine === m), sub: m }));
     });
-    for (const { test, history, name, sub } of lines) {
-      const best = bestOf(test, history);
-      const first = history[0], last = history.at(-1);
-      out.push(h('div', { class: 'prog' },
-        h('div', { class: 'top' }, h('span', { class: 'name' }, name, sub ? h('small', { class: 'machine' }, sub) : null), bestFigure(test, best.value, best.unit)),
-        h('div', { class: 'change' }, history.length > 1 ? changeLine(test, first, last) : `First result ${shortDate(first.at)}`),
-        history.length > 1 ? sparkline(test, history) : null,
-        h('details', {}, h('summary', {}, icon('chevron'), history.length === 1 ? 'History' : `${history.length} results`),
-          h('ul', {}, history.slice().reverse().map((e) => h('li', {},
-            h('span', {}, `${shortDate(e.at)} · ${PLACES[e.place] ?? e.place}`),
-            h('span', { class: 'v' }, formatValue(test, e.value, e.unit), deleteButton(e.id)),
-          )))),
-      ));
-    }
+    const repeated = lines.filter((l) => l.history.length > 1);
+    const up = repeated.filter(({ test, history }) => isBetter(test, history.at(-1).value, history[0].value)).length;
+    out.push(h('h2', {}, h('span', { class: `dot ${axis}` }), label,
+      repeated.length ? h('span', { class: 'tally' }, `${up} of ${repeated.length} better than at the start`) : null));
+    if (!lines.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
+    out.push(h('div', { class: 'list results' }, lines.map(resultLine)));
   }
   return out;
+}
+
+// Which results are open, so deleting one entry doesn't close the list it was in.
+const opened = new Set();
+
+// One test on Progress: name, change since the start, trend and best. Tap for the bigger trend and every result.
+function resultLine({ test, history, sub }) {
+  const best = bestOf(test, history), first = history[0], last = history.at(-1), many = history.length > 1;
+  const key = `${test.id}|${sub ?? ''}`;
+  const fill = () => [
+    many ? h('div', { class: 'big' }, sparkline(test, history, 320, 96),
+      h('div', { class: 'span' }, h('span', {}, shortDate(first.at)), h('span', {}, shortDate(last.at)))) : null,
+    h('ul', {}, history.slice().reverse().map((e) => h('li', {},
+      h('span', {}, shortDate(e.at), h('small', {}, whatWasDone(e))),
+      h('span', { class: 'v' }, formatValue(test, e.value, e.unit), deleteButton(e.id)))))];
+  const more = h('div', { class: 'more' });
+  const el = h('details', { class: 'result', open: opened.has(key), ontoggle: () => {
+    if (el.open) { opened.add(key); if (!more.firstChild) more.append(...fill().filter(Boolean)); } else opened.delete(key);
+  } }, h('summary', {},
+    h('span', { class: 'who' }, h('span', { class: 'name' }, test.name.split(',')[0]), sub ? h('small', {}, sub) : null,
+      h('small', { class: 'change' }, many ? changeLine(test, first, last) : `First result ${shortDate(first.at)}`)),
+    many ? sparkline(test, history, 64, 28) : null,
+    bestFigure(test, best.value, best.unit)), more);
+  return el;
+}
+
+// "5 × 280, 2 left", "80 lb each hand", or where it was done when the value says it all.
+function whatWasDone(e) {
+  const i = e.inputs ?? {}, w = i.weight_lb ?? i.weight;
+  if (i.reps && w) return `${i.reps} × ${w} ${i.weight_unit ?? 'lb'}, ${i.reps_in_reserve >= 3 ? '3+' : i.reps_in_reserve || 'none'} left`;
+  if (w) return `${w} lb each hand`;
+  return PLACES[e.place] ?? e.place ?? '';
 }
 
 // The best result as a monitor-style figure, its unit set smaller beside it.
@@ -549,7 +560,7 @@ function bestFigure(test, value, unit) {
 function changeLine(test, first, last) {
   const d = last.value - first.value;
   const better = isBetter(test, last.value, first.value);
-  const since = ` since ${shortDate(first.at)}`;
+  const since = ` since ${new Date(first.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
   if (d === 0) return `Same as ${shortDate(first.at)}`;
   let text;
   if (test.kind === 'time') text = `${Math.abs(d).toFixed(1)} s ${d < 0 ? 'faster' : 'slower'}`;
