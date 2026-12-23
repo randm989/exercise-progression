@@ -31,6 +31,9 @@ h2 { font-size: 15px; font-weight: 500; color: var(--soft); margin: 32px 0 8px; 
 .note { font-size: 14px; color: var(--soft); margin: 8px 0; }
 .empty { color: var(--soft); }
 
+/* Scrolled text passes behind this, not behind the clock and battery */
+body::before { content: ""; position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); }
+
 /* Tab bar */
 nav#tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgb(15 14 13 / 92%);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -138,26 +141,28 @@ ul.plan .what div + div { margin-top: 4px; }
 ul.plan .tag { font-size: 13px; color: var(--accent); margin-left: 4px; }
 
 /* Progress results */
-.prog { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 8px; }
-.prog .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.prog .name { font-size: 17px; font-weight: 500; }
-.prog .name .machine { display: block; font-size: 14px; font-weight: 400; color: var(--soft); margin-top: 2px; }
-.prog .best { font-size: 28px; line-height: 1; white-space: nowrap; }
-.prog .best small { font-size: 15px; color: var(--soft); margin-left: 2px; }
-.prog .change { font-size: 14px; color: var(--soft); margin-top: 4px; }
-.prog .change .up { color: var(--ok); }
-.prog svg { display: block; width: 100%; height: 40px; margin: 12px 0 4px; overflow: visible; }
-.prog details { margin-top: 8px; font-size: 14px; color: var(--soft); }
-.prog details summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; height: 32px; line-height: 1; cursor: pointer; }
-.prog details summary::-webkit-details-marker { display: none; }
-.prog details summary .icon { width: 16px; height: 16px; transition: transform 150ms var(--ease); }
-.prog details[open] summary .icon { transform: rotate(90deg); }
-.prog ul { list-style: none; padding: 0; margin: 4px 0 0; }
-.prog li { display: flex; justify-content: space-between; align-items: center; height: 36px; border-top: 1px solid var(--line); }
-.prog li .v { display: flex; align-items: center; gap: 4px; color: var(--text); font-variant-numeric: tabular-nums; }
-.prog li button { background: none; border: 0; color: var(--muted); padding: 8px; margin-right: -8px; display: flex; font-size: 13px; }
-.prog li button .icon { width: 16px; height: 16px; }
-.prog li button.armed { color: var(--neg); }
+h2 .tally { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--soft); }
+.spark { display: block; overflow: visible; }
+.result { border-top: 1px solid var(--line); }
+.result:first-child { border-top: 0; }
+.result summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; cursor: pointer; }
+.result summary::-webkit-details-marker { display: none; }
+.result .who { flex: 1; min-width: 0; }
+.result .name { display: block; font-size: 16px; font-weight: 500; line-height: 1.25; }
+.result small { display: block; font-size: 13px; color: var(--soft); }
+.result .up { color: var(--ok); }
+.result .spark { flex: none; width: 64px; height: 28px; }
+.result .best { flex: none; min-width: 72px; text-align: right; font-size: 24px; line-height: 1; }
+.result .best small { font-size: 13px; margin-top: 2px; font-family: "Barlow", sans-serif; font-weight: 400; letter-spacing: 0; }
+.result .more { padding-bottom: 12px; }
+.result .big .spark { width: 100%; height: auto; margin-top: 4px; }
+.result .big .span { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+.result ul { list-style: none; padding: 0; margin: 0; font-size: 15px; }
+.result li { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.result li .v { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.result li button { background: none; border: 0; color: var(--muted); padding: 12px 8px; margin-right: -8px; display: flex; font-size: 13px; }
+.result li button .icon { width: 16px; height: 16px; }
+.result li button.armed { color: var(--neg); }
 
 /* Settings */
 .group { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 16px; }

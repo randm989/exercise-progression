@@ -18,6 +18,7 @@
 export const DEFAULTS = { testsPerDay: 3, testDayGapDays: 2, maxGapWeeks: 5 };
 export const REST_DAYS_BEFORE_MAX = 2;
 export const SAME_SYSTEM_MAX_DAYS = 7;
+export const OVERDUE_DAYS = 7; // test days fall every other day, so a few days past due is just the schedule
 const DAY = 24 * 60 * 60 * 1000;
 
 export function localDay(date) {
@@ -116,7 +117,7 @@ export function planSchedule({ tests, events, settings, now, horizonDays = 42 })
       .sort((a, b) => a.due - b.due || a.i - b.i);
     for (const c of candidates) {
       if (picks.length >= size) break;
-      if (fits(c.t)) picks.push({ test: c.t, status: c.due === NEVER ? 'first' : +c.due < +day ? 'overdue' : 'due' });
+      if (fits(c.t)) picks.push({ test: c.t, status: c.due === NEVER ? 'first' : dayDiff(day, c.due) >= OVERDUE_DAYS ? 'overdue' : 'due' });
     }
     return picks;
   }

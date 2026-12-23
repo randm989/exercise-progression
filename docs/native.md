@@ -34,4 +34,5 @@ share sheet for Export. In a browser those calls do nothing.
 
 Free Personal Team: the install expires after 7 days (reinstall to renew), and at most 3 such apps fit on the phone
 (Game Nav, House View and this one fill it). Checked in the simulator (2026-12-06): the app opens, a logged result
-survives a relaunch. Not checked: Export's share sheet inside the app.
+survives a relaunch. Export's share sheet and
+the reminders permission prompt were checked there too (2026-12-23). Not checked: haptics, and a reminder arriving.
