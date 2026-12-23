@@ -87,7 +87,7 @@ function renderNext() {
         const s = store.loadSettings(); s.place = id; s.placePickedAt = new Date().toISOString(); store.saveSettings(s);
         render({ keepScroll: true });
       } }, label)));
-  const plan = planSchedule({ tests: TESTS, events, settings, now: new Date() });
+  const plan = planSchedule({ tests: TESTS, events, settings, now: new Date(), place });
   const [today, ...ahead] = plan;
   const out = [];
 
@@ -109,15 +109,21 @@ function renderNext() {
   out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
-  const elsewhere = today.tests.filter((p) => !here.includes(p));
-  if (!today.tests.length) {
+  const elsewhere = [...today.tests.filter((p) => !here.includes(p)), ...today.elsewhere];
+  if (today.returning && here.some((p) => p.status !== 'done')) out.push(h('p', { class: 'note' }, 'First day back in a while, so nothing all-out today.'));
+  if (!here.length && elsewhere.length) out.push(h('p', { class: 'empty' }, `Nothing due at ${place === 'home' ? 'home' : `the ${PLACES[place].toLowerCase()}`} today.`));
+  if (!today.tests.length && !elsewhere.length) {
     const next = ahead.length ? `Next tests ${relDay(ahead[0].date).replace('Tomorrow', 'tomorrow')}.` : '';
     out.push(h('p', { class: 'empty' }, today.isTestDay ? 'Nothing left today.' : 'Rest day.', ' ', next));
+    if (!today.isTestDay) out.push(h('button', { class: 'secondary', onclick: () => {
+      const s = store.loadSettings(); s.testToday = localDay(new Date()); store.saveSettings(s);
+      render({ keepScroll: true });
+    } }, 'Test today instead'));
   }
   for (const p of here) out.push(testCard(p, today, place, settings, events, inPlan));
   if (elsewhere.length) {
     const other = Object.entries(PLACES).find(([id]) => id !== place)?.[1] ?? '';
-    out.push(h('p', { class: 'note' }, `Also today, at the ${other.toLowerCase()}: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
+    out.push(h('p', { class: 'note' }, `Due ${other === 'Home' ? 'at home' : `at the ${other.toLowerCase()}`}: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
   }
   const skipped = Object.entries(settings.skips ?? {}).filter(([id, d]) => d === localDay(new Date()) && testById(id)).map(([id]) => id);
   out.push(h('div', { class: 'links extra' },

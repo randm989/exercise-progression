@@ -74,7 +74,7 @@ test('maxGapWeeks setting stretches exhausting tests', () => {
 });
 
 test('the day after a test day is a rest day, but the plan still shows the next one', () => {
-  const plan = planSchedule({ ...base, events: [ev('dead_hang', 1)] });
+  const plan = planSchedule({ ...base, events: [ev('dead_hang', 1), ev('trapbar_5', 1)] });
   assert.equal(plan[0].tests.length, 0);
   assert.equal(dayIndex(plan[1].date), 1);
 });
@@ -137,7 +137,7 @@ test('a swap replaces its test, and still does after it is logged', () => {
 });
 
 test('an extra on a rest day leaves the test days where they were, but an all-out one still needs rest after it', () => {
-  const events = [ev('dead_hang', 1)];
+  const events = [ev('dead_hang', 1), ev('trapbar_5', 1)];
   const extra = { ...ev('row_2k', 0), inputs: { extra: true } };
   const [day, next] = planSchedule({ ...base, events: [...events, extra] });
   assert.deepEqual(ids(day), ['row_2k']);
@@ -159,4 +159,41 @@ test('a test is only called overdue a week past due', () => {
   const status = (daysAgo) => planSchedule({ ...base, tests: only, events: [ev('dead_hang', daysAgo)] })[0].tests[0].status;
   assert.equal(status(9), 'due');
   assert.equal(status(14), 'overdue');
+});
+
+test('today holds what the place allows, and names what is due elsewhere', () => {
+  const at = (place) => planSchedule({ ...base, events: [], place })[0];
+  assert.ok(at('home').tests.length > 0);
+  assert.ok(at('home').tests.every((p) => p.test.places.includes('home')));
+  assert.ok(at('home').elsewhere.length > 0);
+  assert.ok(at('home').elsewhere.every((p) => !p.test.places.includes('home')));
+  assert.deepEqual(ids(at('gym')), ids(planSchedule({ ...base, events: [] })[0]));
+});
+
+test('a day with nothing for this place does not count as a test day', () => {
+  const rows = TESTS.filter((t) => t.system === 'row').map((t) => ev(t.id, 3));
+  const [day, next] = planSchedule({ ...base, events: rows, place: 'home' });
+  assert.equal(day.tests.length, 0);
+  assert.equal(dayIndex(next.date), 1);
+});
+
+test('no all-out test on the first day back after 3 weeks away, unless a workout filled the gap', () => {
+  const day = (workouts) => planSchedule({ ...base, events: [ev('dead_hang', 30)], workouts })[0];
+  assert.ok(day([]).returning);
+  assert.ok(day([]).tests.length === 3 && day([]).tests.every((p) => p.test.effort !== 'max'));
+  assert.ok(day([{ at: new Date(+now - 5 * DAY).toISOString() }]).tests.some((p) => p.test.effort === 'max'));
+});
+
+test('testToday turns a rest day into a test day, for that day only', () => {
+  const events = [ev('dead_hang', 1), ev('trapbar_5', 1)];
+  assert.equal(plan0({ testToday: today }, events).tests.length, 3);
+  assert.equal(plan0({ testToday: '2026-12-04' }, events).tests.length, 0);
+});
+
+test('a lone test does not make the next day a rest day, unless one a day is the setting', () => {
+  const events = [ev('row_2k', 1)];
+  const day = plan0({}, events);
+  assert.equal(day.tests.length, 3);
+  assert.ok(day.tests.every((p) => p.test.effort !== 'max')); // 48 h after the 2k
+  assert.equal(plan0({ testsPerDay: 1 }, events).tests.length, 0);
 });

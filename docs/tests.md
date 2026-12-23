@@ -28,7 +28,13 @@ tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` pl
   later day, and nothing takes its place.
 - "Do another test" adds an extra, on any day. Extras (and anything logged on a rest day) don't move the test days,
   but an all-out one still counts for rest. All-out tests that need more rest are listed with the day they open up.
-- The schedule ignores place: a gym test planned for today shows as "also today, at the gym" when you're home.
+- Today's tests are the most overdue ones you can do where you are (Home or Gym); the ones due elsewhere are named and
+  stay due. Days ahead ignore place. (Before 2026-12-23 today ignored place too: with gym twice a week and home rows
+  twice a week, over a third of visits had nothing to do.)
+- Only a day with 2 or more tests makes the days after it rest days. A lone row at home doesn't use up the next day's
+  gym visit; the 48 hours between all-out tests still hold.
+- "Test today instead" turns a rest day into a test day, for when the gym day falls on one.
+- After 3 weeks with nothing logged, the first day back has no all-out test.
 
 ## Dumbbell bench set of 5
 
