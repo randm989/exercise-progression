@@ -153,3 +153,10 @@ test('restUntil: 2 days after any all-out test, a week on the same system, never
   assert.equal(at('pullups_strict', [ev('row_2k', 2)]), null);
   assert.equal(at('dead_hang', [ev('row_2k', 0)]), null);
 });
+
+test('a test is only called overdue a week past due', () => {
+  const only = [byId('dead_hang')];
+  const status = (daysAgo) => planSchedule({ ...base, tests: only, events: [ev('dead_hang', daysAgo)] })[0].tests[0].status;
+  assert.equal(status(9), 'due');
+  assert.equal(status(14), 'overdue');
+});

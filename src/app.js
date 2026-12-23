@@ -219,7 +219,9 @@ function testCard(pick, today, place, settings, events, inPlan) {
   const machines = machinesUsed(allHistory);
   const machine = test.machine ? machinePick[test.id] ?? machines[0] ?? NEW_MACHINE : null;
   const history = test.machine ? allHistory.filter((e) => e.inputs?.machine === machine) : allHistory;
-  const target = targetLine(test, history, { tests: TESTS, events });
+  const rx = machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine);
+  // A prescribed set of 5 has its own number to look at; an estimated max beside it is one too many.
+  const target = rx?.reps ? '' : targetLine(test, history, { tests: TESTS, events });
   card.append(
     h('div', { class: 'test-name' }, test.name),
     statusLine(pick),
@@ -238,7 +240,7 @@ function testCard(pick, today, place, settings, events, inPlan) {
         machines.map((m) => h('option', { value: m, selected: m === machine }, m)),
         h('option', { value: NEW_MACHINE, selected: machine === NEW_MACHINE }, 'A different machine (new baseline)'))));
   }
-  card.append(entryForm(test, place, machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine), machine, machines, history, pick.extra || !today.isTestDay));
+  card.append(entryForm(test, place, rx, machine, machines, history, pick.extra || !today.isTestDay));
   const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
     pick.status === 'pinned' ? h('span') : testPicker('Pick another test', others, events, (id) => pickToday(id, test.id)),
