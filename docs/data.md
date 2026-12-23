@@ -38,6 +38,29 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
 - `gamify.retract`: `target` is the id of an earlier event that was deleted. Logs only grow, so a delete travels
   as its own event; readers drop the target.
 
+### What the apps tell each other
+
+| Type | Written by | Fields | Read by |
+|---|---|---|---|
+| `exercise.benchmark` | Progress | above | Progress |
+| `exercise.plan` | Progress | `next` (local date `YYYY-MM-DD` of the next day with a test to do), `places` (`gym`, `home`), `tests` (how many) | House View: "Test day" on Josh's tile |
+| `drive.arrived` | Game Nav's Mac side (`mac/drives`) | `place`: a label Josh gave (`gym`, `home`) | Progress: opens on that place |
+| `house.chore_done` | House View, on a live house only | `chore` (goal id), `room` (room id or null), `raisedAt` | nothing yet |
+
+- `exercise.plan`: the newest one counts. It is written only when the plan changes. A `next` in the past still holds:
+  the test hasn't been done, or the app would have moved it. It says nothing about which tests, or any result.
+- `drive.arrived` carries no position, distance, speed or duration, and must not gain them: no app rewards fast driving.
+- `house.chore_done` comes from a sensor seeing the house put right, never from a tap, and never from demo data.
+  Its `id` is the chore and the moment, so several displays reporting the same thing store it once.
+- Events that would keep a trail of where Josh was, or that go stale, expire: `drive.arrived` after 90 days,
+  `exercise.plan` after 30. The rest are kept.
+
+### Reading
+
+`GET /events` answers everything, retractions included. `GET /events?source=&type=&since=` (any of them; `since` is
+UTC ISO 8601) answers only what matches, with retracted events already dropped. An app must work the same as before
+when the store doesn't answer: it is a convenience, never a dependency.
+
 ## Where events live today
 
 On the phone, in `localStorage` (`ep.events`, deletions in `ep.retracts`). Export in Settings writes
@@ -47,4 +70,4 @@ The iPhone app ("Progress", `ios/`) also POSTs every event and retraction to the
 (`{"events": [...]}`; the store keeps each id once) when it opens, comes back to the front, and after each log,
 delete or import. Settings shows when that last worked. The Mac's address comes from the untracked
 `ios/local/events-url.txt` at build time; the browser copy has no address and doesn't sync. The phone is the
-source of truth for its own results: nothing is read back from the Mac yet.
+source of truth for its own results.
