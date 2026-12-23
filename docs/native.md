@@ -28,6 +28,11 @@ cd ios && xcodegen
 xcrun devicectl device install app --device <phone id> build/Build/Products/Debug-iphoneos/Exercise.app
 ```
 
+The page asks the app for what the web can't do through `src/native.js` and `ios/Exercise/NativeBridge.swift`: test-day
+reminders (local notifications, off until turned on in Settings), haptics, a screen that stays on during a hang, and the
+share sheet for Export. In a browser those calls do nothing.
+
 Free Personal Team: the install expires after 7 days (reinstall to renew), and at most 3 such apps fit on the phone
 (Game Nav, House View and this one fill it). Checked in the simulator (2026-12-06): the app opens, a logged result
-survives a relaunch. Not checked: Export's share sheet inside the app.
+survives a relaunch. Export's share sheet and
+the reminders permission prompt were checked there too (2026-12-23). Not checked: haptics, and a reminder arriving.

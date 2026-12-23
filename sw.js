@@ -1,8 +1,8 @@
 // Offline app shell. Bump VERSION whenever any file below changes, or phones keep the old copy.
-const VERSION = 'v16';
+const VERSION = 'v17';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/events.js', 'src/measure.js', 'src/muscles.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/timer.js',
+  'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/events.js', 'src/measure.js', 'src/muscles.js', 'src/native.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/timer.js',
   'src/fonts/barlow-latin-400-normal.woff2', 'src/fonts/barlow-latin-500-normal.woff2', 'src/fonts/barlow-latin-600-normal.woff2', 'src/fonts/barlow-condensed-latin-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];

@@ -6,6 +6,7 @@ import { benchmarkEvent } from './events.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runTimer } from './timer.js';
+import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
 import { GROUPS, muscleHeat } from './muscles.js';
 
@@ -57,6 +58,7 @@ function render({ keepScroll = false } = {}) {
   if (tab === 'progress') bodyView(); else body?.view?.pause();
   view.replaceChildren(...{ next: renderNext, progress: renderProgress, settings: renderSettings }[tab]());
   window.scrollTo(0, keepScroll ? y : 0);
+  updateReminders();
 }
 
 document.getElementById('tabs').addEventListener('click', (e) => {
@@ -412,6 +414,7 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
     store.saveDraft(key, day, null);
     if (test.machine) delete machinePick[test.id]; // the machine just used is now the default
     syncNow();
+    haptic('success');
     const pb = !before || isBetter(test, r.value, before.value);
     lastSaved[test.id] = h('div', { class: 'saved' }, 'Saved', h('span', { class: 'fig' }, formatValue(test, r.value, r.unit)),
       pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value, before.unit)}`));
@@ -587,7 +590,7 @@ function deleteButton(id) {
 
 function renderSettings() {
   const settings = store.loadSettings();
-  const save = () => store.saveSettings(settings);
+  const save = () => { store.saveSettings(settings); updateReminders(); };
   const choice = (label, key, def, values, fmt) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings[key] = Number(e.target.value); save(); } },
       values.map((v) => h('option', { value: v, selected: (settings[key] ?? def) === v }, fmt(v)))));
@@ -616,6 +619,15 @@ function renderSettings() {
           save();
         } }), plabel)))));
   }
+  if (hasNative()) {
+    const msg = h('p', { class: 'note' }, 'At 8 AM on test days, and 2 days before an all-out test so you can come in rested.');
+    out.push(h('h2', {}, 'Reminders'), h('div', { class: 'group' }, h('label', { class: 'set' }, h('span', { class: 'name' }, 'Test-day reminders'),
+      h('select', { onchange: async (e) => {
+        const on = e.target.value === 'on', allowed = !on || await askToRemind();
+        if (!allowed) { e.target.value = 'off'; msg.textContent = 'Notifications are off for Progress. Turn them on in the iPhone\'s Settings, then try again.'; }
+        settings.reminders = on && Boolean(allowed); save();
+      } }, h('option', { value: 'off' }, 'Off'), h('option', { value: 'on', selected: Boolean(settings.reminders) }, 'On')))), msg);
+  }
   out.push(h('h2', {}, 'Backup'),
     h('p', { class: 'note', id: 'sync-note' }, syncNote()),
     h('div', { class: 'row' },
@@ -628,7 +640,9 @@ function renderSettings() {
 
 async function exportData() {
   const data = JSON.stringify({ exported: new Date().toISOString(), events: store.loadEvents(), settings: store.loadSettings() }, null, 1);
-  const file = new File([data], `exercise-progression-${localDay(new Date())}.json`, { type: 'application/json' });
+  const name = `exercise-progression-${localDay(new Date())}.json`;
+  if (await shareFile(name, data)) return;
+  const file = new File([data], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; /* closed the share sheet; anything else falls through to download */ }
   }
@@ -651,6 +665,13 @@ async function importData(e) {
   } catch {
     msg.textContent = 'That file is not an export from this app.';
   }
+}
+
+// Reminders follow the plan, so they're set again whenever it may have moved. Off, or in a browser: none.
+function updateReminders() {
+  if (!hasNative()) return;
+  const settings = store.loadSettings();
+  setReminders(settings.reminders ? remindersFor(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date() })) : []);
 }
 
 // The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
