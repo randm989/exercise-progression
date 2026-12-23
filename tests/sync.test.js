@@ -34,3 +34,11 @@ test('backup settings are taken only by a phone with none', () => {
   assert.equal(store.adoptSettings({ testsPerDay: 1 }), false);
   assert.equal(store.loadSettings().testsPerDay, 2);
 });
+
+test('a damaged log is set aside, not written over', () => {
+  mem.set('ep.events', '[{"id":"a"');
+  assert.deepEqual(store.loadEvents(), []);
+  store.addEvent({ id: 'b' });
+  assert.equal(mem.get('ep.events.damaged'), '[{"id":"a"');
+  assert.equal(store.loadEvents().length, 1);
+});

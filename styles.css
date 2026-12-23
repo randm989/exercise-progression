@@ -90,8 +90,8 @@ input::placeholder { color: var(--muted); opacity: 0.6; }
   border-radius: 10px; background: var(--raised); color: var(--text); display: flex; align-items: center; justify-content: center; }
 .links { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 15px; }
 .links.extra { margin: 4px 0 0; padding: 0 4px; }
-.links button, button.link { background: none; border: 0; color: var(--soft); padding: 8px 0; }
-select.quiet { width: auto; height: 36px; padding: 0 8px; margin-left: -8px; font-size: 15px; color: var(--soft);
+.links button, button.link { white-space: nowrap; background: none; border: 0; color: var(--soft); padding: 8px 0; }
+select.quiet { width: auto; min-width: 0; max-width: 200px; text-overflow: ellipsis; height: 36px; padding: 0 8px; margin-left: -8px; font-size: 15px; color: var(--soft);
   background: none; border: 0; }
 .target { font-size: 15px; color: var(--text); margin-top: 8px; }
 .rx b, .plates b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -135,7 +135,7 @@ fieldset.rir input:focus-visible + span { outline: 2px solid var(--accent); outl
 .list > ul > li:first-child { border-top: 0; }
 ul.plan .when { width: 96px; flex: none; }
 ul.plan .when b { display: block; font-weight: 500; font-size: 15px; }
-ul.plan .when span { font-size: 13px; color: var(--muted); }
+ul.plan .when span { display: block; font-size: 13px; color: var(--muted); }
 ul.plan .what { flex: 1; font-size: 15px; color: var(--soft); }
 ul.plan .what div + div { margin-top: 4px; }
 ul.plan .tag { font-size: 13px; color: var(--accent); margin-left: 4px; }
