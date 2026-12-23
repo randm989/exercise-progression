@@ -86,3 +86,22 @@ test('machine: only that machine\'s sets set the weight; time away counts any ma
   assert.equal(prescribe(legExt, h, now, 'A').weight, 110); // last on A was 40 days ago but the test was done 3 days ago
   assert.equal(prescribe(legExt, h, now, 'B').weight, 65);
 });
+
+test('nothing left at 5 reps, or a set cut short, always comes back lighter', () => {
+  assert.equal(prescribe(trap, [set(7, 275, 5, 0)], now).weight, 260);
+  assert.match(prescribe(trap, [set(7, 275, 5, 0)], now).why, /none in the tank, so lighter/);
+  assert.equal(prescribe(trap, [set(7, 50, 4, 1)], now).weight, 45); // rounding alone would have kept 50
+  assert.equal(prescribe(legExt, [mset(7, 'M', 40, 'kg', 5, 4, 1)], now, 'M').weight, 35);
+});
+
+test('a set stopped short with plenty left repeats, extra reps count as reps left', () => {
+  assert.equal(prescribe(trap, [set(7, 275, 4, 3)], now).weight, 275);
+  assert.equal(prescribe(trap, [set(7, 275, 6, 1)], now).weight, 280);
+  assert.equal(prescribe(trap, [set(7, 275, 8, 1)], now).weight, 285);
+});
+
+test('the card says how much lighter the weight really is after time away', () => {
+  const rx = prescribe(legExt, [mset(25, 'M', 100, 'lb', 10, 5, 1)], now, 'M');
+  assert.equal(rx.weight, 100); // 5% is under one 10 lb plate
+  assert.match(rx.why, /25 days.*no increase/);
+});

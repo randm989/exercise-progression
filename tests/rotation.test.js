@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TESTS } from '../src/catalog.js';
-import { planSchedule, localDay, gapDays } from '../src/rotation.js';
+import { planSchedule, localDay, gapDays, restUntil } from '../src/rotation.js';
 
 const DAY = 864e5;
 const now = new Date('2026-12-05T18:00:00');
@@ -116,4 +116,40 @@ test('exhausting tests on the same system are a week apart', () => {
     if (last.has(t.system)) assert.ok(d - last.get(t.system) >= 7, `${t.system} max tests ${d - last.get(t.system)} days apart`);
     last.set(t.system, d);
   }
+});
+
+const today = localDay(now);
+const plan0 = (settings, events = []) => planSchedule({ ...base, settings: { ...base.settings, ...settings }, events })[0];
+
+test('skipping a test shortens the day instead of pulling in another', () => {
+  const before = ids(plan0({}));
+  const after = ids(plan0({ skips: { [before[0]]: today } }));
+  assert.deepEqual(after, before.slice(1));
+  assert.equal(plan0({ skips: Object.fromEntries(before.map((id) => [id, today])) }).tests.length, 0);
+});
+
+test('a swap replaces its test, and still does after it is logged', () => {
+  const before = ids(plan0({}));
+  const picks = { dead_hang: { day: today, for: before[0] } };
+  assert.deepEqual(ids(plan0({ picks })).sort(), ['dead_hang', ...before.slice(1)].sort());
+  assert.deepEqual(ids(plan0({ picks }, [ev('dead_hang', 0)])).sort(), ['dead_hang', ...before.slice(1)].sort());
+  assert.ok(!ids(plan0({ picks: { dead_hang: { day: '2026-12-04', for: before[0] } } })).includes('dead_hang'));
+});
+
+test('an extra on a rest day leaves the test days where they were, but an all-out one still needs rest after it', () => {
+  const events = [ev('dead_hang', 1)];
+  const extra = { ...ev('row_2k', 0), inputs: { extra: true } };
+  const [day, next] = planSchedule({ ...base, events: [...events, extra] });
+  assert.deepEqual(ids(day), ['row_2k']);
+  assert.equal(dayIndex(next.date), 1);
+  assert.ok(next.tests.every((p) => p.test.effort !== 'max'));
+  assert.deepEqual(ids(plan0({ picks: { row_2k: { day: today, for: null } } }, events)), ['row_2k']);
+});
+
+test('restUntil: 2 days after any all-out test, a week on the same system, never for low-fatigue ones', () => {
+  const at = (id, events) => { const d = restUntil(byId(id), { tests: TESTS, events, now }); return d && dayIndex(d); };
+  assert.equal(at('pullups_strict', [ev('row_2k', 1)]), 1);
+  assert.equal(at('row_1k', [ev('row_2k', 1)]), 6);
+  assert.equal(at('pullups_strict', [ev('row_2k', 2)]), null);
+  assert.equal(at('dead_hang', [ev('row_2k', 0)]), null);
 });

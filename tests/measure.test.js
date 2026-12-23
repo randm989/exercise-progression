@@ -22,8 +22,10 @@ test('faster rows are better, more reps are better', () => {
 });
 
 test('import merges by id and ignores junk', () => {
-  const a = [{ id: '1', schema: 's' }];
-  const r = mergeEvents(a, [{ id: '1', schema: 's' }, { id: '2', schema: 's' }, { foo: 1 }, null]);
-  assert.equal(r.added, 1);
-  assert.equal(r.events.length, 2);
+  const ok = (id) => ({ id, schema: 's', type: 'exercise.benchmark', test: 'dead_hang', at: '2026-12-05T18:00:00Z', value: 40 });
+  const r = mergeEvents([ok('1')], [ok('1'), ok('2'), ok('2'), { foo: 1 }, null], new Set());
+  assert.deepEqual(r.events.map((e) => e.id), ['1', '2']);
+  // Another app's event, a damaged one, and one deleted on this phone all stay out.
+  const bad = [{ ...ok('3'), type: 'drive.arrived' }, { ...ok('4'), at: 'soon' }, { ...ok('5'), value: null }, ok('6')];
+  assert.equal(mergeEvents([], bad, new Set(['6'])).added, 0);
 });

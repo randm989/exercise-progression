@@ -1,6 +1,6 @@
 import { AXES, PLACES, TESTS, testById } from './catalog.js';
 import { e1rm, formatValue, isBetter, parseTime } from './measure.js';
-import { DEFAULTS, localDay, placesFor, planSchedule } from './rotation.js';
+import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotation.js';
 import { benchmarkEvent } from './events.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
@@ -8,8 +8,6 @@ import { GROUPS, mountBody, muscleHeat } from './body.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
-// Slot -> test id, for "Pick another" on this visit only. Pins in Settings last.
-const swapped = {};
 let lastSaved = {};
 // Test id -> machine name picked on this visit (NEW_MACHINE for a new baseline). Default: the last one used.
 const machinePick = {};
@@ -47,11 +45,15 @@ function shortDate(d) {
   return new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function render() {
+// keepScroll: for a change within the tab, so logging a set doesn't throw you back to the top.
+let shownDay = null;
+function render({ keepScroll = false } = {}) {
+  const y = window.scrollY;
+  shownDay = localDay(new Date());
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
   if (tab === 'progress') bodyView().resume(); else body?.view.pause();
   view.replaceChildren(...{ next: renderNext, progress: renderProgress, settings: renderSettings }[tab]());
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepScroll ? y : 0);
 }
 
 document.getElementById('tabs').addEventListener('click', (e) => {
@@ -76,9 +78,7 @@ function renderNext() {
     Object.entries(PLACES).map(([id, label]) =>
       h('button', { class: id === place ? 'on' : '', onclick: () => {
         const s = store.loadSettings(); s.place = id; store.saveSettings(s);
-        for (const k in swapped) delete swapped[k];
-        lastSaved = {};
-        render();
+        render({ keepScroll: true });
       } }, label)));
   const plan = planSchedule({ tests: TESTS, events, settings, now: new Date() });
   const [today, ...ahead] = plan;
@@ -103,17 +103,21 @@ function renderNext() {
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
   const elsewhere = today.tests.filter((p) => !here.includes(p));
   if (!today.tests.length) {
-    out.push(h('p', { class: 'empty' }, ahead.length ? `Rest day. Next tests ${relDay(ahead[0].date).toLowerCase()}.` : 'Nothing scheduled.'));
+    const next = ahead.length ? `Next tests ${relDay(ahead[0].date).replace('Tomorrow', 'tomorrow')}.` : '';
+    out.push(h('p', { class: 'empty' }, today.isTestDay ? 'Nothing left today.' : 'Rest day.', ' ', next));
   }
-  here.forEach((pick, slot) => {
-    let p = pick;
-    if (swapped[slot] && pick.status !== 'done') p = { status: 'swapped', test: testById(swapped[slot]) };
-    out.push(testCard(p, slot, place, settings, events, inPlan));
-  });
+  for (const p of here) out.push(testCard(p, today, place, settings, events, inPlan));
   if (elsewhere.length) {
     const other = Object.entries(PLACES).find(([id]) => id !== place)?.[1] ?? '';
     out.push(h('p', { class: 'note' }, `Also today, at the ${other.toLowerCase()}: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
   }
+  const skipped = Object.entries(settings.skips ?? {}).filter(([id, d]) => d === localDay(new Date()) && testById(id)).map(([id]) => id);
+  out.push(h('div', { class: 'links extra' },
+    testPicker('Do another test', TESTS.filter((t) => !inPlan.has(t.id) && placesFor(t, settings).includes(place)), events, (id) => pickToday(id, null)),
+    skipped.length ? h('button', { onclick: () => {
+      const s = store.loadSettings(); for (const id of skipped) delete s.skips[id]; store.saveSettings(s);
+      render({ keepScroll: true });
+    } }, `Bring back ${skipped.length === 1 ? testById(skipped[0]).name : `${skipped.length} skipped`}`) : null));
   if (ahead.length) {
     out.push(h('h2', {}, 'Coming up'), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
       const n = daysUntil(d.date);
@@ -126,6 +130,39 @@ function renderNext() {
   return out;
 }
 
+// Adds a test to today: in place of another (forId), or as an extra (null).
+function pickToday(id, forId) {
+  const s = store.loadSettings(), day = localDay(new Date());
+  const picks = Object.fromEntries(Object.entries(s.picks ?? {}).filter(([, p]) => p.day === day));
+  // Swapping a test that was itself picked today: the new one stands in for the same original.
+  const chain = forId && picks[forId];
+  if (chain) delete picks[forId];
+  picks[id] = { day, for: chain ? chain.for : forId };
+  s.picks = picks;
+  if (s.skips) delete s.skips[id];
+  store.saveSettings(s);
+  render({ keepScroll: true });
+}
+
+function unpick(id) {
+  const s = store.loadSettings();
+  delete s.picks?.[id];
+  store.saveSettings(s);
+  render({ keepScroll: true });
+}
+
+// A quiet menu of tests. All-out ones that need more rest are listed but can't be chosen, with the day they open up.
+function testPicker(label, tests, events, onPick) {
+  if (!tests.length) return h('span');
+  const now = new Date();
+  return h('select', { class: 'quiet', 'aria-label': label, onchange: (e) => { if (e.target.value) onPick(e.target.value); } },
+    h('option', { value: '' }, label),
+    tests.map((t) => {
+      const until = restUntil(t, { tests: TESTS, events, now });
+      return h('option', { value: t.id, disabled: Boolean(until) }, until ? `${t.name} (rest until ${shortDate(until)})` : t.name);
+    }));
+}
+
 function statusLine(pick) {
   switch (pick.status) {
     case 'done': return h('div', { class: 'status done' }, 'Done today');
@@ -133,12 +170,13 @@ function statusLine(pick) {
     case 'due': return h('div', { class: 'status' }, 'Due today');
     case 'overdue': return h('div', { class: 'status' }, 'Overdue');
     case 'first': return h('div', { class: 'status' }, 'First time, sets your baseline');
-    case 'swapped': return h('div', { class: 'status' }, 'Your pick for today');
+    case 'swapped': return h('div', { class: 'status' }, `Instead of ${testById(pick.for)?.name ?? 'another test'}`);
+    case 'extra': return h('div', { class: 'status' }, 'Extra, your test days stay as planned');
     default: return null;
   }
 }
 
-function testCard(pick, slot, place, settings, events, inPlan) {
+function testCard(pick, today, place, settings, events, inPlan) {
   const test = pick.test;
   const card = h('section', { class: `card ${test.axis}` },
     h('div', { class: 'axis' }, h('span', { class: `dot ${test.axis}` }), AXES[test.axis],
@@ -156,29 +194,52 @@ function testCard(pick, slot, place, settings, events, inPlan) {
   );
   if (pick.status === 'done') {
     const todays = allHistory.filter((e) => localDay(e.at) === localDay(new Date())).at(-1);
-    card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value, todays.unit))));
+    card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value, todays.unit))),
+      h('div', { class: 'links' }, h('span'), h('button', { onclick: () => correct(test, todays) }, 'Fix a typo')));
     return card;
   }
   if (test.machine && machines.length) {
     card.append(h('label', { class: 'f machine-pick' }, 'Machine',
-      h('select', { onchange: (e) => { machinePick[test.id] = e.target.value; render(); } },
+      h('select', { onchange: (e) => { machinePick[test.id] = e.target.value; render({ keepScroll: true }); } },
         machines.map((m) => h('option', { value: m, selected: m === machine }, m)),
         h('option', { value: NEW_MACHINE, selected: machine === NEW_MACHINE }, 'A different machine (new baseline)'))));
   }
-  card.append(entryForm(test, place, machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine), machine));
+  card.append(entryForm(test, place, machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine), machine, machines, pick.extra || !today.isTestDay));
   const others = TESTS.filter((t) => t.axis === test.axis && !inPlan.has(t.id) && placesFor(t, settings).includes(place));
   card.append(h('div', { class: 'links' },
-    others.length
-      ? h('select', { class: 'quiet', 'aria-label': 'Pick another test', onchange: (e) => {
-          if (e.target.value) { swapped[slot] = e.target.value; render(); }
-        } }, h('option', { value: '' }, 'Pick another test'), others.map((t) => h('option', { value: t.id }, t.name)))
-      : h('span'),
-    pick.status === 'pinned' || pick.status === 'swapped' ? h('span') : h('button', { onclick: () => {
-      const s = store.loadSettings(); s.skips = { ...s.skips, [test.id]: localDay(new Date()) }; store.saveSettings(s);
-      render();
-    } }, 'Skip today'),
+    pick.status === 'pinned' ? h('span') : testPicker('Pick another test', others, events, (id) => pickToday(id, test.id)),
+    pick.status === 'pinned' ? h('span')
+      : pick.status === 'swapped' ? h('button', { onclick: () => unpick(test.id) }, 'Undo swap')
+      : pick.status === 'extra' ? h('button', { onclick: () => unpick(test.id) }, 'Remove')
+      : h('button', { onclick: () => {
+          const s = store.loadSettings(), day = localDay(new Date());
+          s.skips = { ...Object.fromEntries(Object.entries(s.skips ?? {}).filter(([, d]) => d === day)), [test.id]: day };
+          store.saveSettings(s);
+          render({ keepScroll: true });
+        } }, 'Skip today'),
   ));
   return card;
+}
+
+// Takes back a result logged today and puts what was typed back in the form.
+function correct(test, event) {
+  const i = event.inputs ?? {};
+  const v = test.kind === 'time' ? { min: Math.floor(event.value / 60), sec: Math.round((event.value % 60) * 10) / 10 }
+    : { value: event.value, weight: i.weight_lb ?? i.weight, reps: i.reps, rir: i.reps_in_reserve,
+      machine: i.machine, unit: i.weight_unit, step: i.step, setup: i.setup };
+  store.deleteEvent(event.id);
+  // A first set on a machine goes back to the new-machine form; later ones to that machine.
+  const known = machinesUsed(store.loadEvents().filter((e) => e.test === test.id)).includes(i.machine);
+  if (test.machine) machinePick[test.id] = known ? i.machine : NEW_MACHINE;
+  store.saveDraft(draftKey(test, machinePick[test.id]), localDay(new Date()),
+    Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, String(x)])));
+  delete lastSaved[test.id];
+  syncNow();
+  render({ keepScroll: true });
+}
+
+function draftKey(test, machine) {
+  return test.machine ? `${test.id}|${machine}` : test.id;
 }
 
 // Machine names logged for a test, most recently used first.
@@ -197,7 +258,8 @@ function numberInput(name, label, attrs = {}) {
 
 // rx: today's prescribed weight (src/prescribe.js), or null before a baseline. With one, the weight isn't asked.
 // machine: for machine tests, the machine this set is on (NEW_MACHINE when it's a new baseline).
-function entryForm(test, place, rx, machine) {
+// machines: names already used for this test. extra: this set is outside the plan, so it won't move the test days.
+function entryForm(test, place, rx, machine, machines, extra) {
   const form = h('form', { autocomplete: 'off' });
   if (rx) {
     form.append(h('div', { class: 'rx' },
@@ -233,8 +295,8 @@ function entryForm(test, place, rx, machine) {
         rx ? null : numberInput('weight', test.perHand ? 'Each dumbbell (lb)' : test.machine ? 'Weight' : 'Weight (lb)'),
         numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
         h('label', { class: 'f' }, 'Reps you had left',
-          h('select', { name: 'rir' }, h('option', { value: '1' }, '1'), h('option', { value: '2', selected: true }, '2'),
-            rx ? h('option', { value: '3' }, '3 or more') : null))),
+          h('select', { name: 'rir' }, h('option', { value: '0' }, 'None'), h('option', { value: '1' }, '1'),
+            h('option', { value: '2', selected: true }, '2'), h('option', { value: '3' }, '3 or more')))),
       calc,
     );
   } else {
@@ -244,6 +306,8 @@ function entryForm(test, place, rx, machine) {
   const btn = h('button', { class: 'primary', type: 'submit', disabled: true }, 'Log result');
   form.append(btn);
 
+  // Two spellings of one machine would split its history, so a name already in the picker is refused.
+  const taken = (name) => !rx && machines.some((m) => m.toLowerCase() === name.toLowerCase());
   const read = () => {
     const f = Object.fromEntries(new FormData(form));
     if (test.kind === 'time') {
@@ -259,7 +323,7 @@ function entryForm(test, place, rx, machine) {
       if (!test.machine) return { value, unit: 'lb', inputs: { weight_lb: w, ...done } };
       const m = rx ? { machine: rx.machine, weight_unit: rx.unit, step: rx.step, setup: rx.setup }
         : { machine: (f.machine ?? '').trim(), weight_unit: f.unit, step: Number(f.step), setup: (f.setup ?? '').trim() };
-      if (!m.machine || !(m.step > 0)) return null;
+      if (!m.machine || !(m.step > 0) || taken(m.machine)) return null;
       return { value, unit: m.weight_unit, inputs: { weight: w, ...m, ...done } };
     }
     const v = Number(f.value);
@@ -269,24 +333,31 @@ function entryForm(test, place, rx, machine) {
     }
     return f.value !== '' && v > 0 ? { value: v, inputs: {} } : null;
   };
-  form.addEventListener('input', () => {
+  const day = localDay(new Date()), key = draftKey(test, machine);
+  const draft = store.loadDraft(key, day);
+  for (const [name, v] of Object.entries(draft ?? {})) if (form.elements[name]) form.elements[name].value = v;
+  if (draft && form.elements.step) form.elements.step.dataset.touched = '1';
+  form.addEventListener('input', (e) => {
     const r = read();
     btn.disabled = !r;
-    if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} ${r.unit}${test.perHand ? ' each' : ''}` : '';
+    if (e.isTrusted) store.saveDraft(key, day, Object.fromEntries(new FormData(form)));
+    const name = form.elements.machine?.value.trim();
+    if (name && taken(name)) calc.textContent = 'You already have that machine. Choose it in the Machine menu above.';
+    else if (test.kind === 'e1rm') calc.textContent = r ? `Estimated 1-rep max: ${Math.round(r.value)} ${r.unit}${test.perHand ? ' each' : ''}` : '';
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const r = read();
     if (!r) return;
     const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id && (!test.machine || x.inputs?.machine === r.inputs.machine)));
-    store.addEvent(benchmarkEvent({ test, place, value: r.value, inputs: r.inputs, at: new Date(), unit: r.unit }));
+    store.addEvent(benchmarkEvent({ test, place, value: r.value, inputs: { ...r.inputs, ...(extra ? { extra: true } : {}) }, at: new Date(), unit: r.unit }));
+    store.saveDraft(key, day, null);
     if (test.machine) delete machinePick[test.id]; // the machine just used is now the default
     syncNow();
     const pb = !before || isBetter(test, r.value, before.value);
-    for (const k in swapped) delete swapped[k];
     lastSaved[test.id] = h('div', { class: 'saved' }, 'Saved', h('span', { class: 'fig' }, formatValue(test, r.value, r.unit)),
       pb ? h('span', { class: 'pb' }, before ? 'New personal best' : 'Baseline set') : h('span', { class: 'was' }, `Best ${formatValue(test, before.value, before.unit)}`));
-    render();
+    render({ keepScroll: true });
   });
   form.dispatchEvent(new Event('input')); // a prescribed set is ready to log as is
   return form;
@@ -424,7 +495,7 @@ function changeLine(test, first, last) {
 function deleteButton(id) {
   const b = h('button', { 'aria-label': 'Delete result' }, icon('x'));
   b.addEventListener('click', () => {
-    if (b.classList.contains('armed')) { store.deleteEvent(id); syncNow(); render(); return; }
+    if (b.classList.contains('armed')) { store.deleteEvent(id); syncNow(); render({ keepScroll: true }); return; }
     b.classList.add('armed'); b.replaceChildren('Delete');
     setTimeout(() => { b.classList.remove('armed'); b.replaceChildren(icon('x')); }, 3000);
   });
@@ -444,7 +515,7 @@ function renderSettings() {
       choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
       choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7, weekly' : String(v))),
       choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v))),
-    h('p', { class: 'note' }, 'Low-fatigue tests (dead hang, trap bar and dumbbell bench sets of 5, farmer hold, broad jump, rate-20 row) come round weekly.'),
+    h('p', { class: 'note' }, 'Every other test is low-fatigue and comes round about weekly.'),
     h('h2', {}, 'Pinned test')];
   out.push(h('div', { class: 'group' }, Object.entries(AXES).map(([axis, label]) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings.pins = { ...settings.pins, [axis]: e.target.value || undefined }; save(); } },
@@ -478,7 +549,7 @@ async function exportData() {
   const data = JSON.stringify({ exported: new Date().toISOString(), events: store.loadEvents(), settings: store.loadSettings() }, null, 1);
   const file = new File([data], `exercise-progression-${localDay(new Date())}.json`, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch { /* cancelled: fall through to download */ }
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; /* closed the share sheet; anything else falls through to download */ }
   }
   const a = h('a', { href: URL.createObjectURL(file), download: file.name });
   a.click();
@@ -489,7 +560,7 @@ async function importData(e) {
   const msg = document.getElementById('backup-msg');
   try {
     const parsed = JSON.parse(await e.target.files[0].text());
-    const { events, added } = store.mergeEvents(store.loadEvents(), parsed.events ?? []);
+    const { events, added } = store.mergeEvents(store.loadEvents(), parsed.events, store.retractedIds());
     store.saveEvents(events);
     syncNow();
     msg.textContent = `Imported ${added} new result${added === 1 ? '' : 's'}.`;
@@ -515,6 +586,11 @@ function syncNote() {
 
 render();
 syncNow();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+// Coming back to the app: send what's new, and on a new day show that day's tests (iOS keeps the page for days).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (shownDay !== localDay(new Date())) { lastSaved = {}; render(); }
+  syncNow();
+});
 store.askPersist();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

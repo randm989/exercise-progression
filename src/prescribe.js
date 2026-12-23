@@ -3,11 +3,12 @@
 //
 // Sets of 5 (kind "e1rm": trap bar, dumbbell bench): the rep scheme is fixed (5 reps, stop with 1 or 2 left), the
 // weight comes from the last session. A step is test.load.step (5 lb: a trap bar plate pair, one dumbbell size).
-// - 2 reps left last time: +1 step. 3 or more left: +2 steps. 1 left: same weight.
-// - Fewer than 5 reps last time: the weight that would leave 2 in the tank, from that session's e1RM.
+// - What counts is reps done plus reps left. 7 (5 with 2 left): +1 step. 8 or more: +2 steps. 6: same weight.
+//   5 or fewer (nothing left at 5, or stopped short with nothing much left): the weight that would leave 2 in the
+//   tank, from that session's e1RM, and at least one step lighter. Fewer than 5 reps never earns an increase.
 // - Away a while: no increase after 14 days; after 21 days take off 5%, after 6 weeks 10%, after 12 weeks 15%
 //   (strength holds about 3 weeks without training, then fades; Bosquet 2013, McMaster 2013).
-// - Rounded to the step, never below test.load.min (an empty 45 lb trap bar, 10 lb dumbbells).
+// - Rounded to the step (so a cut smaller than half a step is no cut, and the card says so), never below test.load.min (an empty 45 lb trap bar, 10 lb dumbbells).
 // Farmer hold (kind "hold"): the weight from the first hold, always, so hold times stay comparable.
 // Machine tests (test.machine): the same set-of-5 rules, but each machine is its own baseline, because the number
 // on a stack or the plates on a lever don't mean the same force from one machine to the next. Only sets on the chosen
@@ -63,25 +64,34 @@ export function prescribe(test, history, now = new Date(), machine = null) {
   }
   const away = Math.max(0, daysBetween(all.at(-1).at, now));
   let base, why;
-  if (reps < TARGET_REPS) {
-    base = e1rm(w, reps, rir) / (1 + (TARGET_REPS + TARGET_RIR) / 30);
-    why = `Last time ${w} ${unit} stopped at ${reps} reps, so lighter`;
+  const did = `${reps} rep${reps === 1 ? '' : 's'} at ${w} ${unit}`;
+  const capacity = reps + rir;
+  if (capacity <= TARGET_REPS) {
+    base = Math.min(w - step, round(e1rm(w, reps, rir) / (1 + (TARGET_REPS + TARGET_RIR) / 30)));
+    why = `Last time ${did} left ${rir || 'none'} in the tank, so lighter`;
+  } else if (reps < TARGET_REPS) {
+    base = w;
+    why = `Last time stopped at ${did}, so the same again`;
   } else if (away > NO_INCREASE_AFTER_DAYS) {
     base = w;
     why = `${away} days since your last set, so no increase`;
-  } else if (rir >= 3) {
+  } else if (capacity >= 8) {
     base = w + 2 * step;
-    why = `Last time ${w} ${unit} left 3 or more in the tank`;
-  } else if (rir === 2) {
+    why = reps > TARGET_REPS ? `Last time you did ${did}, so two steps up` : `Last time ${w} ${unit} left 3 or more in the tank`;
+  } else if (capacity === 7) {
     base = w + step;
-    why = `Last time ${w} ${unit} left 2 in the tank`;
+    why = reps > TARGET_REPS ? `Last time you did ${did}, so one step up` : `Last time ${w} ${unit} left 2 in the tank`;
   } else {
     base = w;
     why = `Last time ${w} ${unit} left 1 in the tank, so the same again`;
   }
   const keep = LAYOFF.find(([days]) => away > days)?.[1] ?? 1;
-  if (keep < 1) why = `${away} days since your last set, so ${Math.round((1 - keep) * 100)}% lighter`;
-  const out = { weight: round(base * keep), reps: TARGET_REPS, unit, why };
+  const weight = round(base * keep);
+  if (keep < 1) {
+    const cut = Math.round((1 - weight / w) * 100); // what the rounded weight really is, not the target
+    why = `${away} days since your last set, so ${cut > 0 ? `${cut}% lighter` : 'no increase'}`;
+  }
+  const out = { weight, reps: TARGET_REPS, unit, why };
   if (test.machine) Object.assign(out, { machine, setup: last.inputs.setup ?? '', step: last.inputs.step });
   return out;
 }
