@@ -30,7 +30,7 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
 - `exercise.benchmark`: `value` is the comparable number for the test (seconds for timed rows, estimated 1RM in lb
   for the trap bar, per dumbbell for the dumbbell bench, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
   just `value`. `inputs.prescribed: true` means the app set the weight (`src/prescribe.js`)
-  rather than Josh typing it.
+  rather than Josh typing it. `inputs.extra: true` means it was done outside the plan (an added test, or a rest day).
   Machine tests (`leg_ext_5`, `leg_curl_5`, `machine_row_5`) log `inputs.weight` in `inputs.weight_unit` (lb or kg,
   as the machine reads), with `inputs.machine` (name), `inputs.step` (smallest jump) and `inputs.setup` (seat and
   pad settings). Their `value` is the e1RM in that unit and `unit` says which. Compare only within one machine.

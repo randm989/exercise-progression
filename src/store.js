@@ -6,6 +6,7 @@ const EVENTS = 'ep.events';
 const SETTINGS = 'ep.settings';
 const RETRACTS = 'ep.retracts';
 const SYNC = 'ep.sync';
+const DRAFTS = 'ep.drafts';
 
 function read(key, fallback) {
   try {
@@ -64,9 +65,35 @@ export function saveSettings(settings) {
   localStorage.setItem(SETTINGS, JSON.stringify(settings));
 }
 
-export function mergeEvents(current, incoming) {
-  const seen = new Set(current.map((e) => e.id));
-  const added = incoming.filter((e) => e && e.id && e.schema && !seen.has(e.id));
+// What's typed but not logged yet, by card, for one day. Kept so a re-render, or iOS dropping the page while you're
+// lifting, doesn't lose it.
+export function loadDraft(key, day) {
+  const d = read(DRAFTS, null);
+  return d?.day === day ? d.cards[key] ?? null : null;
+}
+
+export function saveDraft(key, day, values) {
+  const d = read(DRAFTS, null);
+  const cards = d?.day === day ? d.cards : {};
+  if (values) cards[key] = values; else delete cards[key];
+  localStorage.setItem(DRAFTS, JSON.stringify({ day, cards }));
+}
+
+export function retractedIds() {
+  return new Set(read(RETRACTS, []).map((r) => r.target));
+}
+
+// A result this app can show: another app's events, or a damaged one, would break the plan and the charts.
+export function isResult(e) {
+  return Boolean(e && e.id && e.schema && e.type === 'exercise.benchmark' && typeof e.test === 'string'
+    && Number.isFinite(e.value) && Number.isFinite(Date.parse(e.at)));
+}
+
+// Adds the results not on file yet. Ones deleted here stay deleted.
+export function mergeEvents(current, incoming, deleted = new Set()) {
+  const seen = new Set([...current.map((e) => e.id), ...deleted]);
+  const added = [];
+  for (const e of incoming) if (isResult(e) && !seen.has(e.id)) { seen.add(e.id); added.push(e); }
   return { events: [...current, ...added], added: added.length };
 }
 

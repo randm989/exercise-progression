@@ -71,7 +71,7 @@ details.how summary .icon { width: 16px; height: 16px; transition: transform 150
 details.how[open] summary .icon { transform: rotate(90deg); }
 details.how summary .fig { color: var(--text); font-size: 17px; }
 details.how p { margin: 8px 0 0; line-height: 1.5; }
-.row { display: flex; gap: 8px; margin-bottom: 12px; }
+.row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; }
 label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); flex: 1; min-width: 0; }
 input, select { font-size: 17px; color: var(--text); background: var(--sunk); border: 1px solid var(--line-strong);
   border-radius: 10px; padding: 0 12px; height: 48px; width: 100%; transition: border-color 150ms var(--ease); }
@@ -86,6 +86,7 @@ input::placeholder { color: var(--muted); opacity: 0.6; }
 .secondary { width: 100%; font-size: 17px; font-weight: 500; height: 48px; border: 1px solid var(--line-strong);
   border-radius: 10px; background: var(--raised); color: var(--text); display: flex; align-items: center; justify-content: center; }
 .links { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 15px; }
+.links.extra { margin: 4px 0 0; padding: 0 4px; }
 .links button, button.link { background: none; border: 0; color: var(--soft); padding: 8px 0; }
 select.quiet { width: auto; height: 36px; padding: 0 8px; margin-left: -8px; font-size: 15px; color: var(--soft);
   background: none; border: 0; }
