@@ -23,7 +23,7 @@ tests 4 to 6+ weeks apart, rotate low-fatigue tests weekly. `src/rotation.js` pl
 - Within a day, low-fatigue tests are listed first and the max test last.
 - The Next screen shows the next all-out test and its date at the top, so training can aim at it, then today's
   tests, then the coming test days. The plan recalculates whenever you log, skip or miss a day.
-- Tests logged today stay on screen, marked done ("Fix a typo" takes the result back and refills the form). A pin in
+- Tests logged today stay on screen, marked done ("Fix a typo" corrects it, and the original stays until the correction is saved). A pin in
   Settings adds that test to today. "Pick another test" swaps a test for today only. "Skip today" moves a test to a
   later day, and nothing takes its place.
 - "Do another test" adds an extra, on any day. Extras (and anything logged on a rest day) don't move the test days,

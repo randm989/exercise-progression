@@ -164,6 +164,12 @@ h2 .tally { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--s
 .result li button .icon { width: 16px; height: 16px; }
 .result li button.armed { color: var(--neg); }
 
+form.edit { padding: 12px 0; border-top: 1px solid var(--line); }
+form.edit > label.f { margin-bottom: 12px; }
+form.edit input[type=date] { -webkit-appearance: none; appearance: none; text-align: left; }
+.result li button.fix { color: var(--text); font-size: 15px; gap: 8px; align-items: center; margin: 0; }
+.result li button.fix .icon { width: 14px; height: 14px; color: var(--muted); }
+
 /* Settings */
 .group { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 16px; }
 .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line); }

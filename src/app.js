@@ -2,6 +2,7 @@ import { AXES, PLACES, TESTS, testById } from './catalog.js';
 import { bestOf, doubtful, platesPerSide, splitOf, targetLine } from './coach.js';
 import { e1rm, formatTime, formatValue, isBetter, parseTime } from './measure.js';
 import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotation.js';
+import { editFields, editedEvent } from './edit.js';
 import { benchmarkEvent } from './events.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
@@ -32,6 +33,7 @@ function h(tag, attrs = {}, ...kids) {
 // Line icons (lucide shapes), drawn in the text color.
 const ICONS = {
   chevron: '<path d="m9 18 6-6-6-6"/>',
+  pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
 };
 function icon(name) {
@@ -103,7 +105,7 @@ function renderNext() {
         : h('div', { class: 'count' }, h('span', { class: 'fig' }, String(days)), h('span', { class: 'unit' }, days === 1 ? 'day' : 'days'))));
   }
 
-  if (backup.length && !events.length) out.unshift(restoreCard());
+  if (backup.length) out.unshift(restoreCard());
   out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
@@ -136,12 +138,12 @@ function renderNext() {
   return out;
 }
 
-// With no results here but some on the Mac (a reinstall), offers them back. Asks rather than just doing it, because
+// When the Mac has results this phone doesn't (a reinstall, a new phone), offers them back. Asks rather than just doing it, because
 // test runs on the Mac write to the same store.
 let backup = [];
 async function checkBackup() {
-  if (!window.EP_SYNC_URL || store.loadEvents().length) return;
-  backup = await store.fetchBackup(window.EP_SYNC_URL);
+  if (!window.EP_SYNC_URL) return;
+  backup = store.missingHere(await store.fetchBackup(window.EP_SYNC_URL));
   if (backup.length && tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
 }
 
@@ -149,13 +151,18 @@ function restoreCard() {
   const last = backup.reduce((a, b) => (a.at > b.at ? a : b));
   return h('section', { class: 'card' },
     h('div', { class: 'test-name' }, 'Bring back your results?'),
-    h('p', { class: 'rx-why' }, `The Mac has ${backup.length} result${backup.length === 1 ? '' : 's'} from this app, the latest on ${shortDate(last.at)}.`),
+    h('p', { class: 'rx-why' }, `The Mac has ${backup.length} result${backup.length === 1 ? '' : 's'} this phone doesn't, the latest on ${shortDate(last.at)}.`),
     h('button', { class: 'primary', onclick: () => {
       store.saveEvents(store.mergeEvents(store.loadEvents(), backup, store.retractedIds()).events);
       backup = [];
       render();
       syncNow();
-    } }, 'Bring them back'));
+    } }, 'Bring them back'),
+    h('div', { class: 'links' }, h('span'), h('button', { onclick: () => {
+      store.ignoreBackup(backup);
+      backup = [];
+      render({ keepScroll: true });
+    } }, 'Leave them')));
 }
 
 // Says why the place changed by itself, for as long as that arrival counts.
@@ -239,7 +246,11 @@ function testCard(pick, today, place, settings, events, inPlan) {
   if (pick.status === 'done') {
     const todays = allHistory.filter((e) => localDay(e.at) === localDay(new Date())).at(-1);
     card.append(lastSaved[test.id] || h('div', { class: 'saved' }, 'Logged', h('span', { class: 'fig' }, formatValue(test, todays.value, todays.unit))),
-      h('div', { class: 'links' }, h('span', { class: 'next-time' }, nextTime(test, allHistory, todays)), h('button', { onclick: () => correct(test, todays) }, 'Fix a typo')));
+      h('div', { class: 'links' }, h('span', { class: 'next-time' }, nextTime(test, allHistory, todays)), h('button', { onclick: (e) => {
+        const links = e.currentTarget.parentElement;
+        const form = editForm({ test, event: todays, history: test.machine ? allHistory.filter((x) => x.inputs?.machine === todays.inputs?.machine) : allHistory, onClose: () => form.replaceWith(links) });
+        links.replaceWith(form);
+      } }, 'Fix a typo')));
     return card;
   }
   if (test.machine && machines.length) {
@@ -272,21 +283,56 @@ function nextTime(test, history, set) {
   return rx ? `Next time ${rx.reps} × ${rx.weight} ${rx.unit}` : '';
 }
 
-// Takes back a result logged today and puts what was typed back in the form.
-function correct(test, event) {
-  const i = event.inputs ?? {};
-  const v = test.kind === 'time' ? { min: Math.floor(event.value / 60), sec: Math.round((event.value % 60) * 10) / 10 }
-    : { value: event.value, weight: i.weight_lb ?? i.weight, reps: i.reps, rir: i.reps_in_reserve,
-      machine: i.machine, unit: i.weight_unit, step: i.step, setup: i.setup };
-  store.deleteEvent(event.id);
-  // A first set on a machine goes back to the new-machine form; later ones to that machine.
-  const known = machinesUsed(store.loadEvents().filter((e) => e.test === test.id)).includes(i.machine);
-  if (test.machine) machinePick[test.id] = known ? i.machine : NEW_MACHINE;
-  store.saveDraft(draftKey(test, machinePick[test.id]), localDay(new Date()),
-    Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, String(x)])));
-  delete lastSaved[test.id];
-  syncNow();
-  render({ keepScroll: true });
+// Corrects a result, or adds one from an earlier day (event null). Nothing on file changes until Save.
+// like: a result on the same line, for the weight and machine to start from. onClose: runs on Cancel.
+function editForm({ test, event = null, like = event, history, onClose }) {
+  const f = editFields(test, event, like);
+  const field = (name, label, attrs = {}) => numberInput(name, label, { value: String(f[name]), ...attrs });
+  const loaded = test.kind === 'e1rm' || test.kind === 'hold';
+  const unit = like?.inputs?.weight_unit ?? 'lb';
+  const form = h('form', { class: 'edit', autocomplete: 'off' },
+    h('label', { class: 'f' }, 'Day', h('input', { name: 'date', type: 'date', value: f.date, max: localDay(new Date()) })),
+    h('div', { class: 'row' },
+      loaded ? field('weight', test.machine ? `Weight (${unit})` : test.id === 'trapbar_5' ? 'Weight (lb)' : 'Each dumbbell (lb)') : null,
+      test.kind === 'e1rm' ? field('reps', 'Reps done', { inputmode: 'numeric', step: '1' })
+        : test.kind === 'time' ? [field('min', 'Minutes', { inputmode: 'numeric', step: '1' }), field('sec', 'Seconds')]
+        : field('value', RESULT_LABEL(test))),
+    test.kind === 'e1rm' ? repsLeft(f.rir) : null,
+    test.machine ? h('div', { class: 'row' }, field('step', 'Smallest jump'),
+      h('label', { class: 'f' }, 'Seat and pad settings', h('input', { name: 'setup', type: 'text', value: f.setup }))) : null);
+  const calc = h('div', { class: 'calc doubt' });
+  const save = h('button', { class: 'primary', type: 'submit' }, 'Save');
+  form.append(calc, h('div', { class: 'row' }, h('button', { type: 'button', class: 'secondary', onclick: onClose }, 'Cancel'), save));
+  const read = () => editedEvent(test, event, like, Object.fromEntries(new FormData(form)), { place: store.loadSettings().place });
+  const refresh = () => {
+    const e = read();
+    save.disabled = !e;
+    calc.textContent = e ? doubtful(test, e.value, history.filter((x) => x !== event && x.id !== event?.id)) : '';
+  };
+  form.addEventListener('input', refresh);
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const e = read();
+    if (!e) return;
+    try { if (event) store.replaceEvent(event.id, e); else store.addEvent(e); } catch { calc.textContent = NO_ROOM; return; }
+    delete lastSaved[test.id];
+    syncNow();
+    haptic('success');
+    render({ keepScroll: true });
+  });
+  refresh();
+  return form;
+}
+
+const NO_ROOM = 'This phone has no room to save it. Free some storage, then try again.';
+
+const RESULT_LABEL = (test) => ({ reps: 'Reps', seconds: 'Seconds', hold: 'Seconds', meters: 'Meters',
+  number: { in: 'Inches', mi: 'Miles', kg: 'Kilograms' }[test.unit] ?? test.unit })[test.kind];
+
+function repsLeft(value) {
+  return h('fieldset', { class: 'rir' }, h('legend', {}, 'Reps you had left'),
+    [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']].map(([v, l]) =>
+      h('label', {}, h('input', { type: 'radio', name: 'rir', value: v, checked: String(value) === v }), h('span', {}, l))));
 }
 
 function draftKey(test, machine) {
@@ -352,12 +398,10 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
         rx ? null : numberInput('weight', test.perHand ? 'Each dumbbell (lb)' : test.machine ? 'Weight' : 'Weight (lb)'),
         numberInput('reps', 'Reps done', { value: '5', inputmode: 'numeric', step: '1' }),
       ),
-      h('fieldset', { class: 'rir' }, h('legend', {}, 'Reps you had left'),
-        [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']].map(([v, l]) => h('label', {}, h('input', { type: 'radio', name: 'rir', value: v }), h('span', {}, l)))),
+      repsLeft(null),
     );
   } else {
-    const label = { reps: 'Reps', seconds: 'Seconds', meters: 'Meters', number: { in: 'Inches', mi: 'Miles', kg: 'Kilograms' }[test.unit] ?? test.unit }[test.kind];
-    form.append(h('div', { class: 'row' }, numberInput('value', label, test.kind === 'reps' ? { inputmode: 'numeric', step: '1' } : {}),
+    form.append(h('div', { class: 'row' }, numberInput('value', RESULT_LABEL(test), test.kind === 'reps' ? { inputmode: 'numeric', step: '1' } : {}),
       test.kind === 'seconds' ? timerButton() : null));
   }
   form.append(calc);
@@ -418,7 +462,7 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
     const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id && (!test.machine || x.inputs?.machine === r.inputs.machine)));
     const saved = benchmarkEvent({ test, place, value: r.value, inputs: { ...r.inputs, ...(extra ? { extra: true } : {}) }, at: new Date(), unit: r.unit });
     try { store.addEvent(saved); } catch {
-      calc.textContent = 'This phone has no room to save it. Free some storage, then log it again.';
+      calc.textContent = NO_ROOM;
       calc.classList.add('doubt');
       return;
     }
@@ -544,9 +588,19 @@ function resultLine({ test, history, sub }) {
   const fill = () => [
     many ? h('div', { class: 'big' }, sparkline(test, history, 320, 96),
       h('div', { class: 'span' }, h('span', {}, shortDate(first.at)), h('span', {}, shortDate(last.at)))) : null,
-    h('ul', {}, history.slice().reverse().map((e) => h('li', {},
-      h('span', {}, shortDate(e.at), h('small', {}, whatWasDone(e))),
-      h('span', { class: 'v' }, formatValue(test, e.value, e.unit), deleteButton(e.id)))))];
+    h('ul', {}, history.slice().reverse().map((e) => {
+      const li = h('li', {},
+        h('span', {}, shortDate(e.at), h('small', {}, whatWasDone(e))),
+        h('span', { class: 'v' }, h('button', { class: 'fix', 'aria-label': 'Correct this result', onclick: () => {
+          const form = editForm({ test, event: e, history, onClose: () => form.replaceWith(li) });
+          li.replaceWith(form);
+        } }, formatValue(test, e.value, e.unit), icon('pencil')), deleteButton(e.id)));
+      return li;
+    })),
+    h('button', { class: 'link', onclick: (ev) => {
+      const b = ev.currentTarget, form = editForm({ test, like: last, history, onClose: () => form.replaceWith(b) });
+      b.replaceWith(form);
+    } }, 'Add an earlier result')];
   const more = h('div', { class: 'more' });
   const el = h('details', { class: 'result', open: opened.has(key), ontoggle: () => {
     if (el.open) { opened.add(key); if (!more.firstChild) more.append(...fill().filter(Boolean)); } else opened.delete(key);

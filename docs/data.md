@@ -36,7 +36,7 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
   pad settings). Their `value` is the e1RM in that unit and `unit` says which. Compare only within one machine.
 
 - `gamify.retract`: `target` is the id of an earlier event that was deleted. Logs only grow, so a delete travels
-  as its own event; readers drop the target.
+  as its own event; readers drop the target. A corrected result is a new event plus a retraction of the old one.
 
 ### What the apps tell each other
 
@@ -70,5 +70,5 @@ The iPhone app ("Progress", `ios/`) also POSTs every event and retraction to the
 (`{"events": [...]}`; the store keeps each id once) when it opens, comes back to the front, and after each log,
 delete or import. Settings shows when that last worked. The Mac's address comes from the untracked
 `ios/local/events-url.txt` at build time; the browser copy has no address and doesn't sync. The phone is the
-source of truth for its own results. When it has none (a reinstall, a new phone) and the Mac has some, the Next screen
-offers them back; it never merges by itself, since test runs on the Mac can write to the same store.
+source of truth for its own results. When the Mac has results the phone doesn't (a reinstall, a new phone), the Next
+screen offers them back, or to leave them for good; it never merges by itself, since test runs on the Mac can write to the same store.
