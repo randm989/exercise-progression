@@ -101,6 +101,7 @@ function renderNext() {
         : h('div', { class: 'count' }, h('span', { class: 'fig' }, String(days)), h('span', { class: 'unit' }, days === 1 ? 'day' : 'days'))));
   }
 
+  if (backup.length && !events.length) out.unshift(restoreCard());
   out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
@@ -131,6 +132,28 @@ function renderNext() {
       h('p', { class: 'note' }, 'The plan moves as you log, skip or miss days'));
   }
   return out;
+}
+
+// With no results here but some on the Mac (a reinstall), offers them back. Asks rather than just doing it, because
+// test runs on the Mac write to the same store.
+let backup = [];
+async function checkBackup() {
+  if (!window.EP_SYNC_URL || store.loadEvents().length) return;
+  backup = await store.fetchBackup(window.EP_SYNC_URL);
+  if (backup.length && tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
+}
+
+function restoreCard() {
+  const last = backup.reduce((a, b) => (a.at > b.at ? a : b));
+  return h('section', { class: 'card' },
+    h('div', { class: 'test-name' }, 'Bring back your results?'),
+    h('p', { class: 'rx-why' }, `The Mac has ${backup.length} result${backup.length === 1 ? '' : 's'} from this app, the latest on ${shortDate(last.at)}.`),
+    h('button', { class: 'primary', onclick: () => {
+      store.saveEvents(store.mergeEvents(store.loadEvents(), backup, store.retractedIds()).events);
+      backup = [];
+      render();
+      syncNow();
+    } }, 'Bring them back'));
 }
 
 // Says why the place changed by itself, for as long as that arrival counts.
@@ -607,8 +630,11 @@ async function importData(e) {
     const parsed = JSON.parse(await e.target.files[0].text());
     const { events, added } = store.mergeEvents(store.loadEvents(), parsed.events, store.retractedIds());
     store.saveEvents(events);
+    const adopted = store.adoptSettings(parsed.settings);
+    if (adopted) render({ keepScroll: true });
     syncNow();
-    msg.textContent = `Imported ${added} new result${added === 1 ? '' : 's'}.`;
+    const note = document.getElementById('backup-msg');
+    note.textContent = `Imported ${added} new result${added === 1 ? '' : 's'}${adopted ? ' and your settings' : ''}.`;
   } catch {
     msg.textContent = 'That file is not an export from this app.';
   }
@@ -647,6 +673,7 @@ function syncNote() {
 render();
 syncNow();
 checkArrival();
+checkBackup();
 // Coming back to the app: send what's new, and on a new day show that day's tests (iOS keeps the page for days).
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;

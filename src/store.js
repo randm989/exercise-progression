@@ -1,6 +1,6 @@
 // Everything lives on the phone, in localStorage. Export makes a JSON backup; import merges by event id.
 // The iPhone app also sends every event to the Mac's event store (sync below); the browser copy doesn't.
-import { retractEvent } from './events.js';
+import { SOURCE, retractEvent } from './events.js';
 
 const EVENTS = 'ep.events';
 const SETTINGS = 'ep.settings';
@@ -53,12 +53,33 @@ export async function sync(url, fetchFn = fetch) {
   return status;
 }
 
+// This app's results on the Mac, for a phone that has none (a reinstall or a new phone). Deleted ones stay out.
+// [] when the Mac can't be reached. Asks for everything and filters here, so an older store answers too.
+export async function fetchBackup(url, fetchFn = fetch) {
+  try {
+    const res = await fetchFn(url, { signal: AbortSignal.timeout(15000) });
+    const events = res.ok ? (await res.json()).events : null;
+    if (!Array.isArray(events)) return [];
+    const gone = new Set(events.filter((e) => e?.type === 'gamify.retract').map((e) => e.target));
+    return mergeEvents([], events.filter((e) => e?.source === SOURCE), gone).events;
+  } catch {
+    return [];
+  }
+}
+
 export function syncStatus() {
   return read(SYNC, null);
 }
 
 export function loadSettings() {
   return read(SETTINGS, { place: 'gym', places: {}, pins: {}, skips: {} });
+}
+
+// Settings from a backup, only when this phone has none of its own.
+export function adoptSettings(settings) {
+  if (localStorage.getItem(SETTINGS) || !settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
+  saveSettings(settings);
+  return true;
 }
 
 export function saveSettings(settings) {
