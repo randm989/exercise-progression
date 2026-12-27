@@ -121,6 +121,7 @@ fieldset.rir input:focus-visible + span { outline: 2px solid var(--accent); outl
 .timer .t-name { font-size: 20px; color: var(--soft); }
 .timer .t-fig { font-size: min(56vw, 300px); line-height: 1; color: var(--muted); }
 .timer.live .t-fig { color: var(--accent); }
+.timer .t-fig.clock { font-size: min(44vw, 240px); }
 .timer .t-note { font-size: 20px; }
 .timer .t-hint { font-size: 15px; color: var(--soft); margin-top: 32px; }
 .saved { font-size: 17px; color: var(--text); margin-top: 12px; display: flex; align-items: baseline; gap: 8px; }
@@ -212,3 +213,16 @@ form.edit input[type=date] { -webkit-appearance: none; appearance: none; text-al
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .body .untested { color: var(--muted); }
+
+/* Endurance score */
+.score { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.score:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.score > .fig { font-size: 40px; line-height: 1; color: var(--stamina); white-space: nowrap; }
+.score > .fig small { font-size: 17px; color: var(--soft); }
+.score b { display: block; font-size: 16px; font-weight: 500; }
+.score div small { display: block; font-size: 13px; color: var(--soft); }
+.score > .fig small { display: inline; }
+.score small.warn { color: var(--accent); }
+.score + .spark { width: 100%; height: auto; margin-top: 12px; }
+.workout .test-name { margin-top: 0; font-size: 22px; }
+.workout .machine-pick { margin-bottom: 12px; }

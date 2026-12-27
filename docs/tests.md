@@ -109,6 +109,44 @@ Next tab has seven chips (Legs, Push, Pull, Core, Row, Run, Other) and an option
 lights its muscles on the body, softens the time-away cut, and counts as activity for the "first day back" rule. It
 never moves the test days.
 
+## Practice moves
+
+Josh, 2026-12-26: dumbbell curls, dumbbell shoulder presses and kettlebell swings join the rotation. Their form is too
+easy to cheat to grade, so they're in `moves` in the catalog, not `tests`, and nothing about them is ever scored.
+`src/moves.js` picks up to two each test day: the ones not done for longest, skipping any that repeats a test of the
+day (no shoulder press after the bench set, no swings after the trap bar). "Do another move" adds one on any day. The
+card gives sets, reps and how hard, and shows last time's numbers; the weight is Josh's. They light the body and count
+as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a deadlift's strength up.
+
+## How hard
+
+Only tests push. Everything else stops with 2 or 3 reps left, which the 2026 ACSM position stand suggests as enough
+effort; it found training to failure adds nothing for strength or size. It ties strength to loads of 80% of 1RM and up, and
+finds size grows across a wide range of loads, so reps left is the guide here and not a percentage.
+
+## Endurance
+
+Josh, 2026-12-26: a short interval session after the strength part (the ACSM stand also puts strength work first), scored on
+consistency and never on weight, speed or distance. `src/endurance.js`:
+
+- Three formats take turns, 9 to 11 minutes: 6 x 1 min hard / 1 min easy, 10 x 30 s / 30 s, 4 x 2 min / 1 min. A
+  treadmill skips the 30 second one. Hard is 7 or 8 out of 10, or 5 or 6 on the day of an all-out test and the 2 days
+  before one. The lengths and effort are our pick, not from a study.
+- A stamina test of 2k, 10 minutes or longer is that day's endurance, so intervals wait. Sprints don't replace them.
+- A session is intervals with at least half the rounds done, one of those longer tests, or a free row or run. One a
+  day counts, at home or the gym the same.
+
+The score, 0 to 100 (his design: slow climb, a grace period that shortens with a pattern of missing, then quick drops
+that stop when he trains):
+
+- Each session adds 3, up to the week's goal (2 by default, in Settings). About 17 weeks from 0 to 100.
+- A session is late once more than 8 minus the goal days have passed (6 days at 2 a week). That's the longest gap in any
+  weekly routine that meets the goal, so rest days are never late.
+- Late starts a 4 day grace period, 2 days shorter for each other late one in the last 28 days. Then each day costs 3.
+- Pause for sickness or travel (Progress tab): up to 14 days in any 90. Training ends it early.
+- A new goal starts the next Monday. The numbers are constants at the top of the file. The score is replayed from the
+  log, so changing one changes the past too.
+
 ## Planned
 
 - Fixed-heart-rate 20-minute row (average watts at a set HR), once there's a chest strap.

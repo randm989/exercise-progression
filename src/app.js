@@ -1,13 +1,15 @@
-import { AXES, PLACES, TESTS, testById } from './catalog.js';
+import { AXES, MOVES, PLACES, TESTS, testById } from './catalog.js';
 import { bestOf, doubtful, platesPerSide, splitOf, targetLine } from './coach.js';
 import { e1rm, formatTime, formatValue, isBetter, parseTime } from './measure.js';
 import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotation.js';
 import { editFields, editedEvent } from './edit.js';
+import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
+import { lastOf, movesFor } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
-import { runTimer } from './timer.js';
-import { KINDS, labelOf, workoutEvent } from './workouts.js';
+import { runIntervals, runTimer } from './timer.js';
+import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
 import { GROUPS, muscleHeat } from './muscles.js';
@@ -133,7 +135,8 @@ function renderNext() {
       const s = store.loadSettings(); for (const id of skipped) delete s.skips[id]; store.saveSettings(s);
       render({ keepScroll: true });
     } }, `Bring back ${skipped.length === 1 ? testById(skipped[0]).name : `${skipped.length} skipped`}`) : null));
-  out.push(...workoutSection(place));
+  const restFor = nextMax && nextMax.status !== 'done' ? daysUntil(nextMax.date) : null;
+  out.push(...movesSection(place, settings, today), ...workoutSection(place), ...enduranceSection(place, settings, events, here, restFor));
   if (ahead.length) {
     out.push(h('h2', {}, 'Coming up'), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
       const n = daysUntil(d.date);
@@ -187,21 +190,146 @@ function whereFor(picks, settings) {
   return (all.length ? all : Object.keys(PLACES)).map((id) => PLACES[id]).join(all.length ? ' or ' : ' and ').replace(/ (or|and) (\w)/, (m, w, c) => ` ${w} ${c.toLowerCase()}`);
 }
 
+// Saves a workout-type event and redraws, or says on the button that there's no room.
+function logWorkout(button, fields, place) {
+  try { store.addWorkout(workoutEvent({ ...fields, place, at: new Date() })); } catch { button.textContent = NO_ROOM; return false; }
+  syncNow();
+  haptic('success');
+  render({ keepScroll: true });
+  return true;
+}
+
+// Practice moves: on test days the app picks up to two; on any day you can add another. Logged, never scored.
+let moveAdded = { day: '', ids: [] };
+function movesSection(place, settings, today) {
+  const day = localDay(new Date()), workouts = store.loadWorkouts();
+  if (moveAdded.day !== day) moveAdded = { day, ids: [] };
+  const doneToday = (m) => workouts.filter((w) => w.kinds.includes(m.id) && localDay(w.at) === day);
+  const planned = today.isTestDay ? movesFor({ moves: MOVES, workouts, settings, place, tests: today.tests.map((p) => p.test) }) : [];
+  const show = MOVES.filter((m) => planned.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
+  const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
+  if (!show.length && !others.length) return [];
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, 'Logged so you can see your weights. Never scored.'),
+    ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
+    others.length ? h('div', { class: 'links extra' }, h('select', { class: 'quiet', 'aria-label': 'Do another move', onchange: (e) => {
+      if (!e.target.value) return;
+      moveAdded.ids.push(e.target.value);
+      render({ keepScroll: true });
+    } }, h('option', { value: '' }, 'Do another move'), others.map((m) => h('option', { value: m.id }, m.name)))) : ''];
+}
+
+function moveCard(move, place, workouts, logged) {
+  const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
+  if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
+  const last = lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`;
+  const f = { sets: last?.sets ?? move.sets, reps: last?.reps ?? move.reps, weight: last?.weight_lb ?? '', ...store.loadDraft(key, day) };
+  const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
+    numberInput('sets', 'Sets', { value: String(f.sets), inputmode: 'numeric', step: '1' }),
+    numberInput('reps', 'Reps each', { value: String(f.reps), inputmode: 'numeric', step: '1' }),
+    numberInput('weight', move.perHand ? 'Each hand (lb)' : 'Weight (lb)', { value: String(f.weight) })));
+  const btn = h('button', { class: 'primary', type: 'submit' }, 'Log it');
+  form.append(btn);
+  const values = () => Object.fromEntries(new FormData(form));
+  const read = () => {
+    const v = values(), sets = Number(v.sets), reps = Number(v.reps), weight = Number(v.weight);
+    const whole = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+    return whole(sets, 20) && whole(reps, 100) && weight > 0 && weight <= 500 ? { sets, reps, weight_lb: weight } : null;
+  };
+  const refresh = () => { btn.disabled = !read(); };
+  form.addEventListener('input', () => { store.saveDraft(key, day, values()); refresh(); });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const details = read();
+    if (details && logWorkout(btn, { kinds: [move.id], details }, place)) store.saveDraft(key, day, null);
+  });
+  refresh();
+  card.append(h('div', { class: 'target' }, move.aim),
+    h('div', { class: 'rx-why' }, last ? `Last time ${detailOf(last)}, ${shortDate(last.at)}` : 'First time, so start lighter than you think'),
+    h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how)), form);
+  return card;
+}
+
+// "3 × 10 at 30 lb each hand", "6 of 6 rounds, 1 min hard and 1 min easy", or '' for a free workout.
+function detailOf(w) {
+  if (w.sets) return `${w.sets} × ${w.reps} at ${w.weight_lb} lb${MOVES.find((m) => w.kinds.includes(m.id))?.perHand ? ' each hand' : ''}`;
+  const t = (s) => (s % 60 ? `${s} s` : `${s / 60} min`);
+  if (isIntervals(w) && w.rounds) return `${w.rounds} of ${w.planned} rounds, ${t(w.work_s)} hard and ${t(w.easy_s)} easy`;
+  return '';
+}
+
+// Intervals to finish on, and the endurance score. A long stamina test is that day's endurance, so intervals wait.
+// restDays: days until the next all-out test, or null.
+let machineNow = null, intervalsAnyway = '';
+function enduranceSection(place, settings, events, here, restDays) {
+  const day = localDay(new Date()), workouts = store.loadWorkouts();
+  const usable = MACHINES.filter((m) => m.places.includes(place));
+  const machine = usable.find((m) => m.id === (machineNow ?? settings.machine)) ?? usable[0];
+  const format = formatFor(workouts, machine.id);
+  const logged = workouts.filter((w) => isIntervals(w) && localDay(w.at) === day);
+  const stamina = here.find((p) => isLong(p.test));
+  const score = scoreRow(scoreNow(events));
+  const card = h('section', { class: 'card workout' });
+  const out = [h('h2', {}, h('span', { class: 'dot stamina' }), 'Finish with endurance'), card];
+  if (logged.length) {
+    card.append(h('div', { class: 'test-name' }, 'Intervals'), h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine)), score);
+    return out;
+  }
+  if (stamina && intervalsAnyway !== day) {
+    card.append(h('div', { class: 'target' }, `${stamina.test.name} ${stamina.status === 'done' ? 'was' : 'is'} today's endurance, so no intervals needed.`), score,
+      h('div', { class: 'links' }, h('span'), h('button', { onclick: () => { intervalsAnyway = day; render({ keepScroll: true }); } }, 'Do intervals anyway')));
+    return out;
+  }
+  const save = (button, rounds) => logWorkout(button, { kinds: ['intervals', machine.id], details: { rounds, planned: format.rounds, work_s: format.work, easy_s: format.easy } }, place);
+  const allOutToday = here.some((p) => p.test.effort === 'max'), soon = restDays !== null && restDays > 0 && restDays <= 2;
+  const start = h('button', { class: 'primary', onclick: () => runIntervals({ name: machine.label, format, onDone: (rounds) => { if (rounds) save(start, rounds); } }) }, 'Start intervals');
+  card.append(h('div', { class: 'test-name' }, describe(format)),
+    h('div', { class: 'status' }, `About ${minutesOf(format)} minutes, after your lifting`),
+    h('div', { class: 'rx-why' }, allOutToday || soon
+      ? `All-out test ${allOutToday ? 'today' : restDays === 1 ? 'tomorrow' : 'in 2 days'}, so take it easier: the hard parts at 5 or 6 out of 10.`
+      : 'Hard means 7 or 8 out of 10: you can say a few words, and your last round matches your first. Warm up easy for 3 minutes.'),
+    usable.length > 1 ? h('label', { class: 'f machine-pick' }, 'Machine', h('select', { onchange: (e) => {
+      machineNow = e.target.value;
+      const s = store.loadSettings(); s.machine = machineNow; store.saveSettings(s);
+      render({ keepScroll: true });
+    } }, usable.map((m) => h('option', { value: m.id, selected: m === machine }, m.label)))) : null,
+    start, h('div', { class: 'links' }, h('span'), h('button', { onclick: (e) => save(e.currentTarget, format.rounds) }, 'Log without the timer')), score);
+  return out;
+}
+
+// The endurance score, this week's sessions and what happens next. c: from consistency(), null before the first session.
+function scoreRow(c) {
+  const day = (d) => shortDate(`${d}T12:00:00`);
+  const next = !c ? `Each one adds ${CLIMB}. Rest days never count against you.` : {
+    good: `Each session adds ${CLIMB}`,
+    grace: `You're due. Train by ${c.until && day(c.until)} and nothing is lost.`,
+    dropping: `Losing ${DROP} a day until you train`,
+    paused: `Paused until ${c.until && day(c.until)}`,
+  }[c.state];
+  return h('div', { class: 'score' },
+    h('div', { class: 'fig' }, c ? String(c.score) : '0', h('small', {}, ' / 100')),
+    h('div', {}, h('b', {}, 'Consistency'), h('small', {}, c ? `${c.done} of ${c.goal} session${c.goal === 1 ? '' : 's'} this week` : 'Starts with your first session'),
+      h('small', { class: c?.state === 'grace' || c?.state === 'dropping' ? 'warn' : '' }, next)));
+}
+
+function scoreNow(events) {
+  const s = store.loadSettings();
+  return consistency(enduranceDays(events, store.loadWorkouts()), { goals: s.enduranceGoals, pauses: s.pauses });
+}
+
 // Free workout: pick what you did, log it. No sets or weights asked, nothing prescribed.
 const chosen = new Set();
 let workoutNote = '';
 function workoutSection(place) {
-  const today = store.loadWorkouts().filter((w) => localDay(w.at) === localDay(new Date()));
+  const today = store.loadWorkouts().filter((w) => isFree(w) && localDay(w.at) === localDay(new Date()));
   const log = h('button', { class: 'primary', disabled: !chosen.size, onclick: () => {
-    try { store.addWorkout(workoutEvent({ kinds: KINDS.map((k) => k.id).filter((id) => chosen.has(id)), place, note: workoutNote, at: new Date() })); } catch { log.textContent = NO_ROOM; return; }
+    const fields = { kinds: KINDS.map((k) => k.id).filter((id) => chosen.has(id)), note: workoutNote };
+    if (!logWorkout(log, fields, place)) return;
     chosen.clear(); workoutNote = '';
-    syncNow();
-    haptic('success');
     render({ keepScroll: true });
   } }, 'Log workout');
   const note = h('input', { type: 'text', value: workoutNote, maxlength: '500', placeholder: 'Note, if you want one', 'aria-label': 'Workout note', oninput: (e) => { workoutNote = e.target.value; } });
   const more = h('div', { class: 'workout-more', hidden: !chosen.size }, note, log);
-  return [h('h2', {}, 'Free workout'), h('section', { class: 'card workout' },
+  return [h('h2', {}, 'Free workout'), h('p', { class: 'note' }, 'Your choice, and not all-out: finish each set with 2 or 3 reps left. Only tests push.'), h('section', { class: 'card workout' },
     today.length ? h('ul', {}, today.map(workoutLine)) : null,
     h('div', { class: 'kinds' }, KINDS.map((k) => h('label', { class: 'chip' }, h('input', { type: 'checkbox', checked: chosen.has(k.id), onchange: (e) => {
       if (e.target.checked) chosen.add(k.id); else chosen.delete(k.id);
@@ -210,7 +338,7 @@ function workoutSection(place) {
 }
 
 function workoutLine(w) {
-  return h('li', {}, h('span', {}, labelOf(w), h('small', {}, [localDay(w.at) === localDay(new Date()) ? 'Today' : shortDate(w.at), w.note].filter(Boolean).join(' · '))),
+  return h('li', {}, h('span', {}, labelOf(w), h('small', {}, [localDay(w.at) === localDay(new Date()) ? 'Today' : shortDate(w.at), detailOf(w), w.note].filter(Boolean).join(' · '))),
     h('span', { class: 'v' }, deleteButton(w.id, store.deleteWorkout)));
 }
 
@@ -583,11 +711,16 @@ function renderMuscle() {
   }
   const role = ['', 'minor', 'secondary', 'primary'];
   const tests = TESTS.filter((t) => t.muscles?.[focus]).sort((a, b) => b.muscles[focus] - a.muscles[focus]);
-  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('ul', {}, tests.map((t) => {
+  const workouts = store.loadWorkouts();
+  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('ul', {}, [...tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
       last ? h('span', { class: 'dim' }, `${formatValue(t, last.value, last.unit)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
-  })));
+  }), ...MOVES.filter((m) => m.muscles[focus]).map((m) => {
+    const last = lastOf(m, workouts);
+    return h('li', {}, h('span', {}, m.name, h('span', { class: 'role' }, 'practice')),
+      last ? h('span', { class: 'dim' }, `${last.weight_lb} lb · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not done yet'));
+  })]));
 }
 
 function renderProgress() {
@@ -607,16 +740,33 @@ function renderProgress() {
     const up = repeated.filter(({ test, history }) => isBetter(test, history.at(-1).value, history[0].value)).length;
     out.push(h('h2', {}, h('span', { class: `dot ${axis}` }), label,
       repeated.length ? h('span', { class: 'tally' }, `${up} of ${repeated.length} better than at the start`) : null));
+    if (axis === 'stamina') out.push(consistencyCard(events));
     if (!lines.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
     out.push(h('div', { class: 'list results' }, lines.map(resultLine)));
   }
   const workouts = store.loadWorkouts().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   if (workouts.length) {
-    const recent = workouts.filter((w) => Date.now() - Date.parse(w.at) < 28 * 864e5).length;
-    out.push(h('h2', {}, 'Free workouts', h('span', { class: 'tally' }, `${recent} in the last 4 weeks`)),
-      h('section', { class: 'card workout' }, h('ul', {}, workouts.slice(0, 10).map(workoutLine))));
+    const recent = new Set(workouts.filter((w) => Date.now() - Date.parse(w.at) < 28 * 864e5).map((w) => localDay(w.at))).size;
+    out.push(h('h2', {}, 'Workouts', h('span', { class: 'tally' }, `${recent} day${recent === 1 ? '' : 's'} in the last 4 weeks`)),
+      h('section', { class: 'card workout' }, h('ul', {}, workouts.slice(0, 15).map(workoutLine))));
   }
   return out;
+}
+
+// The endurance score with its daily line, and the pause. Built from sessions done, never from how fast or far.
+function consistencyCard(events) {
+  const c = scoreNow(events), days = enduranceDays(events, store.loadWorkouts());
+  const change = (pauses) => { const s = store.loadSettings(); s.pauses = pauses; store.saveSettings(s); render({ keepScroll: true }); };
+  const pauses = store.loadSettings().pauses, left = pauseLeft(pauses, days);
+  const lengths = [...new Set([3, 7, PAUSE_DAYS].map((n) => Math.min(n, left)))].filter((n) => n > 0);
+  const pause = !c ? null : c.state === 'paused' ? h('button', { onclick: () => change(endPause(pauses)) }, 'End the pause')
+    : c.history.at(-1).at === days.at(-1) ? null // trained today: nothing to pause yet
+    : lengths.length ? h('select', { class: 'quiet', 'aria-label': 'Pause the score', onchange: (e) => { if (e.target.value) change(startPause(pauses, Number(e.target.value), days)); } },
+      h('option', { value: '' }, 'Sick or away? Pause'), lengths.map((n) => h('option', { value: n }, `${n} day${n === 1 ? '' : 's'}`)))
+    : h('span', { class: 'next-time' }, `No pause days left (${PAUSE_DAYS} in any ${PAUSE_WINDOW} days)`);
+  return h('section', { class: 'card workout' }, scoreRow(c),
+    c?.history.length > 1 ? sparkline({ axis: 'stamina' }, c.history, 320, 72) : null,
+    pause ? h('div', { class: 'links' }, pause) : null);
 }
 
 // Which results are open, so deleting one entry doesn't close the list it was in.
@@ -701,22 +851,31 @@ function renderSettings() {
   const choice = (label, key, def, values, fmt) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings[key] = Number(e.target.value); save(); } },
       values.map((v) => h('option', { value: v, selected: (settings[key] ?? def) === v }, fmt(v)))));
+  const goals = settings.enduranceGoals ?? {};
+  const goalNow = goals[Object.keys(goals).sort().at(-1)] ?? DEFAULT_GOAL;
   const out = [h('h1', {}, 'Settings'), h('h2', {}, 'Schedule'),
     h('div', { class: 'group' },
       choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
       choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7, weekly' : String(v))),
       choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v))),
     h('p', { class: 'note' }, 'Every other test is low-fatigue and comes round about weekly.'),
+    h('h2', {}, 'Endurance'),
+    h('div', { class: 'group' }, h('label', { class: 'set' }, h('span', { class: 'name' }, 'Sessions a week'),
+      h('select', { onchange: (e) => {
+        settings.enduranceGoals = setGoal(settings.enduranceGoals, Number(e.target.value), enduranceDays(store.loadEvents(), store.loadWorkouts()));
+        save();
+      } }, GOALS.map((n) => h('option', { value: n, selected: n === goalNow }, String(n)))))),
+    h('p', { class: 'note' }, 'Intervals, a stamina test of 2k or longer, or a free row or run each count, one a day. A new goal starts Monday.'),
     h('h2', {}, 'Pinned test')];
   out.push(h('div', { class: 'group' }, Object.entries(AXES).map(([axis, label]) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings.pins = { ...settings.pins, [axis]: e.target.value || undefined }; save(); } },
       h('option', { value: '' }, 'Rotation'),
       TESTS.filter((t) => t.axis === axis).map((t) => h('option', { value: t.id, selected: settings.pins?.[axis] === t.id }, t.name)))))),
   h('p', { class: 'note' }, 'A pinned test stays front and center until you unpin it.'));
-  out.push(h('h2', {}, 'Where each test can be done'));
+  out.push(h('h2', {}, 'Where each one can be done'));
   const where = h('div', { class: 'group' });
   out.push(where);
-  for (const test of TESTS) {
+  for (const test of [...TESTS, ...MOVES]) {
     where.append(h('div', { class: 'set' }, h('div', { class: 'name' }, test.name),
       h('div', { class: 'checks' }, Object.entries(PLACES).map(([pid, plabel]) => h('label', { class: 'chip' },
         h('input', { type: 'checkbox', checked: placesFor(test, settings).includes(pid), onchange: (e) => {
