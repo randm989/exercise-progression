@@ -1,6 +1,7 @@
 // Free-choice workouts, after the tests or on their own. Josh picks what he does; the app never prescribes or scores
 // them. Logging one is optional and takes two taps. It tells the app what a test can't: that he's been training.
 // They light the body, and time away (src/prescribe.js, src/rotation.js) counts them.
+import { MOVES } from './catalog.js';
 import { SCHEMA, SOURCE } from './events.js';
 
 export const WORKOUT = 'exercise.workout';
@@ -15,11 +16,23 @@ export const KINDS = [
   { id: 'run', label: 'Run', muscles: { quads: 2, glutes: 2, calves: 3, hamstrings: 2 } },
   { id: 'other', label: 'Other', muscles: {} },
 ];
-const byId = new Map(KINDS.map((k) => [k.id, k]));
+// Logged from their own cards, not the chips: a move (src/moves.js), or intervals plus the machine they were done on.
+const OTHERS = [
+  ...MOVES.map((m) => ({ id: m.id, label: m.name, muscles: m.muscles })),
+  { id: 'intervals', label: 'Intervals', muscles: {} },
+  { id: 'bike', label: 'Bike', muscles: { quads: 2, glutes: 2, calves: 1 } },
+  { id: 'ski', label: 'SkiErg', muscles: { lats: 2, triceps: 2, abs: 2 } },
+];
+const byId = new Map([...KINDS, ...OTHERS].map((k) => [k.id, k]));
+const chips = new Set(KINDS.map((k) => k.id));
 
-export function workoutEvent({ kinds, place, note, at }) {
+// Free workouts are the ones logged with the chips.
+export const isFree = (w) => w.kinds.every((k) => chips.has(k));
+
+// details: what a move or intervals add (sets, reps, weight_lb; rounds, planned, work_s, easy_s).
+export function workoutEvent({ kinds, place, note, at, details = {} }) {
   const text = (note ?? '').trim().slice(0, 500);
-  return { schema: SCHEMA, id: crypto.randomUUID(), source: SOURCE, type: WORKOUT, at: new Date(at).toISOString(), place, kinds, ...(text ? { note: text } : {}) };
+  return { schema: SCHEMA, id: crypto.randomUUID(), source: SOURCE, type: WORKOUT, at: new Date(at).toISOString(), place, kinds, ...details, ...(text ? { note: text } : {}) };
 }
 
 export function isWorkout(e) {
@@ -35,8 +48,9 @@ export function musclesOf(w) {
   return out;
 }
 
-// Did it train what this test is mainly about?
+// Did it train what this test is mainly about? Moves and intervals don't count: a light kettlebell doesn't keep a
+// deadlift's strength up, so it mustn't soften a time-away cut.
 export function trains(w, test) {
-  const did = musclesOf(w);
+  const did = isFree(w) ? musclesOf(w) : {};
   return Object.entries(test.muscles ?? {}).some(([m, n]) => n === 3 && did[m] === 3);
 }

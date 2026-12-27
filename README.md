@@ -19,7 +19,9 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 - `src/prescribe.js`: the weight for loaded tests on test day, from the log. Pure and unit tested.
 - `src/coach.js`: what a card says around a set (last and best, pace to hold, warm-ups, plates, typo check). Pure.
 - `src/workouts.js`: free workouts, logged in two taps, never prescribed or scored.
-- `src/timer.js`: the hang and hold timer.
+- `src/moves.js`: practice moves (curls, presses, swings) in the rotation, never scored.
+- `src/endurance.js`: the interval finisher and the endurance consistency score.
+- `src/timer.js`: the hang and hold timer, and the interval clock.
 - `src/measure.js`: e1RM, time parsing and formatting, and which value is better.
 - `src/events.js`: the shared event format (`docs/data.md`).
 - `src/shared.js`: what this app tells Game Nav and House View through the Mac's store, and what it reads back.
@@ -29,7 +31,9 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 
 ## Rules
 
-- Mechanics first: no points, levels or game layer until logging and rotation are proven on real sessions.
+- Mechanics first: no points, levels or game layer until logging and rotation are proven on real sessions. The one
+  exception is the endurance consistency score (Josh, 2026-12-26), which rewards turning up and never intensity.
+- Moves that are easy to cheat can be logged but never scored.
 - Never reward unsafe behaviour: no true max lifts, no tests to failure under a loaded bar. No push-ups or squats,
   because depth is too easy to cheat.
 - Your own trend is the main score. Population percentiles are milestones only, and only from sources whose terms

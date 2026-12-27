@@ -7,6 +7,8 @@ import catalog from './catalog.json' with { type: 'json' };
 export const AXES = catalog.axes;
 export const PLACES = catalog.places;
 export const TESTS = catalog.tests;
+// Practice, not tests: too easy to cheat to grade, so nothing here is ever scored (src/moves.js).
+export const MOVES = catalog.moves;
 
 export function testById(id) {
   return TESTS.find((t) => t.id === id);
