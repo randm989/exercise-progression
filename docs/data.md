@@ -64,7 +64,7 @@ The shared part is a single event shape that any app can write or read. The even
 - Events that would keep a trail of where Josh was, or that go stale, expire: `drive.arrived` after 90 days,
   `exercise.plan` after 30. The rest are kept.
 
-### Things that have a state: chores and inventory
+### Things that have a state: chores, inventory and home status
 
 An item at home or a chore is a thing with a current state, not a moment. Its history is still events, so nothing is
 overwritten: `thing.set` changes some fields of one thing, and the newest value of each field wins, whoever wrote it.
@@ -74,9 +74,12 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
   "kind": "item", "thing": "dish-soap", "set": { "name": "Dish soap", "level": "out" } }
 ```
 
-- `kind` is `item` or `chore`. `thing` is its id: the name in lowercase with dashes, so two writers mean the same thing.
+- `kind` is `item`, `chore` or `home`. `thing` is its id: the name in lowercase with dashes, so two writers mean the same thing.
 - An item has `name`, `level` (`ok`, `low`, `out`) and `stores` (kinds of store that sell it; left out means grocery, `[]` none).
   A chore has `name` and `done`. `gone: true` removes either.
+- A `home` thing is one device or person in the house. It has `state` (one plain word: `open`, `locked`, `away`, `heat`,
+  `unknown`), `of` (what it belongs to) and `role`. House View's server writes it on every change. Its changes expire after
+  90 days, except the latest of each thing.
 - `source` says who noticed. `house-view` is a sensor, `pantry-photo` a photo, anything else a person.
 - `gamify.retract` undoes one change, and the value before it comes back.
 - A new kind of thing needs its fields checked in `mac/events/events.py` and a line here. Nothing else changes.
