@@ -105,7 +105,8 @@ other pulling tests are all-out). Same set of 5 at 1 or 2 left, same prescribed-
 ## Free workouts
 
 `src/workouts.js`. After the tests, or on their own, Josh does what he likes (his rule, 2026-12-07: unprescribed). The
-Next tab has seven chips (Legs, Push, Pull, Core, Row, Run, Other) and an optional note. No sets, weights or scores. A logged one
+Next tab has seven chips (Legs, Push, Pull, Core, Row, Run, Other) and an optional note. No scores.
+"Log a lift with weights" adds any lift by name, with a suggested weight from its second time on (Josh, 2026-12-27). A logged one
 lights its muscles on the body, softens the time-away cut, and counts as activity for the "first day back" rule. It
 never moves the test days.
 
@@ -115,8 +116,20 @@ Josh, 2026-12-26: dumbbell curls, dumbbell shoulder presses and kettlebell swing
 easy to cheat to grade, so they're in `moves` in the catalog, not `tests`, and nothing about them is ever scored.
 `src/moves.js` picks up to two each test day: the ones not done for longest, skipping any that repeats a test of the
 day (no shoulder press after the bench set, no swings after the trap bar). "Do another move" adds one on any day. The
-card gives sets, reps and how hard, and shows last time's numbers; the weight is Josh's. They light the body and count
+card suggests sets, reps and a weight (below), and Josh can change all of it. They light the body and count
 as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a deadlift's strength up.
+
+## Suggested weights
+
+Josh, 2026-12-27: practice moves and free lifts get a suggestion he can change, unlike tests, where the weight is set.
+`suggest` in `src/moves.js` works from the last time only, aiming to leave 2 or so in the tank:
+
+- Reps climb first: 2 or 3 left adds a rep, 4 or more adds two, 1 left repeats, none left goes a step lighter.
+- At the top of the range (curls 12, shoulder press 10, swings 15, free lifts 12) with 2 or more left, the weight goes
+  up 5 lb and the reps drop to what the last set says it allows. If 5 lb is too big a jump, it waits for 4 or more left.
+- No increase after 14 days away. After 21 days, the tests' time-away cuts to the nearest 5 lb, and
+  back to the bottom of the reps range.
+- What he actually logs is what the next suggestion works from. The first time has none.
 
 ## How hard
 

@@ -1,5 +1,5 @@
-// Free-choice workouts, after the tests or on their own. Josh picks what he does; the app never prescribes or scores
-// them. Logging one is optional and takes two taps. It tells the app what a test can't: that he's been training.
+// Free-choice workouts, after the tests or on their own. Josh picks what he does; the app never sets or scores
+// them, though it suggests a weight for lifts he logs by name (src/moves.js). Logging one is optional and takes two taps. It tells the app what a test can't: that he's been training.
 // They light the body, and time away (src/prescribe.js, src/rotation.js) counts them.
 import { MOVES } from './catalog.js';
 import { SCHEMA, SOURCE } from './events.js';
@@ -29,7 +29,7 @@ const chips = new Set(KINDS.map((k) => k.id));
 // Free workouts are the ones logged with the chips.
 export const isFree = (w) => w.kinds.every((k) => chips.has(k));
 
-// details: what a move or intervals add (sets, reps, weight_lb; rounds, planned, work_s, easy_s).
+// details: what a move or intervals add (sets, reps, weight_lb, reps_in_reserve, and lift, a free lift's name; rounds, planned, work_s, easy_s).
 export function workoutEvent({ kinds, place, note, at, details = {} }) {
   const text = (note ?? '').trim().slice(0, 500);
   return { schema: SCHEMA, id: crypto.randomUUID(), source: SOURCE, type: WORKOUT, at: new Date(at).toISOString(), place, kinds, ...details, ...(text ? { note: text } : {}) };
@@ -39,7 +39,7 @@ export function isWorkout(e) {
   return Boolean(e && e.id && e.schema && e.type === WORKOUT && Number.isFinite(Date.parse(e.at)) && Array.isArray(e.kinds));
 }
 
-export const labelOf = (w) => w.kinds.map((k) => byId.get(k)?.label ?? k).join(', ');
+export const labelOf = (w) => w.lift ?? w.kinds.map((k) => byId.get(k)?.label ?? k).join(', ');
 
 // How much a workout works each muscle: the strongest of its kinds.
 export function musclesOf(w) {

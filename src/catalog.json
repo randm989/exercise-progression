@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -481,8 +481,10 @@
       ],
       "perHand": true,
       "sets": 3,
-      "reps": 10,
-      "aim": "3 sets of 10 to 12, stopping with 2 or 3 reps left",
+      "range": [10, 12],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
       "how": "Stand tall with your elbows at your sides and palms forward. Curl without swinging your hips, then lower for about 2 seconds. If you have to lean back, the weight is too heavy.",
       "muscles": {
         "biceps": 3,
@@ -498,8 +500,10 @@
       ],
       "perHand": true,
       "sets": 3,
-      "reps": 8,
-      "aim": "3 sets of 8 to 10, stopping with 2 or 3 reps left",
+      "range": [8, 10],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
       "how": "Sit against an upright back pad with your feet flat. Start with the dumbbells at your shoulders, press until your arms are straight, and lower to your shoulders again. Keep your ribs down so your lower back stays on the pad.",
       "muscles": {
         "frontDelts": 3,
@@ -515,8 +519,10 @@
         "gym"
       ],
       "sets": 5,
-      "reps": 12,
-      "aim": "5 sets of 10 to 15, stopping when the swings slow down",
+      "range": [10, 15],
+      "step": 5,
+      "min": 10,
+      "aim": "Stop each set before the swings slow down",
       "how": "Two hands, one kettlebell. Push your hips back with a flat back, then snap them forward so the bell floats to about chest height. Your arms only guide it. Stop the set if your back rounds or takes over.",
       "muscles": {
         "glutes": 3,
