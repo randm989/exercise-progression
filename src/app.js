@@ -5,7 +5,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { lastOf, movesFor } from './moves.js';
+import { freeLift, lastOf, liftsUsed, movesFor, suggest } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runIntervals, runTimer } from './timer.js';
@@ -209,7 +209,7 @@ function movesSection(place, settings, today) {
   const show = MOVES.filter((m) => planned.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, 'Logged so you can see your weights. Never scored.'),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, 'The app suggests a weight, and you can change it. Never scored.'),
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
     others.length ? h('div', { class: 'links extra' }, h('select', { class: 'quiet', 'aria-label': 'Do another move', onchange: (e) => {
       if (!e.target.value) return;
@@ -218,40 +218,78 @@ function movesSection(place, settings, today) {
     } }, h('option', { value: '' }, 'Do another move'), others.map((m) => h('option', { value: m.id }, m.name)))) : ''];
 }
 
-function moveCard(move, place, workouts, logged) {
+// A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
+function moveCard(move, place, workouts, logged, onClose = null) {
   const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
-  const last = lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`;
-  const f = { sets: last?.sets ?? move.sets, reps: last?.reps ?? move.reps, weight: last?.weight_lb ?? '', ...store.loadDraft(key, day) };
+  const last = lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
+  const f = { sets: try_?.sets ?? move.sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
   const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
     numberInput('sets', 'Sets', { value: String(f.sets), inputmode: 'numeric', step: '1' }),
     numberInput('reps', 'Reps each', { value: String(f.reps), inputmode: 'numeric', step: '1' }),
-    numberInput('weight', move.perHand ? 'Each hand (lb)' : 'Weight (lb)', { value: String(f.weight) })));
+    numberInput('weight', move.perHand ? 'Each hand (lb)' : 'Weight (lb)', { value: String(f.weight) })),
+  repsLeft(f.rir, 'Reps you had left on the last set'));
   const btn = h('button', { class: 'primary', type: 'submit' }, 'Log it');
   form.append(btn);
   const values = () => Object.fromEntries(new FormData(form));
-  const read = () => {
-    const v = values(), sets = Number(v.sets), reps = Number(v.reps), weight = Number(v.weight);
-    const whole = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
-    return whole(sets, 20) && whole(reps, 100) && weight > 0 && weight <= 500 ? { sets, reps, weight_lb: weight } : null;
-  };
-  const refresh = () => { btn.disabled = !read(); };
+  const refresh = () => { btn.disabled = !liftDetails(values()); };
   form.addEventListener('input', () => { store.saveDraft(key, day, values()); refresh(); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const details = read();
-    if (details && logWorkout(btn, { kinds: [move.id], details }, place)) store.saveDraft(key, day, null);
+    const details = liftDetails(values());
+    if (!details) return;
+    const open = liftOpen;
+    if (move.lift) liftOpen = null; // before the redraw that saving does
+    if (logWorkout(btn, { kinds: [move.kind ?? move.id], details: { ...(move.lift ? { lift: move.lift } : {}), ...details } }, place)) store.saveDraft(key, day, null);
+    else liftOpen = open;
   });
   refresh();
-  card.append(h('div', { class: 'target' }, move.aim),
-    h('div', { class: 'rx-why' }, last ? `Last time ${detailOf(last)}, ${shortDate(last.at)}` : 'First time, so start lighter than you think'),
-    h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how)), form);
+  card.append(try_ ? h('div', { class: 'rx' },
+    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${try_.sets} × ${try_.reps}`), h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')),
+    h('div', { class: 'rx-why' }, `${try_.why}. Change anything you like.`),
+    h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`)) : '',
+  h('div', { class: 'target' }, move.aim),
+  try_ ? '' : h('div', { class: 'rx-why' }, 'First time, so start lighter than you think. After this the app suggests a weight.'),
+  move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how)) : '', form,
+  onClose ? h('div', { class: 'links' }, h('span'), h('button', { onclick: onClose }, 'Cancel')) : '');
   return card;
+}
+
+// What the form's fields say was done, or null while they don't add up.
+function liftDetails(v) {
+  const sets = Number(v.sets), reps = Number(v.reps), weight = Number(v.weight);
+  const whole = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  return whole(sets, 20) && whole(reps, 100) && weight > 0 && weight <= 2000 && v.rir
+    ? { sets, reps, weight_lb: weight, reps_in_reserve: Number(v.rir) } : null;
+}
+
+// Free lifts: pick one done before, or name a new one. liftOpen: the lift whose card is up, 'new' while naming, or null.
+let liftOpen = null;
+function liftSection(place, workouts) {
+  const open = (lift) => { liftOpen = lift; render({ keepScroll: true }); };
+  if (liftOpen === 'new') {
+    const name = h('input', { type: 'text', maxlength: '60', placeholder: 'e.g. Cable fly' });
+    const kind = h('select', {}, KINDS.filter((k) => ['legs', 'push', 'pull', 'core', 'other'].includes(k.id)).map((k) => h('option', { value: k.id }, k.label)));
+    const next = h('button', { class: 'primary', type: 'submit', disabled: true }, 'Next');
+    name.addEventListener('input', () => { next.disabled = !name.value.trim(); });
+    return [h('form', { class: 'card workout', autocomplete: 'off', onsubmit: (e) => {
+      e.preventDefault();
+      const typed = name.value.trim();
+      // A name already on file opens that lift, so its history stays in one place.
+      if (typed) open(liftsUsed(workouts).find((m) => m.lift.toLowerCase() === typed.toLowerCase()) ?? freeLift(typed, kind.value));
+    } }, h('div', { class: 'row' }, h('label', { class: 'f' }, 'Name this lift', name), h('label', { class: 'f' }, 'Works', kind)), next,
+    h('div', { class: 'links' }, h('span'), h('button', { type: 'button', onclick: () => open(null) }, 'Cancel')))];
+  }
+  if (liftOpen) return [moveCard(liftOpen, place, workouts, [], () => open(null))];
+  const used = liftsUsed(workouts);
+  return [h('div', { class: 'links extra' }, h('select', { class: 'quiet', 'aria-label': 'Log a lift with weights', onchange: (e) => {
+    if (e.target.value) open(e.target.value === 'new' ? 'new' : used[Number(e.target.value)]);
+  } }, h('option', { value: '' }, 'Log a lift with weights'), used.map((m, i) => h('option', { value: i }, m.name)), h('option', { value: 'new' }, 'A new lift')))];
 }
 
 // "3 × 10 at 30 lb each hand", "6 of 6 rounds, 1 min hard and 1 min easy", or '' for a free workout.
 function detailOf(w) {
-  if (w.sets) return `${w.sets} × ${w.reps} at ${w.weight_lb} lb${MOVES.find((m) => w.kinds.includes(m.id))?.perHand ? ' each hand' : ''}`;
+  if (w.sets) return `${w.sets} × ${w.reps} at ${w.weight_lb} lb${MOVES.find((m) => w.kinds.includes(m.id))?.perHand ? ' each hand' : ''}${w.reps_in_reserve === undefined ? '' : `, ${w.reps_in_reserve >= 4 ? '4+' : w.reps_in_reserve || 'none'} left`}`;
   const t = (s) => (s % 60 ? `${s} s` : `${s / 60} min`);
   if (isIntervals(w) && w.rounds) return `${w.rounds} of ${w.planned} rounds, ${t(w.work_s)} hard and ${t(w.easy_s)} easy`;
   return '';
@@ -316,7 +354,7 @@ function scoreNow(events) {
   return consistency(enduranceDays(events, store.loadWorkouts()), { goals: s.enduranceGoals, pauses: s.pauses });
 }
 
-// Free workout: pick what you did, log it. No sets or weights asked, nothing prescribed.
+// Free workout: pick what you did, log it. Lifts with a weight are optional, and get a suggestion he can change.
 const chosen = new Set();
 let workoutNote = '';
 function workoutSection(place) {
@@ -334,7 +372,7 @@ function workoutSection(place) {
     h('div', { class: 'kinds' }, KINDS.map((k) => h('label', { class: 'chip' }, h('input', { type: 'checkbox', checked: chosen.has(k.id), onchange: (e) => {
       if (e.target.checked) chosen.add(k.id); else chosen.delete(k.id);
       log.disabled = !chosen.size; more.hidden = !chosen.size;
-    } }), k.label))), more)];
+    } }), k.label))), more), ...liftSection(place, store.loadWorkouts())];
 }
 
 function workoutLine(w) {
@@ -492,8 +530,8 @@ const NO_ROOM = 'This phone has no room to save it. Free some storage, then try 
 const RESULT_LABEL = (test) => ({ reps: 'Reps', seconds: 'Seconds', hold: 'Seconds', meters: 'Meters',
   number: { in: 'Inches', mi: 'Miles', kg: 'Kilograms' }[test.unit] ?? test.unit })[test.kind];
 
-function repsLeft(value) {
-  return h('fieldset', { class: 'rir' }, h('legend', {}, 'Reps you had left'),
+function repsLeft(value, label = 'Reps you had left') {
+  return h('fieldset', { class: 'rir' }, h('legend', {}, label),
     [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']].map(([v, l]) =>
       h('label', {}, h('input', { type: 'radio', name: 'rir', value: v, checked: String(value) === v }), h('span', {}, l))));
 }
