@@ -1,8 +1,8 @@
 # Shared event format
 
-Josh wants exercise-progression, game-nav and house-view to read and write one shared data source. How they'll
-mix is still undecided. So the shared part for now is a single event shape that any of them can write or read.
-For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't ready yet): game-nav's
+Josh wants one central store that every app reads, whoever or whatever put the data in: chores, inventory, home status,
+location and exercise logs (2026-12-27). Automatic input is preferred; adding by hand always works too.
+The shared part is a single event shape that any app can write or read. The events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't ready yet): game-nav's
 `mac/events/events.py`, reachable only on the tailnet.
 
 ## `gamify.event/1`
@@ -54,6 +54,7 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
 | `exercise.plan` | Progress | `next` (local date `YYYY-MM-DD` of the next day with a test to do), `places` (`gym`, `home`), `tests` (how many) | House View: "Test day" on Josh's tile |
 | `drive.arrived` | Game Nav's Mac side (`mac/drives`) | `place`: a label Josh gave (`gym`, `home`) | Progress: opens on that place |
 | `house.chore_done` | House View, on a live house only | `chore` (goal id), `room` (room id or null), `raisedAt` | nothing yet |
+| `thing.set` | anything: a person on the house list, a photo reader, House View's supply sensors | `kind`, `thing`, `set` (below) | Game Nav's "What's nearby?" (through `/errands`), the house list |
 
 - `exercise.plan`: the newest one counts. It is written only when the plan changes. A `next` in the past still holds:
   the test hasn't been done, or the app would have moved it. It says nothing about which tests, or any result.
@@ -62,6 +63,26 @@ For now the events meet on the Mac mini (Josh, 2026-12-06: Home Assistant isn't 
   Its `id` is the chore and the moment, so several displays reporting the same thing store it once.
 - Events that would keep a trail of where Josh was, or that go stale, expire: `drive.arrived` after 90 days,
   `exercise.plan` after 30. The rest are kept.
+
+### Things that have a state: chores and inventory
+
+An item at home or a chore is a thing with a current state, not a moment. Its history is still events, so nothing is
+overwritten: `thing.set` changes some fields of one thing, and the newest value of each field wins, whoever wrote it.
+
+```json
+{ "schema": "gamify.event/1", "id": "uuid", "source": "house-list", "type": "thing.set", "at": "2026-12-27T20:05:02Z",
+  "kind": "item", "thing": "dish-soap", "set": { "name": "Dish soap", "level": "out" } }
+```
+
+- `kind` is `item` or `chore`. `thing` is its id: the name in lowercase with dashes, so two writers mean the same thing.
+- An item has `name`, `level` (`ok`, `low`, `out`) and `stores` (kinds of store that sell it; left out means grocery, `[]` none).
+  A chore has `name` and `done`. `gone: true` removes either.
+- `source` says who noticed. `house-view` is a sensor, `pantry-photo` a photo, anything else a person.
+- `gamify.retract` undoes one change, and the value before it comes back.
+- A new kind of thing needs its fields checked in `mac/events/events.py` and a line here. Nothing else changes.
+
+`GET /state` (or `?kind=item`) answers every thing as it is now. `GET /errands` answers the items low or out, in the shape
+Game Nav reads. `GET /list` is the page to see and change them by hand. Details: game-nav `docs/shared-store.md`.
 
 ### Reading
 
