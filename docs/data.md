@@ -78,7 +78,8 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
 - An item has `name`, `level` (`ok`, `low`, `out`) and `stores` (kinds of store that sell it; left out means grocery, `[]` none).
   It can also have `amount` and `recipe` (what a dish needs of it), `once` (bought for one dish, so removed when bought) and
   `place` (where a photo saw it). A new `level` drops `amount`, `recipe` and `once`.
-  A chore has `name` and `done`, and from a photo `seen` (`done`, `not_done`) and `note` (what it showed). `ask: true` asks for a
+  A chore has `name` and `done`, and can have a `note` (up to 200 characters: an address, or what a photo showed). From a photo it has
+  `seen` (`done`, `not_done`). `ask: true` asks for a
   new photo. A new `done` drops all three. `gone: true` removes an item or a chore.
 - A photo is evidence for 10 hours. `/state` adds `fresh` (true, then false) to anything a photo is behind; `seenAt` and
   `levelAt` say when. After that, how the thing is now is unknown.
