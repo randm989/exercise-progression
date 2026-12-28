@@ -14,11 +14,13 @@ export const TUNING = {
   warmupCost: 0.15,
   fatigueHalfLife: 24, // hours
   tooTired: 1.2, // red from here, in sets to failure
+  restHours: 20, // real work keeps a muscle red at least this long, so never ready again the same day
+  realWork: 0.7, // what counts as real, in sets to failure: 3 ordinary sets are about 1.3, light rotator cuff work 0.6
   workHalfLife: 96, // hours
   enoughWork: 1, // blue below this many sets
   leftIfUnsaid: 2,
   setsIfUnsaid: 3, // a free workout logged with the chips doesn't say how many sets
-  hardCardio: 3, easyCardio: 1, jump: 0.5, // sets to failure that a row, run or jump test counts as
+  hardCardio: 3, easyCardio: 0.6, jump: 0.5, cardioWork: 2, // sets to failure that a row, run or jump test counts as, and the sets of work in a row or run
 };
 
 // A main muscle gets the whole set, a secondary one half, a minor one nothing.
@@ -36,7 +38,8 @@ export const testSets = (test, e) => 1 + (hasWarmups(test) ? WARMUP_SHARE * warm
 
 const costOf = (left, reps) => TUNING.cost[Math.min(left, TUNING.cost.length - 1)] * Math.min(1.2, Math.max(0.6, Math.sqrt(reps / 10)));
 
-// One logged thing as { at, muscles, work, fatigue, guessed }, work in sets and fatigue in sets to failure.
+// One logged thing as { at, muscles, work, fatigue, guessed }, work in sets and fatigue in sets to failure. warmth: when a
+// row or run is worth more toward staying green than the one set it's counted as.
 function fromTest(e) {
   const t = testById(e.test);
   if (!t) return null;
@@ -44,7 +47,7 @@ function fromTest(e) {
   if (!hasWarmups(t)) {
     const hold = t.kind === 'seconds' || t.kind === 'hold';
     const cost = hold ? 1 : t.axis === 'stamina' ? (t.effort === 'max' ? TUNING.hardCardio : TUNING.easyCardio) : TUNING.jump;
-    return { ...out, fatigue: cost, guessed: t.axis === 'stamina' };
+    return { ...out, warmth: t.axis === 'stamina' ? TUNING.cardioWork : out.work, fatigue: cost, guessed: t.axis === 'stamina' };
   }
   const reps = t.kind === 'reps' ? e.value : e.inputs?.reps ?? 5, left = t.kind === 'reps' ? 0 : e.inputs?.reps_in_reserve;
   return { ...out, fatigue: costOf(left ?? TUNING.leftIfUnsaid, reps) + TUNING.warmupCost * warmupsBefore(t, e), guessed: left === undefined };
@@ -69,26 +72,42 @@ export function add(load, muscles, sets) {
 const NONE = { state: 'cold', fatigue: 0, work: 0, hours: null, guessed: false };
 export const strainOf = (strain, muscle) => strain[muscle] ?? NONE;
 
+// Hours until what was done in the last restHours no longer adds up to real work: the oldest drops out first.
+function restLeft(recent) {
+  let sum = recent.reduce((a, r) => a + r.fatigue, 0), left = 0;
+  for (const r of recent.sort((a, b) => b.ago - a.ago)) {
+    if (sum < TUNING.realWork) break;
+    left = TUNING.restHours - r.ago;
+    sum -= r.fatigue;
+  }
+  return left;
+}
+
+// Will this test leave its main muscles red for the rest of the day?
+export const tires = (test) => (test.axis === 'stamina' ? test.effort === 'max' : test.kind !== 'number');
+
 // Per muscle: { state: 'cold' | 'ready' | 'tired', fatigue, work, hours, guessed }. fatigue and work are 1 at their limits.
 // hours: until a tired one is ready, or a ready one goes cold. guessed: something recent didn't say how much or how hard.
 export function muscleStrain(events, workouts, now = new Date()) {
-  const out = {};
+  const out = {}, recent = {};
   for (const x of logged(events, workouts)) {
     const ago = (+now - Date.parse(x.at)) / 36e5;
     if (ago < 0) continue;
-    const tired = x.fatigue * 2 ** (-ago / TUNING.fatigueHalfLife) / TUNING.tooTired, work = x.work * 2 ** (-ago / TUNING.workHalfLife) / TUNING.enoughWork;
+    const tired = x.fatigue * 2 ** (-ago / TUNING.fatigueHalfLife) / TUNING.tooTired, work = (x.warmth ?? x.work) * 2 ** (-ago / TUNING.workHalfLife) / TUNING.enoughWork;
     for (const [g, role] of Object.entries(x.muscles)) {
       const part = share(role);
       if (!part) continue;
       const m = (out[g] ??= { ...NONE });
       m.fatigue += tired * part;
       m.work += work * part;
+      if (ago < TUNING.restHours) (recent[g] ??= []).push({ ago, fatigue: x.fatigue * part });
       m.guessed ||= x.guessed && work * part > 0.1; // too old to matter otherwise
     }
   }
-  for (const m of Object.values(out)) {
-    m.state = m.fatigue >= 1 ? 'tired' : m.work >= 1 ? 'ready' : 'cold';
-    m.hours = m.state === 'tired' ? TUNING.fatigueHalfLife * Math.log2(m.fatigue) : m.state === 'ready' ? TUNING.workHalfLife * Math.log2(m.work) : null;
+  for (const [g, m] of Object.entries(out)) {
+    const rest = restLeft(recent[g] ?? []);
+    m.state = m.fatigue >= 1 || rest > 0 ? 'tired' : m.work >= 1 ? 'ready' : 'cold';
+    m.hours = m.state === 'tired' ? Math.max(rest, TUNING.fatigueHalfLife * Math.log2(m.fatigue)) : m.state === 'ready' ? TUNING.workHalfLife * Math.log2(m.work) : null;
   }
   return out;
 }

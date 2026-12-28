@@ -8,7 +8,7 @@ const BASE = new THREE.Color('#2a2724'), COLD = new THREE.Color('#2f6fe0'), COOL
 // Shades inside each color: deeper blue the longer it has been, yellower green while it isn't quite rested, deeper red when it's more spent.
 export function strainColor(m, out = new THREE.Color()) {
   if (!m) return out.copy(COLD);
-  if (m.state === 'tired') return out.copy(TIRED).lerp(SPENT, Math.min(1, m.fatigue - 1));
+  if (m.state === 'tired') return out.copy(TIRED).lerp(SPENT, Math.min(1, Math.max(0, m.fatigue - 1)));
   if (m.state === 'cold') return out.copy(COLD).lerp(COOL, m.work);
   return out.copy(READY).lerp(NEARLY, Math.max(0, m.fatigue - 0.5) * 1.2);
 }

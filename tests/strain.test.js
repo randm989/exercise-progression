@@ -19,6 +19,21 @@ test('recovery times stay close to the studies they were tuned on', () => {
   assert.equal(state([curls(24, 3, 5, 5)]), 'ready');
 });
 
+test('ordinary sets keep a muscle red until the next day, light rotator cuff work does not', () => {
+  assert.equal(state([curls(3, 3, 10, 2)]), 'tired');
+  assert.equal(state([curls(19, 3, 10, 2)]), 'tired');
+  assert.equal(state([curls(21, 3, 10, 2)]), 'ready');
+  const m = muscleStrain([], [curls(5, 3, 10, 2)], now).bicepsLong;
+  assert.ok(Math.abs(m.hours - 15) < 0.01);
+  const cuff = workoutEvent({ kinds: ['cable_external_rotation'], place: 'gym', at: at(2), details: { sets: 2, reps: 15, weight_lb: 5, reps_in_reserve: 4 } });
+  assert.equal(state([cuff], 'rotatorCuff'), 'ready');
+});
+
+test('an all-out row taps the legs out, an easy one does not', () => {
+  const row = (test) => muscleStrain([{ test, at: at(2), inputs: {} }], [], now).quads.state;
+  assert.deepEqual([row('row_500'), row('row_20min_r20')], ['tired', 'ready']);
+});
+
 test('blue is cold, and an ordinary move keeps a muscle green for most of a week', () => {
   assert.equal(state([]), 'cold');
   assert.equal(state([curls(5 * 24, 3, 10, 2)]), 'ready');
@@ -33,7 +48,8 @@ test('more sets and more effort both mean more strain, and a day later there is 
 test('tests count with their warm-ups, and a log without numbers is marked as a guess', () => {
   const bench = { test: 'db_bench_5', at: at(2), inputs: { weight: 50, reps: 5, reps_in_reserve: 1, warmup_sets: 4 } };
   const m = muscleStrain([bench], [], now);
-  assert.equal(m.chestLower.state, 'ready');
+  assert.equal(m.chestLower.state, 'tired');
+  assert.equal(m.tricepsLateral.state, 'ready');
   assert.ok(!m.chestLower.guessed && m.chestLower.fatigue > m.tricepsLateral.fatigue);
   assert.ok(muscleStrain([], [workoutEvent({ kinds: ['legs'], place: 'gym', at: at(5) })], now).quads.guessed);
 });

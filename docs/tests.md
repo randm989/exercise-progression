@@ -159,18 +159,19 @@ needs rest, **green** was worked recently and has recovered enough to train. `sr
 
 Each muscle has two running totals. Fatigue is sets x effort x reps and halves every 24 hours; 1.2 or more is red. Work is sets and halves
 every 4 days; less than 1 is blue. Red wins over blue. The moves go to blue muscles first and never to one that's
-red. If today's own work turns a muscle red, its suggestion goes away; one Josh adds himself stays, with a line saying to leave it.
+red, or that one of today's tests will turn red. If today's own work turns a muscle red, its suggestion goes away; one Josh adds himself stays, with a line saying to leave it.
 
 | Number | Value | Where it comes from |
 |---|---|---|
 | A set's fatigue, by reps left: 0, 1, 3 | 1, 0.52, 0.32 | [Refalo 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9908800), 6 bench sets: speed fell 25%, 13% and 8% |
 | 2 left, and 4 or more | 0.42, 0.25 | Judgment, filled in between and beyond those |
 | Fatigue halves in 24 h, red at 1.2 | together | Judgment, chosen to fit three studies. Refalo: level again by 24 h with 3 left, by 48 h after failure. [Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/): failure slows recovery by up to 24 to 48 h. [Bartolomei 2017](https://pubmed.ncbi.nlm.nih.gov/28447186/): 8 sets of 10 still showed at 72 h, 8 sets of 3 didn't |
+| Real work keeps a muscle red for at least 20 h | 0.7 sets to failure | Judgment. Refalo measured at 4 minutes, 24 h and 48 h, so nothing shows a muscle is ready the same day. 20 h rather than 24 lets him train a little earlier the next day |
 | Reps: square root of reps / 10, from 0.6 to 1.2 | | Direction from Bartolomei, size is judgment |
 | A secondary muscle gets half | 0.5 | [Pelland and others](https://sportrxiv.org/index.php/server/preprint/view/460): counting indirect sets as half fitted 67 studies best |
 | Work halves in 4 days, blue below 1 set | | Judgment: a 3-set move keeps a muscle green about 6 days, so roughly weekly work |
 | A warm-up | 0.15 fatigue, half a set of work | Judgment |
-| Rows, runs, hangs, jumps | 3 all-out, 1 easy, 1, 0.5 | Judgment; no study compares them with sets |
+| Rows, runs, hangs, jumps | rows and runs 3 all-out, 0.6 easy, and 2 sets of work either way; hangs 1; jumps 0.5 | Judgment; no study compares them with sets |
 | Nothing logged for sets or reps left | 3 sets, 2 left | Judgment, and the muscle's page says it's partly a guess |
 
 One recovery speed for every muscle, since the studies here don't support separate hours for each. Refalo and Bartolomei tested
