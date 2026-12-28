@@ -95,11 +95,10 @@ select.quiet { width: auto; min-width: 0; max-width: 200px; text-overflow: ellip
   background: none; border: 0; }
 .stance { font-size: 15px; color: var(--text); margin: 0 0 4px; }
 .setup { margin: 2px 0 10px; }
-.cold { --state: #6ea2f5; } .ready { --state: #4cc38a; } .tired { --state: #f0605a; }
+.cold { --state: #6ea2f5; } .ready { --state: #4cc38a; } .easing { --state: #e3c23a; } .tired { --state: #f0605a; }
 .setup .for { font-size: 16px; color: var(--state); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; font-size: 14px; }
-.legend span { color: var(--soft); }
-.legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--state); }
+.legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 0; margin: 4px 0 10px; font-size: 13px; color: var(--soft); text-align: center; }
+.legend .bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: linear-gradient(to right, #2f6fe0 12%, #3fbf72 37%, #e3c23a 63%, #d92b2b 88%); }
 .body .state { color: var(--state); margin: 0 0 8px; }
 .setup .for small { color: var(--soft); font-size: 13px; margin-left: 8px; }
 .setup .stance { margin: 6px 0 4px; }

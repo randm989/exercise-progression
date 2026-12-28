@@ -40,7 +40,7 @@ export const WINDOW_DAYS = 7;
 const EVEN = 3; // sets: closer than about one move's worth is a tie, or muscles the tests half cover would never get a move
 const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one step of sets, or the ones for well-worked muscles would never come up
 
-// Today's moves: none for a tired muscle, cold ones first, then the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
+// Today's moves: none for a tired muscle, recovering ones last, cold ones first, then the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
 // ones not done for longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
@@ -51,7 +51,8 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const busy = new Set(tests.map((t) => t.system));
   const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
   const loadOn = (m) => mean(mainMuscles(m).map((g) => load[g] ?? 0));
-  // The body's colors decide first: nothing mainly for a muscle that's still tired (red), and cold ones (blue) before the rest.
+  // The body's colors decide first: nothing mainly for a muscle that's still tired (red), cold ones (blue) before the rest,
+  // and recovering ones (yellow) last.
   // Work today's tests and earlier picks will give a cold muscle counts as warming it up.
   const planned = {};
   for (const t of tests) add(planned, t.muscles, 1);
@@ -65,10 +66,10 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
     const [next] = left.filter((m) => !busy.has(m.system))
       .map((m) => ({ m, at: lastOf(m, past)?.at ?? '' }))
       .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
-      .sort((a, b) => cold(b.m) - cold(a.m) || a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
+      .sort((a, b) => is(a.m, 'easing') - is(b.m, 'easing') || cold(b.m) - cold(a.m) || a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
     // Several ways to do that lift: the one for the head that needs it most, to the set.
-    const need = (m) => loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
+    const need = (m) => (is(m, 'easing') ? 100 : 0) + loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
     const m = !next.m.ways ? next.m : left.filter((x) => x.ways === next.m.ways)
       .sort((a, b) => need(a) - need(b) || (lastOf(a, past)?.at ?? '').localeCompare(lastOf(b, past)?.at ?? ''))[0];
     out.push(m);

@@ -1,4 +1,5 @@
-// How tired and how recently trained each muscle is, from what was logged: blue is cold, green is ready, red needs rest.
+// How tired and how recently trained each muscle is, from what was logged: blue is cold, green is ready, yellow is
+// recovering, red needs rest, each fading into the next.
 // Josh, 2026-12-28: strain is how recent, how much and how hard, not recency alone. Two running totals per muscle:
 //   fatigue: sets x how close to failure x reps, gone within days. Too much of it left means red.
 //   work:    sets, fading over about a week. Too little of it left means blue.
@@ -16,8 +17,10 @@ export const TUNING = {
   tooTired: 1.2, // red from here, in sets to failure
   restHours: 20, // real work keeps a muscle red at least this long, so never ready again the same day
   realWork: 0.7, // what counts as real, in sets to failure: 3 ordinary sets are about 1.3, light rotator cuff work 0.6
+  fadeHours: 20, // the last hours of rest fade from red to green, yellow halfway
   workHalfLife: 96, // hours
-  enoughWork: 1, // blue below this many sets
+  enoughWork: 1, // counts as cold below this many sets
+  coldFade: [1.6, 0.4], // sets of work left where green starts turning blue, and where it's fully blue
   leftIfUnsaid: 2,
   setsIfUnsaid: 3, // a free workout logged with the chips doesn't say how many sets
   hardCardio: 3, easyCardio: 0.6, jump: 0.5, cardioWork: 2, // sets to failure that a row, run or jump test counts as, and the sets of work in a row or run
@@ -69,7 +72,7 @@ export function add(load, muscles, sets) {
   for (const [g, role] of Object.entries(muscles ?? {})) load[g] = (load[g] ?? 0) + sets * share(role);
 }
 
-const NONE = { state: 'cold', fatigue: 0, work: 0, hours: null, guessed: false };
+const NONE = { state: 'cold', fatigue: 0, work: 0, hours: null, tired: 0, cold: 1, guessed: false };
 export const strainOf = (strain, muscle) => strain[muscle] ?? NONE;
 
 // Hours until what was done in the last restHours no longer adds up to real work: the oldest drops out first.
@@ -86,8 +89,8 @@ function restLeft(recent) {
 // Will this test leave its main muscles red for the rest of the day?
 export const tires = (test) => (test.axis === 'stamina' ? test.effort === 'max' : test.kind !== 'number');
 
-// Per muscle: { state: 'cold' | 'ready' | 'tired', fatigue, work, hours, guessed }. fatigue and work are 1 at their limits.
-// hours: until a tired one is ready, or a ready one goes cold. guessed: something recent didn't say how much or how hard.
+// Per muscle: { state: 'cold' | 'ready' | 'easing' | 'tired', fatigue, work, hours, tired, cold, guessed }. fatigue and work are 1 at
+// their limits. hours: until a tired or easing one is ready, or a ready one goes cold. tired and cold run smoothly from 0 to 1, for the color. guessed: something recent didn't say how much or how hard.
 export function muscleStrain(events, workouts, now = new Date()) {
   const out = {}, recent = {};
   for (const x of logged(events, workouts)) {
@@ -106,8 +109,11 @@ export function muscleStrain(events, workouts, now = new Date()) {
   }
   for (const [g, m] of Object.entries(out)) {
     const rest = restLeft(recent[g] ?? []);
-    m.state = m.fatigue >= 1 || rest > 0 ? 'tired' : m.work >= 1 ? 'ready' : 'cold';
-    m.hours = m.state === 'tired' ? Math.max(rest, TUNING.fatigueHalfLife * Math.log2(m.fatigue)) : m.state === 'ready' ? TUNING.workHalfLife * Math.log2(m.work) : null;
+    const left = Math.max(0, rest, TUNING.fatigueHalfLife * Math.log2(m.fatigue)), [warm, blue] = TUNING.coldFade;
+    m.tired = Math.min(1, left / TUNING.fadeHours);
+    m.cold = Math.min(1, Math.max(0, (warm - m.work) / (warm - blue)));
+    m.state = m.tired >= 0.5 ? 'tired' : left > 0 ? 'easing' : m.work >= 1 ? 'ready' : 'cold';
+    m.hours = left > 0 ? left : m.state === 'ready' ? TUNING.workHalfLife * Math.log2(m.work) : null;
   }
   return out;
 }

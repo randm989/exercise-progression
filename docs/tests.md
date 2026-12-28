@@ -154,11 +154,12 @@ Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to
 ## Strain colors
 
 Josh, 2026-12-28: strain is how recent, how much and how hard, not recency alone. **Blue** is cold and needs work, **red** is tapped out and
-needs rest, **green** was worked recently and has recovered enough to train. `src/strain.js` works it out, and all the numbers are in
+needs rest, **green** was worked recently and has recovered enough to train. The colors blend: red eases through **yellow** (recovering) to green, and green
+slowly turns blue. Recovery times below are to full green; the last 20 hours are the fade, yellow from 10 hours on. Both fades are judgment. `src/strain.js` works it out, and all the numbers are in
 `TUNING` at the top.
 
-Each muscle has two running totals. Fatigue is sets x effort x reps and halves every 24 hours; 1.2 or more is red. Work is sets and halves
-every 4 days; less than 1 is blue. Red wins over blue. The moves go to blue muscles first and never to one that's
+Each muscle has two running totals. Fatigue is sets x effort x reps and halves every 24 hours; above 1.2 a muscle isn't recovered. Work is sets and halves
+every 4 days; less than 1 is blue, with the blend running from 1.6 to 0.4. Red wins over blue. The moves go to blue muscles first, yellow ones last, and never to one that's
 red, or that one of today's tests will turn red. If today's own work turns a muscle red, its suggestion goes away; one Josh adds himself stays, with a line saying to leave it.
 
 | Number | Value | Where it comes from |
@@ -166,7 +167,7 @@ red, or that one of today's tests will turn red. If today's own work turns a mus
 | A set's fatigue, by reps left: 0, 1, 3 | 1, 0.52, 0.32 | [Refalo 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9908800), 6 bench sets: speed fell 25%, 13% and 8% |
 | 2 left, and 4 or more | 0.42, 0.25 | Judgment, filled in between and beyond those |
 | Fatigue halves in 24 h, red at 1.2 | together | Judgment, chosen to fit three studies. Refalo: level again by 24 h with 3 left, by 48 h after failure. [Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/): failure slows recovery by up to 24 to 48 h. [Bartolomei 2017](https://pubmed.ncbi.nlm.nih.gov/28447186/): 8 sets of 10 still showed at 72 h, 8 sets of 3 didn't |
-| Real work keeps a muscle red for at least 20 h | 0.7 sets to failure | Judgment. Refalo measured at 4 minutes, 24 h and 48 h, so nothing shows a muscle is ready the same day. 20 h rather than 24 lets him train a little earlier the next day |
+| Real work keeps a muscle from full green for at least 20 h | 0.7 sets to failure | Judgment. Refalo measured at 4 minutes, 24 h and 48 h, so nothing shows a muscle is ready the same day. 20 h rather than 24 lets him train a little earlier the next day |
 | Reps: square root of reps / 10, from 0.6 to 1.2 | | Direction from Bartolomei, size is judgment |
 | A secondary muscle gets half | 0.5 | [Pelland and others](https://sportrxiv.org/index.php/server/preprint/view/460): counting indirect sets as half fitted 67 studies best |
 | Work halves in 4 days, blue below 1 set | | Judgment: a 3-set move keeps a muscle green about 6 days, so roughly weekly work |

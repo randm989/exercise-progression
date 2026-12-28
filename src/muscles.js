@@ -27,7 +27,7 @@ const WHOLE = { chest: 'Chest', biceps: 'Biceps, both heads', triceps: 'Triceps,
 
 // What a move is aimed at, with the sets each has had and how it's doing: [{ name, sets, state }]. Both parts of a muscle are named as one.
 export function targets(main, sets, strain = {}) {
-  const worst = (parts) => ['tired', 'cold', 'ready'].find((s) => parts.some((p) => strainOf(strain, p).state === s));
+  const worst = (parts) => ['tired', 'easing', 'cold', 'ready'].find((s) => parts.some((p) => strainOf(strain, p).state === s));
   const out = [], left = new Set(main);
   for (const [whole, parts] of Object.entries(HEADS)) {
     if (!parts.every((p) => left.has(p))) continue;
@@ -37,13 +37,14 @@ export function targets(main, sets, strain = {}) {
   return [...out, ...[...left].map((p) => ({ name: GROUPS[p], sets: sets[p] ?? 0, state: worst([p]) }))];
 }
 
-export const STATES = { cold: 'Cold, needs work', ready: 'Ready', tired: 'Tapped out, let it rest' };
+export const STATES = { cold: 'Needs work', ready: 'Ready', easing: 'Recovering', tired: 'Tapped out' };
 
 const time = (hours) => { const n = Math.max(1, Math.round(hours < 48 ? hours : hours / 24)); return `${n} ${hours < 48 ? 'hour' : 'day'}${n === 1 ? '' : 's'}`; };
 
 // What a muscle's color means right now, in words.
 export function strainText(m) {
-  if (m.state === 'tired') return `Tapped out. Give it about ${time(m.hours)} more.`;
+  if (m.state === 'tired') return `Tapped out. Ready in about ${time(m.hours)}.`;
+  if (m.state === 'easing') return `Recovering. Ready in about ${time(m.hours)}.`;
   if (m.state === 'ready') return `Ready. Worked recently and recovered enough to train. Goes cold in about ${time(m.hours)}.`;
   return m.work > 0.05 ? 'Cold. Its last work has mostly worn off, so it needs some.' : 'Cold. Nothing much logged for it lately.';
 }

@@ -40,6 +40,8 @@ test('moves leave tapped-out muscles alone and go to cold ones first', () => {
   const hard = (id, hoursAgo) => ({ ...did(id, 0), at: new Date(now - hoursAgo * 36e5).toISOString(), sets: 6, reps: 10, reps_in_reserve: 0 });
   const only = (ids, log) => movesFor({ moves: MOVES.filter((m) => ids.includes(m.id)), workouts: log, settings: {}, place: 'gym', tests: [], now }).map((m) => m.id);
   assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 24)]), ['cable_crunch']);
+  assert.deepEqual(only(['db_curl', 'cable_crunch', 'lateral_raise'], [hard('db_curl', 48)]), ['cable_crunch', 'lateral_raise']);
+  assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 48)]), ['cable_crunch', 'db_curl']); // yellow goes last
   assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 72)]), ['cable_crunch', 'db_curl']);
 });
 

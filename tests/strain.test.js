@@ -15,13 +15,14 @@ test('recovery times stay close to the studies they were tuned on', () => {
   assert.equal(state([curls(24, 6, 10, 0)]), 'tired');
   assert.equal(state([curls(60, 6, 10, 0)]), 'ready');
   // Morán-Navarro 2017: 3 x 10 to failure takes longer than 24 h, and 3 x 5 with 5 left doesn't.
-  assert.equal(state([curls(24, 3, 10, 0)]), 'tired');
+  assert.equal(state([curls(24, 3, 10, 0)]), 'easing');
   assert.equal(state([curls(24, 3, 5, 5)]), 'ready');
 });
 
 test('ordinary sets keep a muscle red until the next day, light rotator cuff work does not', () => {
   assert.equal(state([curls(3, 3, 10, 2)]), 'tired');
-  assert.equal(state([curls(19, 3, 10, 2)]), 'tired');
+  assert.equal(state([curls(15, 3, 10, 2)]), 'easing');
+  assert.equal(state([curls(19, 3, 10, 2)]), 'easing');
   assert.equal(state([curls(21, 3, 10, 2)]), 'ready');
   const m = muscleStrain([], [curls(5, 3, 10, 2)], now).bicepsLong;
   assert.ok(Math.abs(m.hours - 15) < 0.01);
@@ -32,6 +33,21 @@ test('ordinary sets keep a muscle red until the next day, light rotator cuff wor
 test('an all-out row taps the legs out, an easy one does not', () => {
   const row = (test) => muscleStrain([{ test, at: at(2), inputs: {} }], [], now).quads.state;
   assert.deepEqual([row('row_500'), row('row_20min_r20')], ['tired', 'ready']);
+});
+
+test('the color fades with time and never jumps', () => {
+  for (const log of [(h) => curls(h, 3, 10, 2), (h) => curls(h, 6, 10, 0)]) {
+    let last = null;
+    for (let h = 0; h < 21 * 24; h += 1) {
+      const m = muscleStrain([], [log(h)], now).bicepsLong;
+      if (last) {
+        assert.ok(m.tired <= last.tired && last.tired - m.tired < 0.06, `tired at ${h}`);
+        assert.ok(m.cold >= last.cold && m.cold - last.cold < 0.06, `cold at ${h}`);
+      } else assert.equal(m.tired, 1);
+      last = m;
+    }
+    assert.deepEqual([last.tired, last.cold], [0, 1]);
+  }
 });
 
 test('blue is cold, and an ordinary move keeps a muscle green for most of a week', () => {
@@ -55,7 +71,7 @@ test('tests count with their warm-ups, and a log without numbers is marked as a 
 });
 
 test('every state has its words', () => {
-  assert.match(strainText(strainOf(muscleStrain([], [curls(1, 6, 10, 0)], now), 'bicepsLong')), /^Tapped out. Give it about 2 days more|^Tapped out. Give it about \d+ (hours|days) more\.$/);
+  assert.match(strainText(strainOf(muscleStrain([], [curls(1, 6, 10, 0)], now), 'bicepsLong')), /^Tapped out\. Ready in about 2 days\.$/);
   assert.match(strainText(strainOf({}, 'abs')), /^Cold/);
-  assert.deepEqual(Object.keys(STATES), ['cold', 'ready', 'tired']);
+  assert.deepEqual(Object.keys(STATES), ['cold', 'ready', 'easing', 'tired']);
 });
