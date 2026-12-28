@@ -1,5 +1,6 @@
 // Muscle groups, and how recently your logged tests and workouts worked each one. Kept apart from body.js so opening the app
 // doesn't load the 3D engine; only the Progress tab does.
+import { HEADS } from './catalog.js';
 import { musclesOf } from './workouts.js';
 
 export const GROUPS = {
@@ -21,6 +22,18 @@ export const ANGLES = {
   gastrocnemius: 'Only works hard with your knees straight, as in a standing raise.',
   soleus: 'Works with your knees straight or bent. A seated raise leaves the work to it.',
 };
+const WHOLE = { chest: 'Chest', biceps: 'Biceps, both heads', triceps: 'Triceps, both heads', calves: 'Calves, upper and lower' };
+
+// What a move is aimed at, with the sets each has had: [{ name, sets }]. Both parts of a muscle are named as one.
+export function targets(main, sets) {
+  const out = [], left = new Set(main);
+  for (const [whole, parts] of Object.entries(HEADS)) {
+    if (!parts.every((p) => left.has(p))) continue;
+    out.push({ name: WHOLE[whole], sets: Math.min(...parts.map((p) => sets[p] ?? 0)) });
+    parts.forEach((p) => left.delete(p));
+  }
+  return [...out, ...[...left].map((p) => ({ name: GROUPS[p], sets: sets[p] ?? 0 }))];
+}
 const FADE_DAYS = 42;
 
 // heat per group, 0..1: sum of (role weight / 3) x freshness of the latest result of each test, capped at 1.
