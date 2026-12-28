@@ -5,7 +5,7 @@ import { HEADS, testById } from './catalog.js';
 import { e1rm } from './measure.js';
 import { LAYOFF, NO_INCREASE_AFTER_DAYS } from './prescribe.js';
 import { localDay, placesFor } from './rotation.js';
-import { WARMUP_SHARE, add, hasWarmups, muscleStrain, setsIn, share, strainOf, testSets } from './strain.js';
+import { WARMUP_SHARE, add, hasWarmups, muscleStrain, setsIn, share, strainOf, testSets, tires } from './strain.js';
 import { musclesOf } from './workouts.js';
 
 export const MOVES_PER_DAY = 2;
@@ -56,7 +56,9 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const planned = {};
   for (const t of tests) add(planned, t.muscles, 1);
   const strain = muscleStrain(before(events), past, now), is = (m, state) => mainMuscles(m).some((g) => strainOf(strain, g).state === state);
-  const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place) && !is(m, 'tired'));
+  // Today's tests will turn their own main muscles red, so nothing for those either.
+  const used = new Set(tests.filter(tires).flatMap((t) => Object.keys(t.muscles).filter((g) => t.muscles[g] === 3)));
+  const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   const out = [];
   while (out.length < MOVES_PER_DAY) {
