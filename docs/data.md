@@ -89,7 +89,7 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
 - A `home` thing is one device or person in the house. It has `state` (one plain word: `open`, `locked`, `away`, `heat`,
   `unknown`), `of` (what it belongs to) and `role`. House View's server writes it on every change. Its changes expire after
   90 days, except the latest of each thing.
-- `source` says who noticed. `house-view` is a sensor, `pantry-photo` and `house-list-photo` are photos, anything else a person.
+- `source` says who noticed. `house-view` is a sensor, `pantry-photo` and `house-list-photo` are photos, `house-list-receipt` and `receipt-email` are store receipts, anything else a person.
 - `gamify.retract` undoes one change, and the value before it comes back.
 - A new kind of thing needs its fields checked in `mac/events/events.py` and a line here. Nothing else changes.
 
