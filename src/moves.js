@@ -2,10 +2,10 @@
 // cheat to grade, so they're logged and never scored. Free lifts are any others he logs with a weight, by name. The app
 // suggests sets, reps and a weight for both, and he can change all of it (his choice, 2026-12-27). Pure, so tests/moves.test.js can drive it. A logged one is an exercise.workout.
 import { HEADS, testById } from './catalog.js';
-import { warmups } from './coach.js';
 import { e1rm } from './measure.js';
-import { LAYOFF, NO_INCREASE_AFTER_DAYS, loadOf, rounder } from './prescribe.js';
+import { LAYOFF, NO_INCREASE_AFTER_DAYS } from './prescribe.js';
 import { localDay, placesFor } from './rotation.js';
+import { WARMUP_SHARE, add, hasWarmups, muscleStrain, setsIn, share, strainOf, testSets } from './strain.js';
 import { musclesOf } from './workouts.js';
 
 export const MOVES_PER_DAY = 2;
@@ -39,10 +39,8 @@ export function lastOf(move, workouts) {
 export const WINDOW_DAYS = 7;
 const EVEN = 3; // sets: closer than about one move's worth is a tie, or muscles the tests half cover would never get a move
 const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one step of sets, or the ones for well-worked muscles would never come up
-const SETS_IF_UNSAID = 3; // a free workout logged with the chips doesn't say how many sets
-const share = (role) => ({ 3: 1, 2: 0.5 })[role] ?? 0;
 
-// Today's moves: the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
+// Today's moves: none for a tired muscle, cold ones first, then the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
 // ones not done for longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
@@ -53,13 +51,19 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const busy = new Set(tests.map((t) => t.system));
   const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
   const loadOn = (m) => mean(mainMuscles(m).map((g) => load[g] ?? 0));
-  const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place));
+  // The body's colors decide first: nothing mainly for a muscle that's still tired (red), and cold ones (blue) before the rest.
+  // Work today's tests and earlier picks will give a cold muscle counts as warming it up.
+  const planned = {};
+  for (const t of tests) add(planned, t.muscles, 1);
+  const strain = muscleStrain(before(events), past, now), is = (m, state) => mainMuscles(m).some((g) => strainOf(strain, g).state === state);
+  const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place) && !is(m, 'tired'));
+  const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   const out = [];
   while (out.length < MOVES_PER_DAY) {
     const [next] = left.filter((m) => !busy.has(m.system))
       .map((m) => ({ m, at: lastOf(m, past)?.at ?? '' }))
       .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
-      .sort((a, b) => a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
+      .sort((a, b) => cold(b.m) - cold(a.m) || a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
     // Several ways to do that lift: the one for the head that needs it most, to the set.
     const need = (m) => loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
@@ -68,33 +72,25 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
     out.push(m);
     busy.add(m.system);
     add(load, m.muscles, m.sets);
+    add(planned, m.muscles, m.sets);
   }
   return out;
 }
 
 // The day's small extra on top of the two moves: rotator cuff work, light enough not to need a slot (move.light). The one
 // done longest ago, by the days before today, so logging it doesn't bring up the other.
-export function lightFor({ moves, workouts, settings, place, now = new Date() }) {
+export function lightFor({ moves, workouts, events = [], settings, place, now = new Date() }) {
   const past = workouts.filter((w) => localDay(w.at) < localDay(now)), at = (m) => lastOf(m, past)?.at ?? '';
-  return moves.filter((m) => m.light && placesFor(m, settings).includes(place)).sort((a, b) => at(a).localeCompare(at(b))).slice(0, 1);
+  const strain = muscleStrain(events.filter((e) => localDay(e.at) < localDay(now)), past, now);
+  return moves.filter((m) => m.light && placesFor(m, settings).includes(place) && !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired')).sort((a, b) => at(a).localeCompare(at(b))).slice(0, 1);
 }
 
 const waited = (at, now) => (at ? Math.min(MOST_WAIT, Math.floor((now - Date.parse(at)) / (WAIT_DAYS * 864e5))) : MOST_WAIT);
 
 export const mainMuscles = (move) => Object.entries(musclesOf({ kinds: [move.kind ?? move.id] })).filter(([, n]) => n === 3).map(([g]) => g);
 
-function add(load, muscles, sets) {
-  for (const [g, role] of Object.entries(muscles ?? {})) load[g] = (load[g] ?? 0) + sets * share(role);
-}
-
-// Sets each muscle has had in the last WINDOW_DAYS, warm-ups included: full for a main muscle, half for a second hand one.
-// A test that isn't done in sets (a row, a hang) counts as one.
-export function muscleSets(events, workouts, now = new Date()) {
-  const load = {}, recent = (e) => +now - Date.parse(e.at) < WINDOW_DAYS * 864e5;
-  for (const e of events.filter(recent)) { const t = testById(e.test); if (t) add(load, t.muscles, testSets(t, e)); }
-  for (const w of workouts.filter(recent)) add(load, musclesOf(w), w.sets ?? SETS_IF_UNSAID);
-  return load;
-}
+// Sets each muscle has had in the last WINDOW_DAYS (src/strain.js).
+export const muscleSets = (events, workouts, now = new Date()) => setsIn(WINDOW_DAYS, events, workouts, now);
 
 const MOST_LEFT = 4; // the card's "4+"
 const LEAVE = 2;
@@ -151,20 +147,8 @@ function suggestLight(move, { reps, weight, left, high, away }, out) {
   return out(weight, reps, 'The same again. Go up only if this feels like nothing');
 }
 
-// A test's own set counts as one, and each warm-up as half, since a warm-up stops far from failure. The numbers are our pick.
-const WARMUP_SHARE = 0.5;
 const USUAL_WARMUPS = 3;
 const FEWEST_SETS = 2;
-
-// Tests done as sets, so warm-up sets are asked for (docs/tests.md, "Warm-ups count").
-export const hasWarmups = (test) => test.kind === 'e1rm' || test.kind === 'reps';
-
-// Warm-up sets behind a result: the number he tapped, else the ones the card suggested for that weight.
-function warmupsBefore(test, e) {
-  return e.inputs?.warmup_sets ?? (test.kind === 'e1rm' ? warmups(loadOf(e), rounder(test, e)).length : 0);
-}
-
-const testSets = (test, e) => 1 + (hasWarmups(test) ? WARMUP_SHARE * warmupsBefore(test, e) : 0);
 
 // Fewer sets when today's tests, warm-ups included, already worked this move's main muscles: { sets, usual, why }, or
 // null when nothing changes. usual: the sets it would get on another day. Never the weight or reps, and never below 2 sets.

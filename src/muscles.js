@@ -1,7 +1,7 @@
-// Muscle groups, and how recently your logged tests and workouts worked each one. Kept apart from body.js so opening the app
+// Muscle groups, and the words for how each one is doing (src/strain.js). Kept apart from body.js so opening the app
 // doesn't load the 3D engine; only the Progress tab does.
 import { HEADS } from './catalog.js';
-import { musclesOf } from './workouts.js';
+import { strainOf } from './strain.js';
 
 export const GROUPS = {
   chestUpper: 'Upper chest', chestLower: 'Middle and lower chest', frontDelts: 'Front shoulders', sideDelts: 'Side shoulders', rearDelts: 'Rear shoulders', rotatorCuff: 'Rotator cuff', upperBack: 'Upper back', lats: 'Lats',
@@ -25,33 +25,25 @@ export const ANGLES = {
 };
 const WHOLE = { chest: 'Chest', biceps: 'Biceps, both heads', triceps: 'Triceps, both heads', calves: 'Calves, upper and lower' };
 
-// What a move is aimed at, with the sets each has had: [{ name, sets }]. Both parts of a muscle are named as one.
-export function targets(main, sets) {
+// What a move is aimed at, with the sets each has had and how it's doing: [{ name, sets, state }]. Both parts of a muscle are named as one.
+export function targets(main, sets, strain = {}) {
+  const worst = (parts) => ['tired', 'cold', 'ready'].find((s) => parts.some((p) => strainOf(strain, p).state === s));
   const out = [], left = new Set(main);
   for (const [whole, parts] of Object.entries(HEADS)) {
     if (!parts.every((p) => left.has(p))) continue;
-    out.push({ name: WHOLE[whole], sets: Math.min(...parts.map((p) => sets[p] ?? 0)) });
+    out.push({ name: WHOLE[whole], sets: Math.min(...parts.map((p) => sets[p] ?? 0)), state: worst(parts) });
     parts.forEach((p) => left.delete(p));
   }
-  return [...out, ...[...left].map((p) => ({ name: GROUPS[p], sets: sets[p] ?? 0 }))];
+  return [...out, ...[...left].map((p) => ({ name: GROUPS[p], sets: sets[p] ?? 0, state: worst([p]) }))];
 }
-const FADE_DAYS = 42;
 
-// heat per group, 0..1: sum of (role weight / 3) x freshness of the latest result of each test, capped at 1.
-export function muscleHeat(tests, events, workouts = [], now = Date.now()) {
-  const last = {};
-  for (const e of events) last[e.test] = Math.max(last[e.test] ?? 0, Date.parse(e.at));
-  const heat = {};
-  for (const t of tests) {
-    if (!last[t.id] || !t.muscles) continue;
-    const fresh = Math.max(0, 1 - (now - last[t.id]) / (FADE_DAYS * 864e5));
-    for (const [g, w] of Object.entries(t.muscles)) heat[g] = Math.min(1, (heat[g] ?? 0) + (w / 3) * fresh);
-  }
-  const latest = {}; // the freshest workout for each muscle, on top of the tests
-  for (const w of workouts) {
-    const fresh = Math.max(0, 1 - (now - Date.parse(w.at)) / (FADE_DAYS * 864e5));
-    for (const [g, n] of Object.entries(musclesOf(w))) latest[g] = Math.max(latest[g] ?? 0, (n / 3) * fresh);
-  }
-  for (const [g, v] of Object.entries(latest)) heat[g] = Math.min(1, (heat[g] ?? 0) + v);
-  return heat;
+export const STATES = { cold: 'Cold, needs work', ready: 'Ready', tired: 'Tapped out, let it rest' };
+
+const time = (hours) => { const n = Math.max(1, Math.round(hours < 48 ? hours : hours / 24)); return `${n} ${hours < 48 ? 'hour' : 'day'}${n === 1 ? '' : 's'}`; };
+
+// What a muscle's color means right now, in words.
+export function strainText(m) {
+  if (m.state === 'tired') return `Tapped out. Give it about ${time(m.hours)} more.`;
+  if (m.state === 'ready') return `Ready. Worked recently and recovered enough to train. Goes cold in about ${time(m.hours)}.`;
+  return m.work > 0.05 ? 'Cold. Its last work has mostly worn off, so it needs some.' : 'Cold. Nothing much logged for it lately.';
 }

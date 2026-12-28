@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { STATES, strainText } from '../src/muscles.js';
+import { muscleStrain, strainOf } from '../src/strain.js';
+import { workoutEvent } from '../src/workouts.js';
+
+const now = new Date('2026-12-28T18:00:00Z');
+const at = (hours) => new Date(now - hours * 36e5).toISOString();
+const curls = (hours, sets, reps, left) => workoutEvent({ kinds: ['db_curl'], place: 'gym', at: at(hours), details: { sets, reps, weight_lb: 30, reps_in_reserve: left } });
+const state = (log, muscle = 'bicepsLong', events = []) => strainOf(muscleStrain(events, log, now), muscle).state;
+
+test('recovery times stay close to the studies they were tuned on', () => {
+  // Refalo 2023, 6 sets: recovered by 24 h with 3 left; to failure, still down at 24 h and level around 48 h.
+  assert.equal(state([curls(24, 6, 10, 3)]), 'ready');
+  assert.equal(state([curls(24, 6, 10, 0)]), 'tired');
+  assert.equal(state([curls(60, 6, 10, 0)]), 'ready');
+  // Morán-Navarro 2017: 3 x 10 to failure takes longer than 24 h, and 3 x 5 with 5 left doesn't.
+  assert.equal(state([curls(24, 3, 10, 0)]), 'tired');
+  assert.equal(state([curls(24, 3, 5, 5)]), 'ready');
+});
+
+test('blue is cold, and an ordinary move keeps a muscle green for most of a week', () => {
+  assert.equal(state([]), 'cold');
+  assert.equal(state([curls(5 * 24, 3, 10, 2)]), 'ready');
+  assert.equal(state([curls(8 * 24, 3, 10, 2)]), 'cold');
+});
+
+test('more sets and more effort both mean more strain, and a day later there is less', () => {
+  const f = (...a) => muscleStrain([], [curls(...a)], now).bicepsLong.fatigue;
+  assert.ok(f(1, 4, 10, 2) > f(1, 3, 10, 2) && f(1, 3, 10, 0) > f(1, 3, 10, 2) && f(1, 3, 10, 2) > f(25, 3, 10, 2));
+});
+
+test('tests count with their warm-ups, and a log without numbers is marked as a guess', () => {
+  const bench = { test: 'db_bench_5', at: at(2), inputs: { weight: 50, reps: 5, reps_in_reserve: 1, warmup_sets: 4 } };
+  const m = muscleStrain([bench], [], now);
+  assert.equal(m.chestLower.state, 'ready');
+  assert.ok(!m.chestLower.guessed && m.chestLower.fatigue > m.tricepsLateral.fatigue);
+  assert.ok(muscleStrain([], [workoutEvent({ kinds: ['legs'], place: 'gym', at: at(5) })], now).quads.guessed);
+});
+
+test('every state has its words', () => {
+  assert.match(strainText(strainOf(muscleStrain([], [curls(1, 6, 10, 0)], now), 'bicepsLong')), /^Tapped out. Give it about 2 days more|^Tapped out. Give it about \d+ (hours|days) more\.$/);
+  assert.match(strainText(strainOf({}, 'abs')), /^Cold/);
+  assert.deepEqual(Object.keys(STATES), ['cold', 'ready', 'tired']);
+});

@@ -1,13 +1,16 @@
-// 3D body on the Progress tab, loaded when that tab first opens: each muscle group warms up with how recently your logged tests worked it.
+// 3D body on the Progress tab, loaded when that tab first opens: blue muscles are cold, green ones ready, red ones need rest (src/strain.js).
 // Presentation only: no ranks or scores. Model: Tripo body 7, muscle group per vertex (see prototype/models/tools).
 import * as THREE from './vendor/three.module.min.js';
 
 const MIDLINE = new Set(['upperBack', 'lowerBack', 'abs']);
-const BASE = new THREE.Color('#2a2724'), COOL = new THREE.Color('#8a8278'), WARM = new THREE.Color('#e8a33d'),
-  HOT = new THREE.Color('#ffe2a8'), SOCKET = new THREE.Color('#0f0e0d');
-export function heatColor(v, out = new THREE.Color()) {
-  if (v <= 0) return out.copy(COOL);
-  return v < 0.7 ? out.copy(COOL).lerp(WARM, v / 0.7) : out.copy(WARM).lerp(HOT, (v - 0.7) / 0.3);
+const BASE = new THREE.Color('#2a2724'), COLD = new THREE.Color('#2f6fe0'), COOL = new THREE.Color('#3fa9b8'),
+  READY = new THREE.Color('#3fbf72'), NEARLY = new THREE.Color('#c9c243'), TIRED = new THREE.Color('#e8553a'), SPENT = new THREE.Color('#d6202c'), SOCKET = new THREE.Color('#0f0e0d');
+// Shades inside each color: deeper blue the longer it has been, yellower green while it isn't quite rested, deeper red when it's more spent.
+export function strainColor(m, out = new THREE.Color()) {
+  if (!m) return out.copy(COLD);
+  if (m.state === 'tired') return out.copy(TIRED).lerp(SPENT, Math.min(1, m.fatigue - 1));
+  if (m.state === 'cold') return out.copy(COLD).lerp(COOL, m.work);
+  return out.copy(READY).lerp(NEARLY, Math.max(0, m.fatigue - 0.5) * 1.2);
 }
 
 let model = null;
@@ -28,7 +31,7 @@ async function loadModel() {
   return model;
 }
 
-// Mounts the body into `stage`. onSelect(groupId | null) fires on tap. Returns { setHeat, select, dispose }.
+// Mounts the body into `stage`. onSelect(groupId | null) fires on tap. Returns { setStrain, select, dispose }.
 export function mountBody(stage, { onSelect } = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -43,7 +46,7 @@ export function mountBody(stage, { onSelect } = {}) {
   const rim = new THREE.DirectionalLight(0xffd9a0, 1.6); rim.position.set(-2, 2, -3); scene.add(rim);
   const body = new THREE.Group(); scene.add(body);
 
-  let mesh = null, colors = null, heat = {}, selected = null, alive = true, time = 0, pulseUntil = 0;
+  let mesh = null, colors = null, strain = {}, selected = null, alive = true, time = 0, pulseUntil = 0;
   const vertsOf = {}, pieces = [], tmp = new THREE.Color();
 
   function paint() {
@@ -52,7 +55,7 @@ export function mountBody(stage, { onSelect } = {}) {
     for (const [name, idx] of Object.entries(vertsOf)) {
       if (name === 'none') tmp.copy(BASE);
       else if (sockets.has(name)) tmp.copy(SOCKET);
-      else heatColor(heat[name] ?? 0, tmp);
+      else strainColor(strain[name], tmp);
       for (const i of idx) colors.setXYZ(i, tmp.r, tmp.g, tmp.b);
     }
     colors.needsUpdate = true;
@@ -81,7 +84,7 @@ export function mountBody(stage, { onSelect } = {}) {
         s.i.push(s.map.get(v));
       }
     }
-    const col = heatColor(heat[name] ?? 0);
+    const col = strainColor(strain[name]);
     for (const s of sides.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3));
@@ -185,7 +188,7 @@ export function mountBody(stage, { onSelect } = {}) {
   const ro = new ResizeObserver(resize); ro.observe(stage); resize();
 
   return {
-    setHeat(h) { heat = h; paint(); },
+    setStrain(s) { strain = s; paint(); },
     select(name) { select(name); },
     turn(view) { auto = false; target = Math.round(target / (2 * Math.PI)) * 2 * Math.PI + (view === 'back' ? Math.PI : 0); wake(); },
     pause() { active = false; sleep(); },

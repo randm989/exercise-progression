@@ -36,6 +36,13 @@ test('the angle decides which head gets the work', () => {
   assert.deepEqual([muscleSets(bench, [], now).tricepsLong, muscleSets(bench, [], now).tricepsLateral], [0, 1.5]);
 });
 
+test('moves leave tapped-out muscles alone and go to cold ones first', () => {
+  const hard = (id, hoursAgo) => ({ ...did(id, 0), at: new Date(now - hoursAgo * 36e5).toISOString(), sets: 6, reps: 10, reps_in_reserve: 0 });
+  const only = (ids, log) => movesFor({ moves: MOVES.filter((m) => ids.includes(m.id)), workouts: log, settings: {}, place: 'gym', tests: [], now }).map((m) => m.id);
+  assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 24)]), ['cable_crunch']);
+  assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 72)]), ['cable_crunch', 'db_curl']);
+});
+
 test('between ways of one lift, the head that is behind decides', () => {
   const only = (ids, log) => movesFor({ moves: MOVES.filter((m) => ids.includes(m.id)), workouts: log, settings: {}, place: 'onelife', tests: [], now }).map((m) => m.id);
   const curls = ['db_curl', 'incline_curl', 'preacher_curl'], all = (d) => curls.map((id) => did(id, d));
@@ -47,8 +54,8 @@ test('between ways of one lift, the head that is behind decides', () => {
 
 test('the card can name the head a move is for', () => {
   const at = (id, sets = {}) => targets(mainMuscles(MOVES.find((m) => m.id === id)), sets);
-  assert.deepEqual(at('incline_curl', { bicepsLong: 1.5 }), [{ name: 'Biceps, long head', sets: 1.5 }]);
-  assert.deepEqual(at('db_curl', { bicepsLong: 3, bicepsShort: 1 }), [{ name: 'Biceps, both heads', sets: 1 }]);
+  assert.deepEqual(at('incline_curl', { bicepsLong: 1.5 }), [{ name: 'Biceps, long head', sets: 1.5, state: 'cold' }]);
+  assert.deepEqual(at('db_curl', { bicepsLong: 3, bicepsShort: 1 }), [{ name: 'Biceps, both heads', sets: 1, state: 'cold' }]);
   assert.deepEqual(at('kb_swing').map((t) => t.name), ['Glutes', 'Hamstrings']);
   for (const m of MOVES.filter((x) => x.ways)) assert.ok(m.apart, m.id);
 });
