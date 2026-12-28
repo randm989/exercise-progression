@@ -112,10 +112,17 @@ never moves the test days.
 
 ## Practice moves
 
-Josh, 2026-12-26: dumbbell curls, dumbbell shoulder presses and kettlebell swings join the rotation. Their form is too
+Josh, 2026-12-26: dumbbell curls, dumbbell shoulder presses and kettlebell swings join the rotation. He added the
+overhead cable triceps press, straight-arm pulldown, straight-arm T-bar shrug, and standing and seated calf raises on
+2026-12-28, so there's a move for each muscle the tests leave out. Their form is too
 easy to cheat to grade, so they're in `moves` in the catalog, not `tests`, and nothing about them is ever scored.
-`src/moves.js` picks up to two each test day: the ones not done for longest, skipping any that repeats a test of the
-day (no shoulder press after the bench set, no swings after the trap bar). "Do another move" adds one on any day. The
+`src/moves.js` picks up to two each test day, by muscle, so every muscle gets its turn (Josh, 2026-12-28; before that it was
+whichever move was done longest ago). It adds up the sets each muscle had in the last 7 days from tests with their
+warm-ups, moves and free workouts, and picks the moves whose main muscles had the fewest, then the ones done longest
+ago. A main muscle gets the full sets and a secondary one half. A free workout logged without sets counts as 3, and a row or
+a hang as 1. It skips any move that repeats a test of the day (no shoulder press after the bench set, no swings after the
+trap bar), and never picks two on one muscle. The rest are buttons under those cards, so any of them
+can be added on any day. The
 card suggests sets, reps and a weight (below), and Josh can change all of it. They light the body and count
 as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a deadlift's strength up.
 
@@ -125,11 +132,25 @@ Josh, 2026-12-27: practice moves and free lifts get a suggestion he can change, 
 `suggest` in `src/moves.js` works from the last time only, aiming to leave 2 or so in the tank:
 
 - Reps climb first: 2 or 3 left adds a rep, 4 or more adds two, 1 left repeats, none left goes a step lighter.
-- At the top of the range (curls 12, shoulder press 10, swings 15, free lifts 12) with 2 or more left, the weight goes
+- At the top of the range (curls and triceps press 12, shoulder press 10, swings 15, free lifts 12) with 2 or more left, the weight goes
   up 5 lb and the reps drop to what the last set says it allows. If 5 lb is too big a jump, it waits for 4 or more left.
 - No increase after 14 days away. After 21 days, the tests' time-away cuts to the nearest 5 lb, and
   back to the bottom of the reps range.
 - What he actually logs is what the next suggestion works from. The first time has none.
+
+## Warm-ups count
+
+Josh, 2026-12-28: he does several warm-up sets before the logged set, and that work should count when the app suggests
+training sets afterwards. `trimSets` in `src/moves.js`:
+
+- The test card asks how many warm-up sets he did. It's optional: left alone, the app counts the warm-ups the card
+  suggested for that weight (up to 3), and none for pull-ups and chin-ups, where it suggests none.
+- The test's set counts as 1 and each warm-up as half. If the test only works the move's main muscle second hand (bench
+  for triceps), it all counts half. That total, rounded down, comes off the sets of practice moves and free lifts done
+  later that day, to no fewer than 2. For example, a bench set with 3 warm-ups takes a triceps press from 3 sets to 2.
+- Weight and reps don't change, and neither does the test's result or its next weight.
+- The usual number of sets is kept in the log, so a shortened day doesn't lower the next one.
+- The halves and the floor of 2 are our pick, not from a study.
 
 ## How hard
 

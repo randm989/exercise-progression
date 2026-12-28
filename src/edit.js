@@ -15,6 +15,7 @@ export function editFields(test, event, like, now = new Date()) {
     f.min = event ? Math.floor(event.value / 60) : '';
     f.sec = event ? Math.round((event.value % 60) * 10) / 10 : '';
   } else f.value = event ? event.value : '';
+  f.warm = event ? i.warmup_sets ?? '' : '';
   if (test.machine) Object.assign(f, { step: i.step ?? 5, setup: i.setup ?? '' });
   return f;
 }
@@ -26,7 +27,7 @@ export function editedEvent(test, event, like, f, { place, now = new Date() } = 
   // The same day keeps its time. Another day gets noon there, clear of midnight in any time zone nearby.
   const at = event && localDay(event.at) === day ? event.at : day === localDay(now) ? now : new Date(`${day}T12:00:00`);
   if (Number.isNaN(+new Date(at))) return null;
-  const old = (event ?? like)?.inputs ?? {}, { prescribed, extra, ...kept } = old;
+  const old = (event ?? like)?.inputs ?? {}, { prescribed, extra, warmup_sets, ...kept } = old;
   const inputs = {};
   let value = Number(f.value), unit = (event ?? like)?.unit;
   if (test.kind === 'time') {
@@ -47,5 +48,6 @@ export function editedEvent(test, event, like, f, { place, now = new Date() } = 
   }
   if (!(value > 0) || !Number.isFinite(value)) return null;
   if (event && extra) inputs.extra = true;
+  if (f.warm !== undefined && f.warm !== '') inputs.warmup_sets = Number(f.warm);
   return benchmarkEvent({ test, place: event?.place ?? place, value, inputs, at, unit, note: event?.note });
 }

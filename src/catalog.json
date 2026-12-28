@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -474,7 +474,7 @@
   "moves": [
     {
       "id": "db_curl",
-      "name": "Dumbbell curls",
+      "name": "Dumbbell bicep curls",
       "system": "curl",
       "places": [
         "gym"
@@ -489,6 +489,23 @@
       "muscles": {
         "biceps": 3,
         "forearms": 2
+      }
+    },
+    {
+      "id": "cable_triceps_press",
+      "name": "Overhead cable triceps press",
+      "system": "triceps",
+      "places": [
+        "gym"
+      ],
+      "sets": 3,
+      "range": [10, 12],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "how": "Set a rope on a low or shoulder-height pulley and face away from it, one foot forward. Start with your hands behind your head and your elbows pointing forward. Straighten your arms without moving your elbows, then bend them again for about 2 seconds. If your back arches or your elbows flare out, the weight is too heavy.",
+      "muscles": {
+        "triceps": 3
       }
     },
     {
@@ -530,6 +547,90 @@
         "lowerBack": 2,
         "abs": 1,
         "forearms": 1
+      }
+    },
+    {
+      "id": "straight_arm_pulldown",
+      "name": "Straight-arm cable pulldown",
+      "system": "pulldown",
+      "places": [
+        "gym"
+      ],
+      "sets": 3,
+      "range": [
+        10,
+        12
+      ],
+      "step": 5,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "how": "Stand facing a high pulley with a bar or rope, leaning forward a little. Keep your arms nearly straight and sweep the bar down to your thighs, then let it rise for about 2 seconds. If your elbows bend or your body rocks, the weight is too heavy.",
+      "muscles": {
+        "lats": 3,
+        "triceps": 1,
+        "abs": 1
+      }
+    },
+    {
+      "id": "tbar_shrug",
+      "name": "T-bar shrug, straight arms",
+      "system": "scapular",
+      "places": [
+        "gym"
+      ],
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "how": "Also called a Kelso shrug. Set up as for a T-bar row, on the chest pad if there is one. Keep your arms straight and squeeze your shoulder blades together, pause for a second, then let them spread. The movement is only a couple of inches, so start light. Log the plates, not the bar.",
+      "muscles": {
+        "upperBack": 3,
+        "rearDelts": 1,
+        "forearms": 1
+      }
+    },
+    {
+      "id": "standing_calf_raise",
+      "name": "Standing calf raise",
+      "system": "calf",
+      "places": [
+        "gym"
+      ],
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 10,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "how": "Put the balls of your feet on the edge of the platform and keep your knees straight. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Don't bounce.",
+      "muscles": {
+        "calves": 3
+      }
+    },
+    {
+      "id": "seated_calf_raise",
+      "name": "Seated calf raise",
+      "system": "calf",
+      "places": [
+        "gym"
+      ],
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "how": "Sit with the pad just above your knees and the balls of your feet on the platform. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Bent knees move the work to the deeper calf muscle. Don't bounce.",
+      "muscles": {
+        "calves": 3
       }
     }
   ]

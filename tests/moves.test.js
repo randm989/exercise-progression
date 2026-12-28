@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
-import { freeLift, lastOf, liftsUsed, movesFor, suggest } from '../src/moves.js';
+import { freeLift, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { isFree, isWorkout, labelOf, workoutEvent } from '../src/workouts.js';
@@ -17,16 +17,35 @@ test('moves name real muscles and never clash with a test id', () => {
   }
 });
 
-test('two a day, longest ago first, and logging one today brings up no other', () => {
-  assert.deepEqual(pick([]), ['db_curl', 'db_shoulder_press']);
-  const log = [did('db_curl', 2), did('db_shoulder_press', 4)];
-  assert.deepEqual(pick(log), ['kb_swing', 'db_shoulder_press']);
-  assert.deepEqual(pick([...log, did('kb_swing', 0)]), ['kb_swing', 'db_shoulder_press']);
+test('two a day, on the muscles with the least work, and logging one today brings up no other', () => {
+  assert.deepEqual(pick([]), ['db_curl', 'cable_triceps_press']);
+  const log = [did('db_curl', 2), did('cable_triceps_press', 1), did('db_shoulder_press', 4), did('kb_swing', 3)];
+  assert.deepEqual(pick(log), ['straight_arm_pulldown', 'tbar_shrug']);
+  assert.deepEqual(pick([...log, did('straight_arm_pulldown', 0)]), ['straight_arm_pulldown', 'tbar_shrug']);
+});
+
+test('tests and their warm-ups count as work on their muscles', () => {
+  const events = [{ test: 'machine_row_5', at: new Date(now - 2 * 864e5).toISOString(), inputs: { weight: 100, step: 10, warmup_sets: 4 } }];
+  assert.deepEqual([muscleSets(events, [], now).lats, muscleSets(events, [], now).biceps], [3, 1.5]);
+  const got = movesFor({ moves: MOVES, workouts: [], events, settings: {}, place: 'gym', tests: [], now }).map((m) => m.id);
+  assert.ok(!got.includes('straight_arm_pulldown') && !got.includes('tbar_shrug') && !got.includes('db_curl'));
 });
 
 test('a move that repeats a test of the day waits, and gym moves stay at the gym', () => {
-  assert.deepEqual(pick([], ['db_bench_5', 'trapbar_5']), ['db_curl']);
+  const got = pick([], ['db_bench_5', 'trapbar_5']);
+  assert.ok(!got.includes('db_shoulder_press') && !got.includes('kb_swing') && got.length === 2);
   assert.deepEqual(pick([], [], 'home'), []);
+});
+
+test('over 4 weeks of test days every muscle a move targets gets its turn, calves both ways', () => {
+  let log = [];
+  for (let d = 28; d > 0; d -= 2) {
+    const day = new Date(now - d * 864e5);
+    const got = movesFor({ moves: MOVES, workouts: log, settings: {}, place: 'gym', tests: [], now: day });
+    assert.equal(new Set(got.map((m) => m.system)).size, 2);
+    log = [...log, ...got.map((m) => workoutEvent({ kinds: [m.id], place: 'gym', at: day, details: { sets: m.sets, reps: 10, weight_lb: 30 } }))];
+  }
+  for (const m of MOVES) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 2, m.id);
 });
 
 test('moves are whole workout events, but swings never soften a deadlift cut', () => {
@@ -75,4 +94,27 @@ test('free lifts are kept by name, whatever the capitals, latest first', () => {
   assert.equal(lastOf(freeLift('CABLE FLY', 'push'), log), log[2]);
   assert.ok(isFree(log[0]));
   assert.equal(labelOf(log[0]), 'Cable fly');
+});
+
+const bench = (inputs = {}, daysAgo = 0) => ({ test: 'db_bench_5', at: new Date(now - daysAgo * 864e5).toISOString(), inputs: { weight_lb: 60, reps: 5, reps_in_reserve: 2, ...inputs } });
+const move = (id) => MOVES.find((m) => m.id === id);
+
+test('a test and its warm-ups take sets off later work on the same muscles', () => {
+  const press = move('cable_triceps_press');
+  assert.deepEqual(trimSets(press, 3, [bench()], now).sets, 2); // no tap: the 3 suggested warm-ups count
+  assert.equal(trimSets(press, 3, [bench({ warmup_sets: 0 })], now), null);
+  assert.equal(trimSets(press, 5, [bench({ warmup_sets: 5 })], now).sets, 4);
+  assert.equal(trimSets(freeLift('Cable fly', 'push'), 5, [bench({ warmup_sets: 5 })], now).sets, 2);
+  assert.match(trimSets(press, 3, [bench()], now).why, /2 sets instead of 3.*dumbbell bench/);
+});
+
+test('other muscles, other days and short sessions are left alone', () => {
+  assert.equal(trimSets(curl, 3, [bench({ warmup_sets: 5 })], now), null);
+  assert.equal(trimSets(move('cable_triceps_press'), 3, [bench({}, 1)], now), null);
+  assert.equal(trimSets(freeLift('Cable fly', 'push'), 1, [bench()], now), null);
+  assert.equal(trimSets(freeLift('Leg press', 'legs'), 3, [{ test: 'row_2k', at: now.toISOString(), inputs: {} }], now), null);
+});
+
+test('a shortened day does not lower the usual sets', () => {
+  assert.equal(suggest(curl, { ...set(10, 30, 2), sets: 2, usual_sets: 3 }, now).sets, 3);
 });

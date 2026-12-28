@@ -30,7 +30,7 @@ The shared part is a single event shape that any app can write or read. The even
 - `exercise.benchmark`: `value` is the comparable number for the test (seconds for timed rows, estimated 1RM in lb
   for the trap bar, per dumbbell for the dumbbell bench, otherwise the raw count). `unit` names it. `inputs` holds what was typed, when that isn't
   just `value`. `inputs.prescribed: true` means the app set the weight (`src/prescribe.js`)
-  rather than Josh typing it. `inputs.extra: true` means it was done outside the plan (an added test, or a rest day).
+  rather than Josh typing it. `inputs.warmup_sets` is how many warm-up sets came before the logged one, when he tapped it (5 means 5 or more). `inputs.extra: true` means it was done outside the plan (an added test, or a rest day).
   Machine tests (`leg_ext_5`, `leg_curl_5`, `machine_row_5`) log `inputs.weight` in `inputs.weight_unit` (lb or kg,
   as the machine reads), with `inputs.machine` (name), `inputs.step` (smallest jump) and `inputs.setup` (seat and
   pad settings). Their `value` is the e1RM in that unit and `unit` says which. Compare only within one machine.
@@ -38,8 +38,9 @@ The shared part is a single event shape that any app can write or read. The even
 - `exercise.workout`: a free workout. `kinds` (any of `legs`, `push`, `pull`, `core`, `row`, `run`, `other`), `place`, and an
   optional `note`. No score.
 
-  Practice moves and intervals are the same type with their own kinds. A move: `kinds: ["db_curl"]` (or `db_shoulder_press`,
-  `kb_swing`) with `sets`, `reps`, `weight_lb` (per dumbbell) and `reps_in_reserve` on the last set (4 means 4 or more).
+  Practice moves and intervals are the same type with their own kinds. A move: `kinds: ["db_curl"]` (or another id under `moves` in
+  `src/catalog.json`) with `sets`, `reps`, `weight_lb` (per dumbbell) and `reps_in_reserve` on the last set (4 means 4 or more).
+  `usual_sets` is there when the app suggested fewer sets because of that day's tests: the sets it would have been otherwise.
   A free lift has the same four plus `lift`, its name, with one ordinary kind (`push`). Intervals: `kinds: ["intervals", "row"]` (or `run`,
   `bike`, `ski`) with `rounds` done, `planned`, `work_s` and `easy_s`. No speed or distance, on purpose.
 

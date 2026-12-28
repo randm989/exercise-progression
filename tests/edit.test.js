@@ -42,3 +42,11 @@ test('adding a forgotten result starts from the last one but asks how it went', 
   const out = editedEvent(T('leg_ext_5'), null, machine, { ...f, date: '2026-12-21', rir: '1' }, { place: 'gym', now });
   assert.deepEqual([out.unit, out.inputs.machine, out.inputs.prescribed], ['kg', 'Technogym', undefined]);
 });
+
+test('warm-up sets survive a correction, can be put right, and are not copied to an added result', () => {
+  const warmed = { ...machine, inputs: { ...machine.inputs, warmup_sets: 3 } };
+  assert.equal(again('leg_ext_5', warmed).inputs.warmup_sets, 3);
+  assert.equal(again('leg_ext_5', warmed, { warm: '4' }).inputs.warmup_sets, 4);
+  const added = editedEvent(T('leg_ext_5'), null, warmed, { ...editFields(T('leg_ext_5'), null, warmed, now), rir: '1' }, { place: 'gym', now });
+  assert.ok(!('warmup_sets' in added.inputs));
+});
