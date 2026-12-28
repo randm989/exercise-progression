@@ -76,16 +76,21 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
 
 - `kind` is `item`, `chore` or `home`. `thing` is its id: the name in lowercase with dashes, so two writers mean the same thing.
 - An item has `name`, `level` (`ok`, `low`, `out`) and `stores` (kinds of store that sell it; left out means grocery, `[]` none).
-  A chore has `name` and `done`. `gone: true` removes either.
+  It can also have `amount` and `recipe` (what a dish needs of it), `once` (bought for one dish, so removed when bought) and
+  `place` (where a photo saw it). A new `level` drops `amount`, `recipe` and `once`.
+  A chore has `name` and `done`, and from a photo `seen` (`done`, `not_done`) and `note` (what it showed). `ask: true` asks for a
+  new photo. A new `done` drops all three. `gone: true` removes an item or a chore.
+- A photo is evidence for 10 hours. `/state` adds `fresh` (true, then false) to anything a photo is behind; `seenAt` and
+  `levelAt` say when. After that, how the thing is now is unknown.
 - A `home` thing is one device or person in the house. It has `state` (one plain word: `open`, `locked`, `away`, `heat`,
   `unknown`), `of` (what it belongs to) and `role`. House View's server writes it on every change. Its changes expire after
   90 days, except the latest of each thing.
-- `source` says who noticed. `house-view` is a sensor, `pantry-photo` a photo, anything else a person.
+- `source` says who noticed. `house-view` is a sensor, `pantry-photo` and `house-list-photo` are photos, anything else a person.
 - `gamify.retract` undoes one change, and the value before it comes back.
 - A new kind of thing needs its fields checked in `mac/events/events.py` and a line here. Nothing else changes.
 
 `GET /state` (or `?kind=item`) answers every thing as it is now. `GET /errands` answers the items low or out, in the shape
-Game Nav reads. `GET /list` is the page to see and change them by hand. Details: game-nav `docs/shared-store.md`.
+Game Nav reads. `GET /groceries` is the grocery shopping list. `GET /list` is the page to see and change them by hand. Details: game-nav `docs/shared-store.md`.
 
 ### Reading
 
