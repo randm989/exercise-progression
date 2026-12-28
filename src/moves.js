@@ -1,9 +1,12 @@
-// Practice moves in the rotation: curls, shoulder presses, kettlebell swings. Josh likes them, but form is too easy to
+// Practice moves in the rotation: curls, triceps presses, calf raises and so on (moves in catalog.json). Josh likes them, but form is too easy to
 // cheat to grade, so they're logged and never scored. Free lifts are any others he logs with a weight, by name. The app
 // suggests sets, reps and a weight for both, and he can change all of it (his choice, 2026-12-27). Pure, so tests/moves.test.js can drive it. A logged one is an exercise.workout.
+import { testById } from './catalog.js';
+import { warmups } from './coach.js';
 import { e1rm } from './measure.js';
-import { LAYOFF, NO_INCREASE_AFTER_DAYS } from './prescribe.js';
+import { LAYOFF, NO_INCREASE_AFTER_DAYS, loadOf, rounder } from './prescribe.js';
 import { localDay, placesFor } from './rotation.js';
+import { musclesOf } from './workouts.js';
 
 export const MOVES_PER_DAY = 2;
 
@@ -28,17 +31,49 @@ export function lastOf(move, workouts) {
   return done(move, workouts).reduce((a, b) => (a && a.at > b.at ? a : b), null);
 }
 
-// Today's moves: the ones not done for longest, skipping any that repeat what one of today's tests works.
-// Counted from the days before, so logging one doesn't bring up another. tests: today's planned or logged tests.
-export function movesFor({ moves, workouts, settings, place, tests, now = new Date() }) {
-  const before = workouts.filter((w) => localDay(w.at) < localDay(now));
+// How far back a muscle's sets count when picking today's moves.
+export const WINDOW_DAYS = 7;
+const SETS_IF_UNSAID = 3; // a free workout logged with the chips doesn't say how many sets
+const share = (role) => ({ 3: 1, 2: 0.5 })[role] ?? 0;
+
+// Today's moves: the ones whose main muscles have had the fewest sets in the last week, then the ones not done for
+// longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
+// tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
+// what they'd usually take, so logging something doesn't reshuffle the cards.
+export function movesFor({ moves, workouts, events = [], settings, place, tests, now = new Date() }) {
+  const before = (list) => list.filter((e) => localDay(e.at) < localDay(now));
+  const past = before(workouts), load = muscleSets(before(events), past, now);
+  for (const t of tests) add(load, t.muscles, t.kind === 'e1rm' ? 1 + WARMUP_SHARE * USUAL_WARMUPS : 1);
   const busy = new Set(tests.map((t) => t.system));
-  return moves
-    .filter((m) => placesFor(m, settings).includes(place) && !busy.has(m.system))
-    .map((m, i) => ({ m, i, at: lastOf(m, before)?.at ?? '' }))
-    .sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i)
-    .slice(0, MOVES_PER_DAY)
-    .map((x) => x.m);
+  const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+  const loadOn = (m) => mean(mainMuscles(m).map((g) => load[g] ?? 0));
+  const left = moves.filter((m) => placesFor(m, settings).includes(place));
+  const out = [];
+  while (out.length < MOVES_PER_DAY) {
+    const [next] = left.filter((m) => !busy.has(m.system))
+      .map((m) => ({ m, sets: loadOn(m), at: lastOf(m, past)?.at ?? '' }))
+      .sort((a, b) => a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
+    if (!next) break;
+    out.push(next.m);
+    busy.add(next.m.system);
+    add(load, next.m.muscles, next.m.sets);
+  }
+  return out;
+}
+
+const mainMuscles = (move) => Object.entries(musclesOf({ kinds: [move.kind ?? move.id] })).filter(([, n]) => n === 3).map(([g]) => g);
+
+function add(load, muscles, sets) {
+  for (const [g, role] of Object.entries(muscles ?? {})) load[g] = (load[g] ?? 0) + sets * share(role);
+}
+
+// Sets each muscle has had in the last WINDOW_DAYS, warm-ups included: full for a main muscle, half for a second hand one.
+// A test that isn't done in sets (a row, a hang) counts as one.
+export function muscleSets(events, workouts, now = new Date()) {
+  const load = {}, recent = (e) => +now - Date.parse(e.at) < WINDOW_DAYS * 864e5;
+  for (const e of events.filter(recent)) { const t = testById(e.test); if (t) add(load, t.muscles, testSets(t, e)); }
+  for (const w of workouts.filter(recent)) add(load, musclesOf(w), w.sets ?? SETS_IF_UNSAID);
+  return load;
 }
 
 const MOST_LEFT = 4; // the card's "4+"
@@ -54,7 +89,8 @@ const LEAVE = 2;
 //   (src/prescribe.js), to the nearest step, and go back to the bottom of the range.
 export function suggest(move, last, now = new Date()) {
   if (!last?.weight_lb) return null;
-  const { sets, reps, weight_lb: weight, reps_in_reserve: left } = last, [low, high] = move.range;
+  const { reps, weight_lb: weight, reps_in_reserve: left } = last, [low, high] = move.range;
+  const sets = last.usual_sets ?? last.sets; // a day cut short by the tests (trimSets) doesn't lower the usual
   const best = left === undefined ? null : e1rm(weight, reps, left);
   // Reps this weight should allow with LEAVE to spare.
   const repsAt = (w) => Math.min(high, Math.max(5, Math.floor(30 * (best / w - 1) + 1e-9) - LEAVE));
@@ -80,4 +116,37 @@ export function suggest(move, last, now = new Date()) {
   }
   const more = Math.min(high, reps + (left >= MOST_LEFT ? 2 : 1));
   return out(weight, more, `${left >= MOST_LEFT ? '4 or more' : left} left last time, so ${more - reps === 1 ? 'one more rep' : 'two more reps'}`);
+}
+
+// A test's own set counts as one, and each warm-up as half, since a warm-up stops far from failure. The numbers are our pick.
+const WARMUP_SHARE = 0.5;
+const USUAL_WARMUPS = 3;
+const FEWEST_SETS = 2;
+
+// Tests done as sets, so warm-up sets are asked for (docs/tests.md, "Warm-ups count").
+export const hasWarmups = (test) => test.kind === 'e1rm' || test.kind === 'reps';
+
+// Warm-up sets behind a result: the number he tapped, else the ones the card suggested for that weight.
+function warmupsBefore(test, e) {
+  return e.inputs?.warmup_sets ?? (test.kind === 'e1rm' ? warmups(loadOf(e), rounder(test, e)).length : 0);
+}
+
+const testSets = (test, e) => 1 + (hasWarmups(test) ? WARMUP_SHARE * warmupsBefore(test, e) : 0);
+
+// Fewer sets when today's tests, warm-ups included, already worked this move's main muscles: { sets, usual, why }, or
+// null when nothing changes. usual: the sets it would get on another day. Never the weight or reps, and never below 2 sets.
+export function trimSets(move, usual, events, now = new Date()) {
+  const main = mainMuscles(move);
+  let done = 0;
+  const names = [];
+  for (const e of events) {
+    const test = testById(e.test);
+    if (!test || !hasWarmups(test) || localDay(e.at) !== localDay(now)) continue;
+    const part = share(Math.max(0, ...main.map((m) => test.muscles?.[m] ?? 0)));
+    if (!part) continue;
+    done += testSets(test, e) * part;
+    names.push(test.name.split(',')[0].toLowerCase());
+  }
+  const sets = Math.max(Math.min(usual, FEWEST_SETS), usual - Math.floor(done));
+  return sets < usual ? { sets, usual, why: `${sets} sets instead of ${usual}, because today's ${names.join(' and ')} already worked this, warm-ups included` } : null;
 }

@@ -226,3 +226,5 @@ form.edit input[type=date] { -webkit-appearance: none; appearance: none; text-al
 .score + .spark { width: 100%; height: auto; margin-top: 12px; }
 .workout .test-name { margin-top: 0; font-size: 22px; }
 .workout .machine-pick { margin-bottom: 12px; }
+.add-moves { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+.add-moves .chip { height: 40px; padding: 0 16px; background: none; color: var(--text); font: inherit; font-size: 15px; }

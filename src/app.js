@@ -5,7 +5,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, lastOf, liftsUsed, movesFor, suggest } from './moves.js';
+import { freeLift, hasWarmups, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runIntervals, runTimer } from './timer.js';
@@ -205,17 +205,16 @@ function movesSection(place, settings, today) {
   const day = localDay(new Date()), workouts = store.loadWorkouts();
   if (moveAdded.day !== day) moveAdded = { day, ids: [] };
   const doneToday = (m) => workouts.filter((w) => w.kinds.includes(m.id) && localDay(w.at) === day);
-  const planned = today.isTestDay ? movesFor({ moves: MOVES, workouts, settings, place, tests: today.tests.map((p) => p.test) }) : [];
+  const planned = today.isTestDay ? movesFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place, tests: today.tests.map((p) => p.test) }) : [];
   const show = MOVES.filter((m) => planned.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, 'The app suggests a weight, and you can change it. Never scored.'),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for the muscles with the least work in the last 7 days. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
-    others.length ? h('div', { class: 'links extra' }, h('select', { class: 'quiet', 'aria-label': 'Do another move', onchange: (e) => {
-      if (!e.target.value) return;
-      moveAdded.ids.push(e.target.value);
+    others.length ? h('div', { class: 'add-moves', role: 'group', 'aria-label': 'Add a move' }, others.map((m) => h('button', { class: 'chip', onclick: () => {
+      moveAdded.ids.push(m.id);
       render({ keepScroll: true });
-    } }, h('option', { value: '' }, 'Do another move'), others.map((m) => h('option', { value: m.id }, m.name)))) : ''];
+    } }, m.name))) : ''];
 }
 
 // A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
@@ -223,7 +222,8 @@ function moveCard(move, place, workouts, logged, onClose = null) {
   const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
   const last = lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
-  const f = { sets: try_?.sets ?? move.sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
+  const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()), sets = trim?.sets ?? usual;
+  const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
   const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
     numberInput('sets', 'Sets', { value: String(f.sets), inputmode: 'numeric', step: '1' }),
     numberInput('reps', 'Reps each', { value: String(f.reps), inputmode: 'numeric', step: '1' }),
@@ -238,6 +238,7 @@ function moveCard(move, place, workouts, logged, onClose = null) {
     e.preventDefault();
     const details = liftDetails(values());
     if (!details) return;
+    if (trim && details.sets === trim.sets) details.usual_sets = trim.usual; // so next time starts from the usual sets
     const open = liftOpen;
     if (move.lift) liftOpen = null; // before the redraw that saving does
     if (logWorkout(btn, { kinds: [move.kind ?? move.id], details: { ...(move.lift ? { lift: move.lift } : {}), ...details } }, place)) store.saveDraft(key, day, null);
@@ -245,9 +246,10 @@ function moveCard(move, place, workouts, logged, onClose = null) {
   });
   refresh();
   card.append(try_ ? h('div', { class: 'rx' },
-    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${try_.sets} × ${try_.reps}`), h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')),
+    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${sets} × ${try_.reps}`), h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')),
     h('div', { class: 'rx-why' }, `${try_.why}. Change anything you like.`),
     h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`)) : '',
+  trim ? h('div', { class: 'rx-why' }, `${trim.why}.`) : '',
   h('div', { class: 'target' }, move.aim),
   try_ ? '' : h('div', { class: 'rx-why' }, 'First time, so start lighter than you think. After this the app suggests a weight.'),
   move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how)) : '', form,
@@ -499,6 +501,7 @@ function editForm({ test, event = null, like = event, history, onClose }) {
         : test.kind === 'time' ? [field('min', 'Minutes', { inputmode: 'numeric', step: '1' }), field('sec', 'Seconds')]
         : field('value', RESULT_LABEL(test))),
     test.kind === 'e1rm' ? repsLeft(f.rir) : null,
+    hasWarmups(test) ? warmupSets(f.warm) : null,
     test.machine ? h('div', { class: 'row' }, field('step', 'Smallest jump'),
       h('label', { class: 'f' }, 'Seat and pad settings', h('input', { name: 'setup', type: 'text', value: f.setup }))) : null);
   const calc = h('div', { class: 'calc doubt' });
@@ -534,6 +537,13 @@ function repsLeft(value, label = 'Reps you had left') {
   return h('fieldset', { class: 'rir' }, h('legend', {}, label),
     [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']].map(([v, l]) =>
       h('label', {}, h('input', { type: 'radio', name: 'rir', value: v, checked: String(value) === v }), h('span', {}, l))));
+}
+
+// Optional: left alone, the app counts the warm-ups it suggested (src/moves.js).
+function warmupSets(value = null) {
+  return h('fieldset', { class: 'rir' }, h('legend', {}, 'Warm-up sets before it (optional)'),
+    [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5+']].map(([v, l]) =>
+      h('label', {}, h('input', { type: 'radio', name: 'warm', value: v, checked: String(value) === v }), h('span', {}, l))));
 }
 
 function draftKey(test, machine) {
@@ -605,6 +615,7 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
     form.append(h('div', { class: 'row' }, numberInput('value', RESULT_LABEL(test), test.kind === 'reps' ? { inputmode: 'numeric', step: '1' } : {}),
       test.kind === 'seconds' ? timerButton() : null));
   }
+  if (hasWarmups(test)) form.append(warmupSets());
   form.append(calc);
   const btn = h('button', { class: 'primary', type: 'submit', disabled: true }, 'Log result');
   form.append(btn);
@@ -661,7 +672,8 @@ function entryForm(test, place, rx, machine, machines, history, extra) {
     const r = read();
     if (!r) return;
     const before = bestOf(test, store.loadEvents().filter((x) => x.test === test.id && (!test.machine || x.inputs?.machine === r.inputs.machine)));
-    const saved = benchmarkEvent({ test, place, value: r.value, inputs: { ...r.inputs, ...(extra ? { extra: true } : {}) }, at: new Date(), unit: r.unit });
+    const warm = new FormData(form).get('warm');
+    const saved = benchmarkEvent({ test, place, value: r.value, inputs: { ...r.inputs, ...(warm ? { warmup_sets: Number(warm) } : {}), ...(extra ? { extra: true } : {}) }, at: new Date(), unit: r.unit });
     try { store.addEvent(saved); } catch {
       calc.textContent = NO_ROOM;
       calc.classList.add('doubt');
@@ -750,7 +762,9 @@ function renderMuscle() {
   const role = ['', 'minor', 'secondary', 'primary'];
   const tests = TESTS.filter((t) => t.muscles?.[focus]).sort((a, b) => b.muscles[focus] - a.muscles[focus]);
   const workouts = store.loadWorkouts();
-  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('ul', {}, [...tests.map((t) => {
+  const sets = Math.round((muscleSets(events, workouts)[focus] ?? 0) * 10) / 10;
+  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]),
+    h('p', { class: 'note' }, `${sets} set${sets === 1 ? '' : 's'} in the last 7 days, warm-ups counted as half. The app picks practice moves for the muscles with the fewest.`), h('ul', {}, [...tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
       last ? h('span', { class: 'dim' }, `${formatValue(t, last.value, last.unit)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
