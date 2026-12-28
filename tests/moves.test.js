@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
 import { freeLift, lastHere, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS } from '../src/muscles.js';
@@ -17,6 +18,30 @@ test('moves name real muscles and never clash with a test id', () => {
   }
 });
 
+test('every test and move says its stance, and the 3D body has every part the app counts', () => {
+  for (const x of [...TESTS, ...MOVES]) assert.ok(x.stance, x.id);
+  const glb = readFileSync(new URL('../src/models/body.glb', import.meta.url));
+  const { muscleGroups } = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12))).meshes[0].extras;
+  assert.deepEqual(new Set(muscleGroups), new Set(['none', ...Object.keys(GROUPS)]));
+});
+
+test('the angle decides which head gets the work', () => {
+  const sets = (id) => muscleSets([], [did(id, 1)], now);
+  assert.deepEqual([sets('db_curl').bicepsLong, sets('db_curl').bicepsShort], [3, 3]);
+  assert.deepEqual([sets('incline_curl').bicepsLong, sets('incline_curl').bicepsShort], [3, 1.5]);
+  assert.deepEqual([sets('preacher_curl').bicepsLong, sets('preacher_curl').bicepsShort], [1.5, 3]);
+  assert.deepEqual([sets('seated_calf_raise').gastrocnemius, sets('seated_calf_raise').soleus], [0, 3]);
+  // Flat benching leaves the triceps long head behind, so an overhead press still comes up.
+  const bench = [{ test: 'db_bench_5', at: new Date(now - 864e5).toISOString(), inputs: { weight: 50, warmup_sets: 4 } }];
+  assert.deepEqual([muscleSets(bench, [], now).tricepsLong, muscleSets(bench, [], now).tricepsLateral], [0, 1.5]);
+});
+
+test('each angle of a lift keeps its own numbers', () => {
+  const log = [did('db_curl', 2)];
+  assert.equal(lastOf(MOVES.find((m) => m.id === 'incline_curl'), log), null);
+  assert.ok(lastOf(MOVES.find((m) => m.id === 'db_curl'), log));
+});
+
 test('two a day, on the muscles with the least work, and logging one today brings up no other', () => {
   assert.deepEqual(pick([]), ['db_curl', 'cable_triceps_press']);
   const log = [did('db_curl', 2), did('cable_triceps_press', 1), did('db_shoulder_press', 4), did('kb_swing', 3)];
@@ -26,7 +51,7 @@ test('two a day, on the muscles with the least work, and logging one today bring
 
 test('tests and their warm-ups count as work on their muscles', () => {
   const events = [{ test: 'machine_row_5', at: new Date(now - 2 * 864e5).toISOString(), inputs: { weight: 100, step: 10, warmup_sets: 4 } }];
-  assert.deepEqual([muscleSets(events, [], now).lats, muscleSets(events, [], now).biceps], [3, 1.5]);
+  assert.deepEqual([muscleSets(events, [], now).lats, muscleSets(events, [], now).bicepsLong], [3, 1.5]);
   const got = movesFor({ moves: MOVES, workouts: [], events, settings: {}, place: 'gym', tests: [], now }).map((m) => m.id);
   assert.ok(!got.includes('straight_arm_pulldown') && !got.includes('tbar_shrug'));
 });

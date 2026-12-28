@@ -1,7 +1,7 @@
 // Free-choice workouts, after the tests or on their own. Josh picks what he does; the app never sets or scores
 // them, though it suggests a weight for lifts he logs by name (src/moves.js). Logging one is optional and takes two taps. It tells the app what a test can't: that he's been training.
 // They light the body, and time away (src/prescribe.js, src/rotation.js) counts them.
-import { MOVES } from './catalog.js';
+import { byHead, MOVES } from './catalog.js';
 import { SCHEMA, SOURCE } from './events.js';
 
 export const WORKOUT = 'exercise.workout';
@@ -9,20 +9,20 @@ export const WORKOUT = 'exercise.workout';
 // muscles: 3 primary, 2 secondary, as in catalog.json.
 export const KINDS = [
   { id: 'legs', label: 'Legs', muscles: { quads: 3, glutes: 3, hamstrings: 3, calves: 2 } },
-  { id: 'push', label: 'Push', muscles: { chest: 3, frontDelts: 3, triceps: 3 } },
+  { id: 'push', label: 'Push', muscles: { chest: 3, frontDelts: 3, triceps: 3, sideDelts: 2 } },
   { id: 'pull', label: 'Pull', muscles: { lats: 3, upperBack: 3, biceps: 3, rearDelts: 2, forearms: 2 } },
   { id: 'core', label: 'Core', muscles: { abs: 3, lowerBack: 2 } },
   { id: 'row', label: 'Row', muscles: { quads: 2, glutes: 2, lats: 2, upperBack: 2 } },
   { id: 'run', label: 'Run', muscles: { quads: 2, glutes: 2, calves: 3, hamstrings: 2 } },
   { id: 'other', label: 'Other', muscles: {} },
-];
+].map((k) => ({ ...k, muscles: byHead(k.muscles) }));
 // Logged from their own cards, not the chips: a move (src/moves.js), or intervals plus the machine they were done on.
 const OTHERS = [
   ...MOVES.map((m) => ({ id: m.id, label: m.name, muscles: m.muscles })),
   { id: 'intervals', label: 'Intervals', muscles: {} },
   { id: 'bike', label: 'Bike', muscles: { quads: 2, glutes: 2, calves: 1 } },
   { id: 'ski', label: 'SkiErg', muscles: { lats: 2, triceps: 2, abs: 2 } },
-];
+].map((k) => ({ ...k, muscles: byHead(k.muscles) }));
 const byId = new Map([...KINDS, ...OTHERS].map((k) => [k.id, k]));
 const chips = new Set(KINDS.map((k) => k.id));
 

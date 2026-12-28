@@ -38,11 +38,12 @@ export function lastOf(move, workouts) {
 // How far back a muscle's sets count when picking today's moves.
 export const WINDOW_DAYS = 7;
 const EVEN = 3; // sets: closer than about one move's worth is a tie, or muscles the tests half cover would never get a move
+const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one step of sets, or the ones for well-worked muscles would never come up
 const SETS_IF_UNSAID = 3; // a free workout logged with the chips doesn't say how many sets
 const share = (role) => ({ 3: 1, 2: 0.5 })[role] ?? 0;
 
-// Today's moves: the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN), then the ones not done for
-// longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
+// Today's moves: the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
+// ones not done for longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
 export function movesFor({ moves, workouts, events = [], settings, place, tests, now = new Date() }) {
@@ -56,7 +57,8 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const out = [];
   while (out.length < MOVES_PER_DAY) {
     const [next] = left.filter((m) => !busy.has(m.system))
-      .map((m) => ({ m, sets: Math.floor(loadOn(m) / EVEN), at: lastOf(m, past)?.at ?? '' }))
+      .map((m) => ({ m, at: lastOf(m, past)?.at ?? '' }))
+      .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
       .sort((a, b) => a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
     out.push(next.m);
@@ -65,6 +67,8 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   }
   return out;
 }
+
+const waited = (at, now) => (at ? Math.min(MOST_WAIT, Math.floor((now - Date.parse(at)) / (WAIT_DAYS * 864e5))) : MOST_WAIT);
 
 const mainMuscles = (move) => Object.entries(musclesOf({ kinds: [move.kind ?? move.id] })).filter(([, n]) => n === 3).map(([g]) => g);
 

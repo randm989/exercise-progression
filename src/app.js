@@ -12,7 +12,7 @@ import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
-import { GROUPS, muscleHeat } from './muscles.js';
+import { ANGLES, GROUPS, muscleHeat } from './muscles.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -221,9 +221,12 @@ function movesSection(place, settings, today) {
     } }, m.name))) : ''];
 }
 
+// The position and bench angle to use, always in view: the same lift from another angle is another lift.
+const stanceLine = (x) => (x.stance ? h('div', { class: 'stance' }, x.stance) : '');
+
 // A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
 function moveCard(move, place, workouts, logged, onClose = null) {
-  const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
+  const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name), stanceLine(move));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
   const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
   const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()), sets = trim?.sets ?? usual;
@@ -258,7 +261,7 @@ function moveCard(move, place, workouts, logged, onClose = null) {
   try_ ? '' : h('div', { class: 'rx-why' }, elsewhere
     ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'the other gym'} you did ${detailOf(elsewhere)}. Start lighter.`
     : 'First time, so start lighter than you think. After this the app suggests a weight.'),
-  move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how)) : '', form,
+  move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how), h('p', {}, 'Did it another way, seated instead of standing or at another bench angle? Log it under “Log a lift with weights”, so each keeps its own numbers.')) : '', form,
   onClose ? h('div', { class: 'links' }, h('span'), h('button', { onclick: onClose }, 'Cancel')) : '');
   return card;
 }
@@ -276,7 +279,7 @@ let liftOpen = null;
 function liftSection(place, workouts) {
   const open = (lift) => { liftOpen = lift; render({ keepScroll: true }); };
   if (liftOpen === 'new') {
-    const name = h('input', { type: 'text', maxlength: '60', placeholder: 'e.g. Cable fly' });
+    const name = h('input', { type: 'text', maxlength: '60', placeholder: 'e.g. Standing shoulder press' });
     const kind = h('select', {}, KINDS.filter((k) => ['legs', 'push', 'pull', 'core', 'other'].includes(k.id)).map((k) => h('option', { value: k.id }, k.label)));
     const next = h('button', { class: 'primary', type: 'submit', disabled: true }, 'Next');
     name.addEventListener('input', () => { next.disabled = !name.value.trim(); });
@@ -449,6 +452,7 @@ function testCard(pick, today, place, settings, events, inPlan) {
   const target = rx?.reps ? '' : targetLine(test, history, { tests: TESTS, events });
   card.append(
     h('div', { class: 'test-name' }, test.name),
+    stanceLine(test),
     statusLine(pick),
     target && pick.status !== 'done' ? h('div', { class: 'target' }, target) : '',
     h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to run it'), h('p', {}, test.how)),
@@ -770,7 +774,7 @@ function renderMuscle() {
   const tests = TESTS.filter((t) => t.muscles?.[focus]).sort((a, b) => b.muscles[focus] - a.muscles[focus]);
   const workouts = store.loadWorkouts();
   const sets = Math.round((muscleSets(events, workouts)[focus] ?? 0) * 10) / 10;
-  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]),
+  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), ANGLES[focus] ? h('p', { class: 'note angle' }, ANGLES[focus]) : '',
     h('p', { class: 'note' }, `${sets} set${sets === 1 ? '' : 's'} in the last 7 days, warm-ups counted as half. The app picks practice moves for the muscles with the fewest.`), h('ul', {}, [...tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),

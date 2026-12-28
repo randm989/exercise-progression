@@ -3,9 +3,23 @@
 import { musclesOf } from './workouts.js';
 
 export const GROUPS = {
-  chest: 'Chest', frontDelts: 'Front shoulders', rearDelts: 'Rear shoulders', upperBack: 'Upper back', lats: 'Lats',
-  lowerBack: 'Lower back', abs: 'Abs', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms and grip',
-  glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves',
+  chestUpper: 'Upper chest', chestLower: 'Middle and lower chest', frontDelts: 'Front shoulders', sideDelts: 'Side shoulders', rearDelts: 'Rear shoulders', upperBack: 'Upper back', lats: 'Lats',
+  lowerBack: 'Lower back', abs: 'Abs', bicepsLong: 'Biceps, long head', bicepsShort: 'Biceps, short head',
+  tricepsLong: 'Triceps, long head', tricepsLateral: 'Triceps, outer head', forearms: 'Forearms and grip',
+  glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', gastrocnemius: 'Calves, upper (gastrocnemius)',
+  soleus: 'Calves, lower (soleus)',
+};
+// Which position works a part the most, for the ones where it matters. Where the evidence comes from: docs/tests.md.
+export const ANGLES = {
+  chestUpper: 'Pressing on a 30° bench works it more than a flat one.',
+  chestLower: 'A flat bench works it best.',
+  sideDelts: 'Raising your arms out to the sides works it best. Presses only help.',
+  bicepsLong: 'The outer half. Works from a stretch when your arms hang behind you, as on an incline bench.',
+  bicepsShort: 'The inner half. Does more with your arms in front of you, as on a preacher pad.',
+  tricepsLong: 'The inner back of the arm. Works best with your arms overhead. Presses train it less.',
+  tricepsLateral: 'The outer back of the arm. Any press or triceps move works it.',
+  gastrocnemius: 'Only works hard with your knees straight, as in a standing raise.',
+  soleus: 'Works with your knees straight or bent. A seated raise leaves the work to it.',
 };
 const FADE_DAYS = 42;
 
