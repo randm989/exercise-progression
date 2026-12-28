@@ -5,7 +5,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, hasWarmups, lastHere, lastOf, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from './moves.js';
+import { freeLift, hasWarmups, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runIntervals, runTimer } from './timer.js';
@@ -210,10 +210,11 @@ function movesSection(place, settings, today) {
   if (moveAdded.day !== day) moveAdded = { day, ids: [] };
   const doneToday = (m) => workouts.filter((w) => w.kinds.includes(m.id) && localDay(w.at) === day);
   const planned = today.isTestDay ? movesFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place, tests: today.tests.map((p) => p.test) }) : [];
-  const show = MOVES.filter((m) => planned.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
+  const light = today.isTestDay ? lightFor({ moves: MOVES, workouts, settings, place }) : [];
+  const show = MOVES.filter((m) => planned.includes(m) || light.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for the muscles, and the parts of them, that need work most. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for the muscles, and the parts of them, that need work most, plus a light one for the rotator cuff. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
     others.length ? h('div', { class: 'add-moves', role: 'group', 'aria-label': 'Add a move' }, others.map((m) => h('button', { class: 'chip', onclick: () => {
       moveAdded.ids.push(m.id);

@@ -4,7 +4,7 @@ import { HEADS } from './catalog.js';
 import { musclesOf } from './workouts.js';
 
 export const GROUPS = {
-  chestUpper: 'Upper chest', chestLower: 'Middle and lower chest', frontDelts: 'Front shoulders', sideDelts: 'Side shoulders', rearDelts: 'Rear shoulders', upperBack: 'Upper back', lats: 'Lats',
+  chestUpper: 'Upper chest', chestLower: 'Middle and lower chest', frontDelts: 'Front shoulders', sideDelts: 'Side shoulders', rearDelts: 'Rear shoulders', rotatorCuff: 'Rotator cuff', upperBack: 'Upper back', lats: 'Lats',
   lowerBack: 'Lower back', abs: 'Abs', bicepsLong: 'Biceps, long head', bicepsShort: 'Biceps, short head',
   tricepsLong: 'Triceps, long head', tricepsLateral: 'Triceps, outer head', forearms: 'Forearms and grip',
   glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', gastrocnemius: 'Calves, upper (gastrocnemius)',
@@ -15,6 +15,7 @@ export const ANGLES = {
   chestUpper: 'Pressing on a 30° bench works it more than a flat one.',
   chestLower: 'A flat bench works it best.',
   sideDelts: 'Raising your arms out to the sides works it best. Presses only help.',
+  rotatorCuff: 'Small muscles on the shoulder blade that steady the shoulder. Light turning-out work trains them, best done after your presses.',
   bicepsLong: 'The outer half. Works from a stretch when your arms hang behind you, as on an incline bench.',
   bicepsShort: 'The inner half. Does more with your arms in front of you, as on a preacher pad.',
   tricepsLong: 'The inner back of the arm. Works best with your arms overhead. Presses train it less.',

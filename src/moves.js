@@ -53,7 +53,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const busy = new Set(tests.map((t) => t.system));
   const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
   const loadOn = (m) => mean(mainMuscles(m).map((g) => load[g] ?? 0));
-  const left = moves.filter((m) => placesFor(m, settings).includes(place));
+  const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place));
   const out = [];
   while (out.length < MOVES_PER_DAY) {
     const [next] = left.filter((m) => !busy.has(m.system))
@@ -70,6 +70,13 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
     add(load, m.muscles, m.sets);
   }
   return out;
+}
+
+// The day's small extra on top of the two moves: rotator cuff work, light enough not to need a slot (move.light). The one
+// done longest ago, by the days before today, so logging it doesn't bring up the other.
+export function lightFor({ moves, workouts, settings, place, now = new Date() }) {
+  const past = workouts.filter((w) => localDay(w.at) < localDay(now)), at = (m) => lastOf(m, past)?.at ?? '';
+  return moves.filter((m) => m.light && placesFor(m, settings).includes(place)).sort((a, b) => at(a).localeCompare(at(b))).slice(0, 1);
 }
 
 const waited = (at, now) => (at ? Math.min(MOST_WAIT, Math.floor((now - Date.parse(at)) / (WAIT_DAYS * 864e5))) : MOST_WAIT);
@@ -115,6 +122,7 @@ export function suggest(move, last, now = new Date()) {
     return out(w, Math.min(reps, low), `${away} days since last time, so ease back in`);
   }
   if (best === null) return out(weight, reps, 'Same as last time');
+  if (move.light) return suggestLight(move, { reps, weight, left, high, away }, out);
   if (left === 0) {
     const w = weight - move.step;
     return w >= move.min ? out(w, repsAt(w), 'Nothing left last time, so lighter')
@@ -129,6 +137,18 @@ export function suggest(move, last, now = new Date()) {
   }
   const more = Math.min(high, reps + (left >= MOST_LEFT ? 2 : 1));
   return out(weight, more, `${left >= MOST_LEFT ? '4 or more' : left} left last time, so ${more - reps === 1 ? 'one more rep' : 'two more reps'}`);
+}
+
+// Light moves stay light: fewer than 2 left is too heavy, 2 or 3 is the same again, and 4 or more adds a rep. The weight
+// never goes up by itself, since one step on a cable is a big jump for a small muscle.
+function suggestLight(move, { reps, weight, left, high, away }, out) {
+  if (left < 2) {
+    return weight - move.step >= move.min ? out(weight - move.step, reps, 'That was too heavy for light work, so lighter')
+      : out(weight, Math.max(1, reps - LEAVE), 'That was too heavy for light work, so fewer reps');
+  }
+  if (left < MOST_LEFT || away > NO_INCREASE_AFTER_DAYS) return out(weight, reps, 'The same again, to keep it light');
+  if (reps < high) return out(weight, reps + 1, '4 or more left last time, so one more rep');
+  return out(weight, reps, 'The same again. Go up only if this feels like nothing');
 }
 
 // A test's own set counts as one, and each warm-up as half, since a warm-up stops far from failure. The numbers are our pick.

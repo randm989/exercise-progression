@@ -151,6 +151,18 @@ Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to
 | Incline curl leans to the long head, preacher to the short | Anatomy: the long head crosses the shoulder. [The one direct comparison](https://ro.ecu.edu.au/ecuworks2022-2026/5817) measured height, not heads: incline grew the upper part more, preacher the lower |
 | Lateral raise for the side shoulders | Anatomy, no study checked |
 
+## Rotator cuff, a light extra
+
+Josh, 2026-12-28: include rotator cuff work, since it doesn't tire him out. Cable external rotation and face pulls (`light` in the catalog)
+take turns as one extra each test day, on top of the two moves (`lightFor` in `src/moves.js`).
+
+- 2 sets of 15 to 20, with 4 or more left, after pressing: these muscles steady the shoulder, so tiring them first makes presses worse.
+- The app adds reps but never weight. Fewer than 2 left counts as too heavy.
+- The rotator cuff is its own area in the set counts and on the 3D body, drawn on the shoulder blade.
+- [Ha 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3655748), 30 healthy students, 1 kg: standing external rotation worked the
+  infraspinatus at about 26% of its maximum, lying on the side about 43%. Standing at a cable is our pick for being quick
+  to set up. Lying on the side with a small dumbbell is the stronger option if it ever needs more. Face pulls: no study checked.
+
 ## Gyms
 
 Josh, 2026-12-28: he trains at more than one gym, so each has its own equipment list ([gyms.md](gyms.md)) and the app only suggests what the

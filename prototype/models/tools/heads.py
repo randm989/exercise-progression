@@ -51,9 +51,12 @@ new[(label == 'calves') & (y > 0.27)], new[(label == 'calves') & (y <= 0.27)] = 
 delt = np.isin(label, ['frontDelts', 'rearDelts'])
 centre = (z[delt].min() + z[delt].max()) / 2
 new[delt & (np.abs(z - centre) < 0.034) & (x > 0.2)] = 'sideDelts'
+# The rotator cuff shows on the shoulder blade, below its ridge (infraspinatus and teres minor).
+new[np.isin(label, ['upperBack', 'lats']) & (x > 0.065) & (x < 0.19) & (y > 1.27) & (y < 1.39)] = 'rotatorCuff'
 
 names = [m for g in old for m in SPLIT.get(g, [g])]
 names.insert(names.index('rearDelts'), 'sideDelts')
+names.insert(names.index('upperBack'), 'rotatorCuff')
 data[at:at + len(P)] = bytes(names.index(m) for m in new)
 mesh['extras']['muscleGroups'] = names
 js = json.dumps(j, separators=(',', ':')).encode()
