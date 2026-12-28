@@ -1,0 +1,94 @@
+// How tired and how recently trained each muscle is, from what was logged: blue is cold, green is ready, red needs rest.
+// Josh, 2026-12-28: strain is how recent, how much and how hard, not recency alone. Two running totals per muscle:
+//   fatigue: sets x how close to failure x reps, gone within days. Too much of it left means red.
+//   work:    sets, fading over about a week. Too little of it left means blue.
+// The studies behind the numbers, and which ones are our own judgment: docs/tests.md, "Strain colors". Change them here.
+import { testById } from './catalog.js';
+import { warmups } from './coach.js';
+import { loadOf, rounder } from './prescribe.js';
+import { musclesOf } from './workouts.js';
+
+export const TUNING = {
+  // What a set costs by reps left in the tank, next to one to failure.
+  cost: [1, 0.52, 0.42, 0.32, 0.25],
+  warmupCost: 0.15,
+  fatigueHalfLife: 24, // hours
+  tooTired: 1.2, // red from here, in sets to failure
+  workHalfLife: 96, // hours
+  enoughWork: 1, // blue below this many sets
+  leftIfUnsaid: 2,
+  setsIfUnsaid: 3, // a free workout logged with the chips doesn't say how many sets
+  hardCardio: 3, easyCardio: 1, jump: 0.5, // sets to failure that a row, run or jump test counts as
+};
+
+// A main muscle gets the whole set, a secondary one half, a minor one nothing.
+export const share = (role) => ({ 3: 1, 2: 0.5 })[role] ?? 0;
+
+// A test's own set counts as one, and each warm-up as half a set of work, since it stops far from failure.
+export const WARMUP_SHARE = 0.5;
+export const hasWarmups = (test) => test.kind === 'e1rm' || test.kind === 'reps'; // tests done as sets, so warm-ups are asked for
+
+// Warm-up sets behind a result: the number he tapped, else the ones the card suggested for that weight.
+function warmupsBefore(test, e) {
+  return e.inputs?.warmup_sets ?? (test.kind === 'e1rm' ? warmups(loadOf(e), rounder(test, e)).length : 0);
+}
+export const testSets = (test, e) => 1 + (hasWarmups(test) ? WARMUP_SHARE * warmupsBefore(test, e) : 0);
+
+const costOf = (left, reps) => TUNING.cost[Math.min(left, TUNING.cost.length - 1)] * Math.min(1.2, Math.max(0.6, Math.sqrt(reps / 10)));
+
+// One logged thing as { at, muscles, work, fatigue, guessed }, work in sets and fatigue in sets to failure.
+function fromTest(e) {
+  const t = testById(e.test);
+  if (!t) return null;
+  const out = { at: e.at, muscles: t.muscles, work: testSets(t, e), guessed: false };
+  if (!hasWarmups(t)) {
+    const hold = t.kind === 'seconds' || t.kind === 'hold';
+    const cost = hold ? 1 : t.axis === 'stamina' ? (t.effort === 'max' ? TUNING.hardCardio : TUNING.easyCardio) : TUNING.jump;
+    return { ...out, fatigue: cost, guessed: t.axis === 'stamina' };
+  }
+  const reps = t.kind === 'reps' ? e.value : e.inputs?.reps ?? 5, left = t.kind === 'reps' ? 0 : e.inputs?.reps_in_reserve;
+  return { ...out, fatigue: costOf(left ?? TUNING.leftIfUnsaid, reps) + TUNING.warmupCost * warmupsBefore(t, e), guessed: left === undefined };
+}
+function fromWorkout(w) {
+  const sets = w.sets ?? TUNING.setsIfUnsaid;
+  return { at: w.at, muscles: musclesOf(w), work: sets, fatigue: sets * costOf(w.reps_in_reserve ?? TUNING.leftIfUnsaid, w.reps ?? 10),
+    guessed: w.sets === undefined || w.reps_in_reserve === undefined };
+}
+const logged = (events, workouts) => [...events.map(fromTest).filter(Boolean), ...workouts.map(fromWorkout)];
+
+// Sets each muscle has had in the last `days`, warm-ups included. A test that isn't done in sets (a row, a hang) counts as one.
+export function setsIn(days, events, workouts, now) {
+  const load = {};
+  for (const x of logged(events, workouts)) if (+now - Date.parse(x.at) < days * 864e5) add(load, x.muscles, x.work);
+  return load;
+}
+export function add(load, muscles, sets) {
+  for (const [g, role] of Object.entries(muscles ?? {})) load[g] = (load[g] ?? 0) + sets * share(role);
+}
+
+const NONE = { state: 'cold', fatigue: 0, work: 0, hours: null, guessed: false };
+export const strainOf = (strain, muscle) => strain[muscle] ?? NONE;
+
+// Per muscle: { state: 'cold' | 'ready' | 'tired', fatigue, work, hours, guessed }. fatigue and work are 1 at their limits.
+// hours: until a tired one is ready, or a ready one goes cold. guessed: something recent didn't say how much or how hard.
+export function muscleStrain(events, workouts, now = new Date()) {
+  const out = {};
+  for (const x of logged(events, workouts)) {
+    const ago = (+now - Date.parse(x.at)) / 36e5;
+    if (ago < 0) continue;
+    const tired = x.fatigue * 2 ** (-ago / TUNING.fatigueHalfLife) / TUNING.tooTired, work = x.work * 2 ** (-ago / TUNING.workHalfLife) / TUNING.enoughWork;
+    for (const [g, role] of Object.entries(x.muscles)) {
+      const part = share(role);
+      if (!part) continue;
+      const m = (out[g] ??= { ...NONE });
+      m.fatigue += tired * part;
+      m.work += work * part;
+      m.guessed ||= x.guessed && work * part > 0.1; // too old to matter otherwise
+    }
+  }
+  for (const m of Object.values(out)) {
+    m.state = m.fatigue >= 1 ? 'tired' : m.work >= 1 ? 'ready' : 'cold';
+    m.hours = m.state === 'tired' ? TUNING.fatigueHalfLife * Math.log2(m.fatigue) : m.state === 'ready' ? TUNING.workHalfLife * Math.log2(m.work) : null;
+  }
+  return out;
+}

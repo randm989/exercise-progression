@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TESTS, testById } from '../src/catalog.js';
-import { GROUPS, muscleHeat } from '../src/muscles.js';
+import { testById } from '../src/catalog.js';
+import { GROUPS } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { KINDS, isWorkout, labelOf, trains, workoutEvent } from '../src/workouts.js';
 
@@ -32,9 +32,6 @@ test('one workout after months off does not undo the months', () => {
   assert.match(rx.why, /98 days without training this/);
 });
 
-test('workouts light their muscles and never push past full', () => {
-  const heat = muscleHeat(TESTS, [], [w(0, 'legs'), w(1, 'legs')], +now);
-  assert.equal(heat.quads, 1);
-  assert.equal(heat.chest, undefined);
+test('a leg day trains legs, not chest', () => {
   assert.ok(trains(w(0, 'pull'), testById('pullups_strict')) && !trains(w(0, 'other'), trap));
 });

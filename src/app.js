@@ -5,14 +5,15 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, hasWarmups, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from './moves.js';
+import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
+import { hasWarmups, muscleStrain, strainOf } from './strain.js';
 import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
-import { ANGLES, GROUPS, muscleHeat, targets } from './muscles.js';
+import { ANGLES, GROUPS, STATES, strainText, targets } from './muscles.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -210,11 +211,14 @@ function movesSection(place, settings, today) {
   if (moveAdded.day !== day) moveAdded = { day, ids: [] };
   const doneToday = (m) => workouts.filter((w) => w.kinds.includes(m.id) && localDay(w.at) === day);
   const planned = today.isTestDay ? movesFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place, tests: today.tests.map((p) => p.test) }) : [];
-  const light = today.isTestDay ? lightFor({ moves: MOVES, workouts, settings, place }) : [];
-  const show = MOVES.filter((m) => planned.includes(m) || light.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
+  const light = today.isTestDay ? lightFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place }) : [];
+  // Today's own work can tap a muscle out too, and then its suggestion goes. One he adds himself stays, with a warning.
+  const strain = muscleStrain(store.loadEvents(), workouts);
+  const fresh = (m) => !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired');
+  const show = MOVES.filter((m) => ((planned.includes(m) || light.includes(m)) && fresh(m)) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for the muscles, and the parts of them, that need work most, plus a light one for the rotator cuff. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for cold muscles first, and never for one that’s tapped out, plus a light one for the rotator cuff. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
     others.length ? h('div', { class: 'add-moves', role: 'group', 'aria-label': 'Add a move' }, others.map((m) => h('button', { class: 'chip', onclick: () => {
       moveAdded.ids.push(m.id);
@@ -228,9 +232,10 @@ const stanceLine = (x) => (x.stance ? h('div', { class: 'stance' }, x.stance) : 
 // Which muscle or head a move is for and how much work that has had, then the setup and what sets it apart from the other ways.
 function setupLines(move, workouts) {
   if (!move.stance) return '';
-  const main = targets(mainMuscles(move), muscleSets(store.loadEvents(), workouts));
+  const events = store.loadEvents(), main = targets(mainMuscles(move), muscleSets(events, workouts), muscleStrain(events, workouts));
   return h('div', { class: 'setup' },
-    main.map((t) => { const n = Math.round(t.sets * 10) / 10; return h('div', { class: 'for' }, `For: ${t.name}`, h('small', {}, `${n} set${n === 1 ? '' : 's'} in the last 7 days`)); }),
+    main.map((t) => { const n = Math.round(t.sets * 10) / 10; return h('div', { class: `for ${t.state}` }, `For: ${t.name}`, h('small', {}, `${{ cold: 'cold', ready: 'ready', tired: 'tapped out' }[t.state]} · ${n} set${n === 1 ? '' : 's'} in 7 days`)); }),
+    main.some((t) => t.state === 'tired') ? h('div', { class: 'apart' }, 'It has had enough for now, so leave this for another day.') : '',
     h('div', { class: 'stance' }, h('b', {}, 'Set up: '), move.stance),
     move.apart ? h('div', { class: 'apart' }, move.apart) : '');
 }
@@ -768,7 +773,7 @@ function bodyView() {
     // The 3D engine and the model are most of the app's weight, so they load here and not at launch.
     import('./body.js').then(({ mountBody }) => {
       body.view = mountBody(stage, { onSelect: (g) => { focus = g; renderMuscle(); } });
-      body.view.setHeat(muscleHeat(TESTS, store.loadEvents(), store.loadWorkouts()));
+      body.view.setStrain(muscleStrain(store.loadEvents(), store.loadWorkouts()));
       if (tab !== 'progress') body.view.pause();
     }).catch(() => { stage.append(h('p', { class: 'note' }, 'The 3D body could not load.')); });
   }
@@ -779,15 +784,19 @@ function renderMuscle() {
   const events = store.loadEvents();
   const { panel } = body;
   if (!focus) {
-    panel.replaceChildren(h('p', { class: 'note' }, 'Tap a muscle to see the tests that work it. Brighter means a test or workout worked it more recently, fading over 6 weeks.'));
+    panel.replaceChildren(h('div', { class: 'legend' }, Object.entries(STATES).map(([s, text]) => h('span', { class: s }, text))),
+      h('p', { class: 'note' }, 'Tap a muscle for the details. The color comes from how recently, how much and how hard you worked it.'),
+      h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How sure is this?'), h('p', {}, 'It’s an estimate from your log, not a measurement. Sets, reps and reps left come from what you typed. When a workout doesn’t say, the app assumes 3 sets with 2 reps left. How much a warm-up, row or run tires a muscle, and the hours of rest, are estimates too, based on studies of other people. Sleep and soreness aren’t counted, so if a muscle feels worse than its color, go by how it feels.')));
     return;
   }
   const role = ['', 'minor', 'secondary', 'primary'];
   const tests = TESTS.filter((t) => t.muscles?.[focus]).sort((a, b) => b.muscles[focus] - a.muscles[focus]);
   const workouts = store.loadWorkouts();
   const sets = Math.round((muscleSets(events, workouts)[focus] ?? 0) * 10) / 10;
-  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), ANGLES[focus] ? h('p', { class: 'note angle' }, ANGLES[focus]) : '',
-    h('p', { class: 'note' }, `${sets} set${sets === 1 ? '' : 's'} in the last 7 days, warm-ups counted as half. The app picks practice moves for the muscles with the fewest.`), h('ul', {}, [...tests.map((t) => {
+  const now = strainOf(muscleStrain(events, workouts), focus);
+  panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('p', { class: `state ${now.state}` }, strainText(now)),
+    now.guessed ? h('p', { class: 'note' }, 'Partly a guess: something recent didn’t say how many sets or how hard.') : '', ANGLES[focus] ? h('p', { class: 'note angle' }, ANGLES[focus]) : '',
+    h('p', { class: 'note' }, `${sets} set${sets === 1 ? '' : 's'} in the last 7 days, warm-ups counted as half. The app picks practice moves for blue muscles first and leaves red ones alone.`), h('ul', {}, [...tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
       last ? h('span', { class: 'dim' }, `${formatValue(t, last.value, last.unit)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
@@ -800,7 +809,7 @@ function renderMuscle() {
 
 function renderProgress() {
   const events = store.loadEvents();
-  body.view?.setHeat(muscleHeat(TESTS, events, store.loadWorkouts()));
+  body.view?.setStrain(muscleStrain(events, store.loadWorkouts()));
   renderMuscle();
   const out = [h('h1', {}, 'Progress'), body.el];
   for (const [axis, label] of Object.entries(AXES)) {
