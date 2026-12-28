@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
-import { freeLift, lastHere, lastOf, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
+import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS, targets } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { isFree, isWorkout, labelOf, workoutEvent } from '../src/workouts.js';
@@ -53,6 +53,25 @@ test('the card can name the head a move is for', () => {
   for (const m of MOVES.filter((x) => x.ways)) assert.ok(m.apart, m.id);
 });
 
+test('rotator cuff work is one light extra that takes turns and never uses a slot', () => {
+  const extra = (log, place = 'gym') => lightFor({ moves: MOVES, workouts: log, settings: {}, place, now }).map((m) => m.id);
+  assert.ok(!pick([]).some((id) => MOVES.find((m) => m.id === id).light));
+  assert.deepEqual(extra([]), ['cable_external_rotation']);
+  assert.deepEqual(extra([did('cable_external_rotation', 2)]), ['face_pull']);
+  assert.deepEqual(extra([did('cable_external_rotation', 2), did('face_pull', 0)]), ['face_pull']);
+  assert.deepEqual(extra([], 'home'), []);
+});
+
+test('light moves add reps only with 4 or more left, and never add weight', () => {
+  const cuff = MOVES.find((m) => m.id === 'cable_external_rotation');
+  const next = (reps, weight_lb, reps_in_reserve) => { const s = suggest(cuff, { at: new Date(now - 3 * 864e5).toISOString(), sets: 2, reps, weight_lb, reps_in_reserve }, now); return [s.sets, s.reps, s.weight]; };
+  assert.deepEqual(next(15, 10, 4), [2, 16, 10]);
+  assert.deepEqual(next(20, 10, 4), [2, 20, 10]);
+  assert.deepEqual(next(15, 10, 2), [2, 15, 10]);
+  assert.deepEqual(next(15, 10, 1), [2, 15, 5]);
+  assert.deepEqual(next(15, 5, 0), [2, 13, 5]);
+});
+
 test('each angle of a lift keeps its own numbers', () => {
   const log = [did('db_curl', 2)];
   assert.equal(lastOf(MOVES.find((m) => m.id === 'incline_curl'), log), null);
@@ -87,7 +106,7 @@ test('over 6 weeks of test days every muscle a move targets gets its turn, calve
     assert.equal(new Set(got.map((m) => m.system)).size, 2);
     log = [...log, ...got.map((m) => workoutEvent({ kinds: [m.id], place: 'gym', at: day, details: { sets: m.sets, reps: 10, weight_lb: 30 } }))];
   }
-  for (const m of MOVES) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 2, m.id);
+  for (const m of MOVES.filter((x) => !x.light)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 2, m.id);
 });
 
 test('moves are whole workout events, but swings never soften a deadlift cut', () => {

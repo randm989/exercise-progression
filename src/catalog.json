@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -874,6 +874,59 @@
         "sideDelts": 3,
         "frontDelts": 1,
         "upperBack": 1
+      }
+    },
+    {
+      "id": "cable_external_rotation",
+      "name": "Cable external rotation",
+      "system": "cuff",
+      "light": true,
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 2,
+      "range": [
+        15,
+        20
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 4 or more reps left. Do it after your presses, not before",
+      "stance": "Standing side-on to a pulley at elbow height, working the arm farther from it, elbow bent at 90° with a rolled towel between it and your side",
+      "apart": "Only your forearm swings, like a door on a hinge, so the rotator cuff does it. If your elbow leaves the towel, the shoulder takes over.",
+      "how": "Start with your forearm across your stomach. Turn it out as far as is comfortable while your elbow stays on the towel, then return for about 2 seconds. Do both arms for each set and log the weight for one. Use the lightest plate; a band works too if the stack starts too heavy. Stop if it hurts.",
+      "muscles": {
+        "rotatorCuff": 3,
+        "rearDelts": 1
+      }
+    },
+    {
+      "id": "face_pull",
+      "name": "Face pull",
+      "system": "cuff",
+      "light": true,
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 2,
+      "range": [
+        15,
+        20
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 4 or more reps left. Do it after your presses, not before",
+      "stance": "Standing, facing a rope on a pulley at face height, one foot back",
+      "apart": "Your elbows stay high and your hands finish beside your ears, which adds the rotator cuff to the rear shoulders. In a row the elbows stay low and the back does the work.",
+      "how": "Pull the rope toward your face and spread the ends apart, turning your hands up and back at the end. Pause for a second, then return for about 2 seconds. If you have to lean back, the weight is too heavy. Stop if it hurts.",
+      "muscles": {
+        "rearDelts": 3,
+        "rotatorCuff": 3,
+        "upperBack": 2
       }
     }
   ]
