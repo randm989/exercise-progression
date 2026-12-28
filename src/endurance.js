@@ -24,9 +24,9 @@ export const DEFAULT_GOAL = 2;
 export const COUNTS_FROM = '2026-12-21'; // the week this shipped; days before it had no goal to miss
 
 export const MACHINES = [
-  { id: 'row', label: 'Rower', places: ['home', 'gym'] },
-  { id: 'run', label: 'Treadmill', places: ['gym'] },
-  { id: 'bike', label: 'Bike', places: ['gym'] },
+  { id: 'row', label: 'Rower', places: ['home', 'gym', 'onelife'] },
+  { id: 'run', label: 'Treadmill', places: ['gym', 'onelife'] },
+  { id: 'bike', label: 'Bike', places: ['gym', 'onelife'] },
   { id: 'ski', label: 'SkiErg', places: ['gym'] },
 ];
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TESTS } from '../src/catalog.js';
-import { planSchedule, localDay, gapDays, restUntil } from '../src/rotation.js';
+import { planSchedule, localDay, gapDays, knowGyms, restUntil } from '../src/rotation.js';
 
 const DAY = 864e5;
 const now = new Date('2026-12-05T18:00:00');
@@ -196,4 +196,11 @@ test('a lone test does not make the next day a rest day, unless one a day is the
   assert.equal(day.tests.length, 3);
   assert.ok(day.tests.every((p) => p.test.effort !== 'max')); // 48 h after the 2k
   assert.equal(plan0({ testsPerDay: 1 }, events).tests.length, 0);
+});
+
+test('old settings learn about Onelife once, and only where it has the equipment', () => {
+  const s = knowGyms({ places: { trapbar_5: ['gym'], row_2k: ['home'], grip_dyno: ['gym'], dead_hang: [] } }, TESTS);
+  assert.deepEqual(s.places, { trapbar_5: ['gym', 'onelife'], row_2k: ['home'], grip_dyno: ['gym'], dead_hang: [] });
+  const off = { ...s, places: { trapbar_5: ['gym'] } };
+  assert.equal(knowGyms(off, TESTS), off);
 });

@@ -27,16 +27,21 @@ export function liftsUsed(workouts) {
   return out;
 }
 
+// What the next weight works from: for a cable or machine (move.perGym) only what was done at this place, since the number on
+// a stack doesn't mean the same from one gym to the next.
+export const lastHere = (move, workouts, place) => lastOf(move, move.perGym ? workouts.filter((w) => w.place === place) : workouts);
+
 export function lastOf(move, workouts) {
   return done(move, workouts).reduce((a, b) => (a && a.at > b.at ? a : b), null);
 }
 
 // How far back a muscle's sets count when picking today's moves.
 export const WINDOW_DAYS = 7;
+const EVEN = 3; // sets: closer than about one move's worth is a tie, or muscles the tests half cover would never get a move
 const SETS_IF_UNSAID = 3; // a free workout logged with the chips doesn't say how many sets
 const share = (role) => ({ 3: 1, 2: 0.5 })[role] ?? 0;
 
-// Today's moves: the ones whose main muscles have had the fewest sets in the last week, then the ones not done for
+// Today's moves: the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN), then the ones not done for
 // longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
@@ -51,7 +56,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const out = [];
   while (out.length < MOVES_PER_DAY) {
     const [next] = left.filter((m) => !busy.has(m.system))
-      .map((m) => ({ m, sets: loadOn(m), at: lastOf(m, past)?.at ?? '' }))
+      .map((m) => ({ m, sets: Math.floor(loadOn(m) / EVEN), at: lastOf(m, past)?.at ?? '' }))
       .sort((a, b) => a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
     out.push(next.m);

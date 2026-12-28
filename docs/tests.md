@@ -113,18 +113,24 @@ never moves the test days.
 ## Practice moves
 
 Josh, 2026-12-26: dumbbell curls, dumbbell shoulder presses and kettlebell swings join the rotation. He added the
-overhead cable triceps press, straight-arm pulldown, straight-arm T-bar shrug, and standing and seated calf raises on
-2026-12-28, so there's a move for each muscle the tests leave out. Their form is too
+overhead cable triceps press, straight-arm pulldown, straight-arm T-bar shrug, standing and seated calf raises,
+reverse hyper (lower back, light and controlled) and cable crunch on 2026-12-28, so there's a move for each muscle the tests leave out. Their form is too
 easy to cheat to grade, so they're in `moves` in the catalog, not `tests`, and nothing about them is ever scored.
 `src/moves.js` picks up to two each test day, by muscle, so every muscle gets its turn (Josh, 2026-12-28; before that it was
 whichever move was done longest ago). It adds up the sets each muscle had in the last 7 days from tests with their
 warm-ups, moves and free workouts, and picks the moves whose main muscles had the fewest, then the ones done longest
-ago. A main muscle gets the full sets and a secondary one half. A free workout logged without sets counts as 3, and a row or
+ago. Counts are compared in steps of 3 sets, so a muscle the tests only half cover still gets its moves. A main muscle gets the full sets and a secondary one half. A free workout logged without sets counts as 3, and a row or
 a hang as 1. It skips any move that repeats a test of the day (no shoulder press after the bench set, no swings after the
 trap bar), and never picks two on one muscle. The rest are buttons under those cards, so any of them
 can be added on any day. The
 card suggests sets, reps and a weight (below), and Josh can change all of it. They light the body and count
 as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a deadlift's strength up.
+
+## Gyms
+
+Josh, 2026-12-28: he trains at more than one gym, so each has its own equipment list ([gyms.md](gyms.md)) and the app only suggests what the
+picked one has. `places` on each test and move says where. Machines and cables (`perGym` on a move, `machine` on a test)
+start fresh at each gym, because the number on a stack doesn't mean the same from one to the next. Free weights carry over.
 
 ## Suggested weights
 

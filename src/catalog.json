@@ -1,12 +1,13 @@
 {
-  "version": 10,
+  "version": 11,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
   },
   "places": {
     "home": "Home",
-    "gym": "Gym"
+    "gym": "Life Time",
+    "onelife": "Onelife"
   },
   "tests": [
     {
@@ -16,7 +17,8 @@
       "kind": "reps",
       "unit": "reps",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -38,7 +40,8 @@
       "kind": "reps",
       "unit": "reps",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -59,7 +62,8 @@
       "kind": "e1rm",
       "unit": "lb",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -87,7 +91,8 @@
       "unit": "lb",
       "perHand": true,
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -111,7 +116,8 @@
       "unit": "lb",
       "machine": true,
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -129,7 +135,8 @@
       "unit": "lb",
       "machine": true,
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -148,7 +155,8 @@
       "unit": "lb",
       "machine": true,
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -169,7 +177,8 @@
       "kind": "seconds",
       "unit": "s",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -188,7 +197,8 @@
       "kind": "seconds",
       "unit": "s",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -208,7 +218,8 @@
       "kind": "hold",
       "unit": "s",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -228,7 +239,8 @@
       "kind": "number",
       "unit": "in",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -264,7 +276,8 @@
       "unit": "time",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -292,7 +305,8 @@
       "unit": "m",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -319,7 +333,8 @@
       "unit": "m",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 7,
       "effort": "low",
@@ -346,7 +361,8 @@
       "unit": "time",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -374,7 +390,8 @@
       "unit": "time",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -402,7 +419,8 @@
       "unit": "time",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -430,7 +448,8 @@
       "unit": "m",
       "places": [
         "home",
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -456,7 +475,8 @@
       "kind": "number",
       "unit": "mi",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "minGapDays": 35,
       "effort": "max",
@@ -477,11 +497,15 @@
       "name": "Dumbbell bicep curls",
       "system": "curl",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "perHand": true,
       "sets": 3,
-      "range": [10, 12],
+      "range": [
+        10,
+        12
+      ],
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
@@ -496,28 +520,37 @@
       "name": "Overhead cable triceps press",
       "system": "triceps",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "sets": 3,
-      "range": [10, 12],
+      "range": [
+        10,
+        12
+      ],
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "how": "Set a rope on a low or shoulder-height pulley and face away from it, one foot forward. Start with your hands behind your head and your elbows pointing forward. Straighten your arms without moving your elbows, then bend them again for about 2 seconds. If your back arches or your elbows flare out, the weight is too heavy.",
       "muscles": {
         "triceps": 3
-      }
+      },
+      "perGym": true
     },
     {
       "id": "db_shoulder_press",
       "name": "Dumbbell shoulder press",
       "system": "press",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "perHand": true,
       "sets": 3,
-      "range": [8, 10],
+      "range": [
+        8,
+        10
+      ],
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
@@ -533,10 +566,14 @@
       "name": "Kettlebell swings",
       "system": "hinge",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "sets": 5,
-      "range": [10, 15],
+      "range": [
+        10,
+        15
+      ],
       "step": 5,
       "min": 10,
       "aim": "Stop each set before the swings slow down",
@@ -554,7 +591,8 @@
       "name": "Straight-arm cable pulldown",
       "system": "pulldown",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "sets": 3,
       "range": [
@@ -569,14 +607,16 @@
         "lats": 3,
         "triceps": 1,
         "abs": 1
-      }
+      },
+      "perGym": true
     },
     {
       "id": "tbar_shrug",
       "name": "T-bar shrug, straight arms",
       "system": "scapular",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "sets": 3,
       "range": [
@@ -591,14 +631,16 @@
         "upperBack": 3,
         "rearDelts": 1,
         "forearms": 1
-      }
+      },
+      "perGym": true
     },
     {
       "id": "standing_calf_raise",
       "name": "Standing calf raise",
       "system": "calf",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "sets": 3,
       "range": [
@@ -611,14 +653,16 @@
       "how": "Put the balls of your feet on the edge of the platform and keep your knees straight. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Don't bounce.",
       "muscles": {
         "calves": 3
-      }
+      },
+      "perGym": true
     },
     {
       "id": "seated_calf_raise",
       "name": "Seated calf raise",
       "system": "calf",
       "places": [
-        "gym"
+        "gym",
+        "onelife"
       ],
       "sets": 3,
       "range": [
@@ -631,6 +675,52 @@
       "how": "Sit with the pad just above your knees and the balls of your feet on the platform. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Bent knees move the work to the deeper calf muscle. Don't bounce.",
       "muscles": {
         "calves": 3
+      },
+      "perGym": true
+    },
+    {
+      "id": "reverse_hyper",
+      "name": "Reverse hyper",
+      "system": "hinge",
+      "places": [
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        12,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 3 or more reps left",
+      "how": "Lie face down with your hips at the edge of the pad and hold the handles. Put your feet in the strap. Raise your legs by squeezing your glutes until they're in line with your body, no higher, then lower for about 2 seconds. Don't let the weight swing you. Start with very little, and stop if your lower back hurts.",
+      "muscles": {
+        "lowerBack": 3,
+        "glutes": 3,
+        "hamstrings": 2
+      }
+    },
+    {
+      "id": "cable_crunch",
+      "name": "Cable crunch",
+      "system": "abs",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "how": "Kneel facing a high pulley and hold the rope beside your head. Keep your hips still and curl your ribs toward your hips, then rise again for about 2 seconds. If your arms pull or your hips rock back, the weight is too heavy.",
+      "muscles": {
+        "abs": 3
       }
     }
   ]
