@@ -52,6 +52,15 @@ export function placesFor(test, settings) {
   return settings.places?.[test.id] ?? test.places;
 }
 
+// Settings saved before Onelife was its own place only knew one gym. A test he allowed there is allowed at Onelife too,
+// when Onelife has the equipment. gyms marks it done, so a choice made since is kept.
+export function knowGyms(settings, tests) {
+  if (settings.gyms) return settings;
+  const places = Object.fromEntries(Object.entries(settings.places ?? {}).map(([id, list]) =>
+    [id, list.includes('gym') && !list.includes('onelife') && tests.find((t) => t.id === id)?.places.includes('onelife') ? [...list, 'onelife'] : list]));
+  return { ...settings, places, gyms: true };
+}
+
 export function gapDays(test, settings) {
   return test.effort === 'max' ? 7 * (settings.maxGapWeeks ?? DEFAULTS.maxGapWeeks) : test.minGapDays;
 }

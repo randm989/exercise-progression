@@ -5,7 +5,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, hasWarmups, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from './moves.js';
+import { freeLift, hasWarmups, lastHere, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runIntervals, runTimer } from './timer.js';
@@ -114,7 +114,7 @@ function renderNext() {
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
   const elsewhere = [...today.tests.filter((p) => !here.includes(p)), ...today.elsewhere];
   if (today.returning && here.some((p) => p.status !== 'done')) out.push(h('p', { class: 'note' }, 'First day back in a while, so nothing all-out today.'));
-  if (!here.length && elsewhere.length) out.push(h('p', { class: 'empty' }, `Nothing due at ${place === 'home' ? 'home' : `the ${PLACES[place].toLowerCase()}`} today.`));
+  if (!here.length && elsewhere.length) out.push(h('p', { class: 'empty' }, `Nothing due at ${placeText(place)} today.`));
   if (!today.tests.length && !elsewhere.length) {
     const next = ahead.length ? `Next tests ${relDay(ahead[0].date).replace('Tomorrow', 'tomorrow')}.` : '';
     out.push(h('p', { class: 'empty' }, today.isTestDay ? 'Nothing left today.' : 'Rest day.', ' ', next));
@@ -125,8 +125,7 @@ function renderNext() {
   }
   for (const p of here) out.push(testCard(p, today, place, settings, events, inPlan));
   if (elsewhere.length) {
-    const other = Object.entries(PLACES).find(([id]) => id !== place)?.[1] ?? '';
-    out.push(h('p', { class: 'note' }, `Due ${other === 'Home' ? 'at home' : `at the ${other.toLowerCase()}`}: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
+    out.push(h('p', { class: 'note' }, `Due elsewhere: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
   }
   const skipped = Object.entries(settings.skips ?? {}).filter(([id, d]) => d === localDay(new Date()) && testById(id)).map(([id]) => id);
   out.push(h('div', { class: 'links extra' },
@@ -184,10 +183,15 @@ function arrivalNote({ place, arrivedAt, placePickedAt }) {
   return [h('p', { class: 'note' }, `Set to ${PLACES[place]} from your drive, ${time}`)];
 }
 
-// Where a planned day can be done: one place that has every test, or both when the day needs both.
+const GYMS = Object.keys(PLACES).filter((id) => id !== 'home');
+const placeText = (id) => (id === 'home' ? 'home' : PLACES[id]);
+
+// Where a planned day can be done: the places that have every test.
 function whereFor(picks, settings) {
   const all = Object.keys(PLACES).filter((id) => picks.every((p) => placesFor(p.test, settings).includes(id)));
-  return (all.length ? all : Object.keys(PLACES)).map((id) => PLACES[id]).join(all.length ? ' or ' : ' and ').replace(/ (or|and) (\w)/, (m, w, c) => ` ${w} ${c.toLowerCase()}`);
+  if (!all.length) return 'More than one place';
+  if (all.length === Object.keys(PLACES).length) return 'Anywhere';
+  return all.length === GYMS.length && !all.includes('home') ? 'Any gym' : all.map((id) => PLACES[id]).join(' or ');
 }
 
 // Saves a workout-type event and redraws, or says on the button that there's no room.
@@ -221,7 +225,7 @@ function movesSection(place, settings, today) {
 function moveCard(move, place, workouts, logged, onClose = null) {
   const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
-  const last = lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
+  const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
   const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()), sets = trim?.sets ?? usual;
   const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
   const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
@@ -251,7 +255,9 @@ function moveCard(move, place, workouts, logged, onClose = null) {
     h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`)) : '',
   trim ? h('div', { class: 'rx-why' }, `${trim.why}.`) : '',
   h('div', { class: 'target' }, move.aim),
-  try_ ? '' : h('div', { class: 'rx-why' }, 'First time, so start lighter than you think. After this the app suggests a weight.'),
+  try_ ? '' : h('div', { class: 'rx-why' }, elsewhere
+    ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'the other gym'} you did ${detailOf(elsewhere)}. Start lighter.`
+    : 'First time, so start lighter than you think. After this the app suggests a weight.'),
   move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how)) : '', form,
   onClose ? h('div', { class: 'links' }, h('span'), h('button', { onclick: onClose }, 'Cancel')) : '');
   return card;
@@ -435,7 +441,8 @@ function testCard(pick, today, place, settings, events, inPlan) {
       test.effort === 'max' ? h('span', { class: 'allout' }, '· All-out, do it last') : null));
   const allHistory = events.filter((e) => e.test === test.id);
   const machines = machinesUsed(allHistory);
-  const machine = test.machine ? machinePick[test.id] ?? machines[0] ?? NEW_MACHINE : null;
+  // Another gym's machine is a different one, so only a machine used here is picked for him. The rest stay in the menu.
+  const machine = test.machine ? machinePick[test.id] ?? machinesUsed(allHistory.filter((e) => e.place === place))[0] ?? NEW_MACHINE : null;
   const history = test.machine ? allHistory.filter((e) => e.inputs?.machine === machine) : allHistory;
   const rx = machine === NEW_MACHINE ? null : prescribe(test, allHistory, new Date(), machine, store.loadWorkouts());
   // A prescribed set of 5 has its own number to look at; an estimated max beside it is one too many.

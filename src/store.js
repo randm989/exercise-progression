@@ -1,6 +1,8 @@
 // Everything lives on the phone, in localStorage. Export makes a JSON backup; import merges by event id.
 // The iPhone app also sends every event to the Mac's event store (sync below); the browser copy doesn't.
+import { MOVES, TESTS } from './catalog.js';
 import { SOURCE, retractEvent } from './events.js';
+import { knowGyms } from './rotation.js';
 import { isWorkout } from './workouts.js';
 
 const EVENTS = 'ep.events';
@@ -120,7 +122,7 @@ export function syncStatus() {
 }
 
 export function loadSettings() {
-  return read(SETTINGS, { place: 'gym', places: {}, pins: {}, skips: {} });
+  return knowGyms(read(SETTINGS, { place: 'gym', places: {}, pins: {}, skips: {} }), [...TESTS, ...MOVES]);
 }
 
 // Settings from a backup, only when this phone has none of its own.

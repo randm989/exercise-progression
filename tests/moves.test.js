@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
-import { freeLift, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
+import { freeLift, lastHere, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { isFree, isWorkout, labelOf, workoutEvent } from '../src/workouts.js';
@@ -28,7 +28,7 @@ test('tests and their warm-ups count as work on their muscles', () => {
   const events = [{ test: 'machine_row_5', at: new Date(now - 2 * 864e5).toISOString(), inputs: { weight: 100, step: 10, warmup_sets: 4 } }];
   assert.deepEqual([muscleSets(events, [], now).lats, muscleSets(events, [], now).biceps], [3, 1.5]);
   const got = movesFor({ moves: MOVES, workouts: [], events, settings: {}, place: 'gym', tests: [], now }).map((m) => m.id);
-  assert.ok(!got.includes('straight_arm_pulldown') && !got.includes('tbar_shrug') && !got.includes('db_curl'));
+  assert.ok(!got.includes('straight_arm_pulldown') && !got.includes('tbar_shrug'));
 });
 
 test('a move that repeats a test of the day waits, and gym moves stay at the gym', () => {
@@ -37,11 +37,11 @@ test('a move that repeats a test of the day waits, and gym moves stay at the gym
   assert.deepEqual(pick([], [], 'home'), []);
 });
 
-test('over 4 weeks of test days every muscle a move targets gets its turn, calves both ways', () => {
+test('over 6 weeks of test days every muscle a move targets gets its turn, calves both ways', () => {
   let log = [];
-  for (let d = 28; d > 0; d -= 2) {
+  for (let d = 42; d > 0; d -= 2) {
     const day = new Date(now - d * 864e5);
-    const got = movesFor({ moves: MOVES, workouts: log, settings: {}, place: 'gym', tests: [], now: day });
+    const got = movesFor({ moves: MOVES, workouts: log, settings: {}, place: 'onelife', tests: [], now: day });
     assert.equal(new Set(got.map((m) => m.system)).size, 2);
     log = [...log, ...got.map((m) => workoutEvent({ kinds: [m.id], place: 'gym', at: day, details: { sets: m.sets, reps: 10, weight_lb: 30 } }))];
   }
@@ -117,4 +117,18 @@ test('other muscles, other days and short sessions are left alone', () => {
 
 test('a shortened day does not lower the usual sets', () => {
   assert.equal(suggest(curl, { ...set(10, 30, 2), sets: 2, usual_sets: 3 }, now).sets, 3);
+});
+
+test('a cable or machine starts fresh at each gym, dumbbells carry over', () => {
+  const log = [did('cable_crunch', 3), did('db_curl', 3)];
+  assert.equal(lastHere(move('cable_crunch'), log, 'onelife'), null);
+  assert.equal(lastHere(move('cable_crunch'), log, 'gym'), log[0]);
+  assert.equal(lastHere(move('db_curl'), log, 'onelife'), log[1]);
+});
+
+test('the reverse hyper is only picked where there is one, and never after the trap bar', () => {
+  const others = MOVES.filter((m) => m.id !== 'reverse_hyper').map((m) => did(m.id, 1));
+  assert.ok(pick(others, [], 'onelife').includes('reverse_hyper'));
+  assert.ok(!pick(others, [], 'gym').includes('reverse_hyper'));
+  assert.ok(!pick(others, ['trapbar_5'], 'onelife').includes('reverse_hyper'));
 });
