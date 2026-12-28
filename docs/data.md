@@ -89,6 +89,9 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
 - `gamify.retract` undoes one change, and the value before it comes back.
 - A new kind of thing needs its fields checked in `mac/events/events.py` and a line here. Nothing else changes.
 
+Since 2026-12-28 what is on the shopping and to-do lists can be kept in Home Assistant. The store passes changes both ways and writes what
+changed there as `thing.set` from `home-assistant` (a person), so readers and writers do nothing different.
+
 `GET /state` (or `?kind=item`) answers every thing as it is now. `GET /errands` answers the items low or out, in the shape
 Game Nav reads. `GET /groceries` is the grocery shopping list. `GET /list` is the page to see and change them by hand. Details: game-nav `docs/shared-store.md`.
 
