@@ -1028,6 +1028,7 @@ function syncNote() {
     : `Couldn't reach the Mac at ${time} (is Tailscale on?). Results are safe here and go next time.`;
 }
 
+try { store.refileGyms(); } catch { /* no room: try again next time */ }
 render();
 syncNow();
 checkArrival();

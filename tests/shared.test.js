@@ -64,3 +64,12 @@ test('an arrival sets the place once; a place picked by hand after it stays', ()
   assert.equal(applyArrival({ place: 'home', placePickedAt: '2026-12-23T16:00:00Z' }, a).place, 'gym');
   assert.equal(applyArrival({ place: 'home' }, null), null);
 });
+
+test('an arrival that says which gym opens on that one, else on the name both share', () => {
+  const two = { ...PLACES, onelife: 'Onelife' };
+  const e = (which) => ({ ...arrived('gym', '2026-12-23T17:00:00Z'), which });
+  assert.equal(latestArrival([e('onelife')], two, now).place, 'onelife');
+  assert.equal(latestArrival([e('elsewhere')], two, now).place, 'gym');
+  assert.equal(latestArrival([e(undefined)], two, now).place, 'gym');
+  assert.equal(latestArrival([e('onelife')], PLACES, now).place, 'gym');
+});
