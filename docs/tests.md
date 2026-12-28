@@ -119,12 +119,34 @@ easy to cheat to grade, so they're in `moves` in the catalog, not `tests`, and n
 `src/moves.js` picks up to two each test day, by muscle, so every muscle gets its turn (Josh, 2026-12-28; before that it was
 whichever move was done longest ago). It adds up the sets each muscle had in the last 7 days from tests with their
 warm-ups, moves and free workouts, and picks the moves whose main muscles had the fewest, then the ones done longest
-ago. Counts are compared in steps of 3 sets, so a muscle the tests only half cover still gets its moves. A main muscle gets the full sets and a secondary one half. A free workout logged without sets counts as 3, and a row or
+ago. Every two weeks a move has waited counts as one step less, up to two, so moves for well-worked muscles come round too. Counts are compared in steps of 3 sets, so a muscle the tests only half cover still gets its moves. A main muscle gets the full sets and a secondary one half. A free workout logged without sets counts as 3, and a row or
 a hang as 1. It skips any move that repeats a test of the day (no shoulder press after the bench set, no swings after the
 trap bar), and never picks two on one muscle. The rest are buttons under those cards, so any of them
 can be added on any day. The
 card suggests sets, reps and a weight (below), and Josh can change all of it. They light the body and count
 as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a deadlift's strength up.
+
+## Stance, bench angle and muscle heads
+
+Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to say the stance and count the parts apart.
+
+- Every test and move has a `stance`, shown on its card under the name: seated or standing, and the bench angle.
+- **Another stance or angle is another lift.** It gets its own id, so its own history and suggestions. Never change the stance of an
+  existing id; add a new one. Standing, incline and preacher curls are three moves. Anything else he logs by name.
+- `byHead` in `src/catalog.js` splits chest (upper, middle and lower), biceps (long, short), triceps (long, outer) and calves
+  (gastrocnemius, soleus). A muscle's number goes to all its parts unless a part has its own. The rotation, the set counts and the 3D
+  body all use the parts. Side shoulders are a muscle of their own.
+- Quads, hamstrings and the back stay whole.
+- The angle shifts the emphasis; it doesn't isolate a head. The 3, 2 and 1 are our estimates.
+
+| Choice | Based on |
+|---|---|
+| Standing calf raise works both parts, seated mostly the soleus | [Kinoshita 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10753835): gastrocnemius grew 9 to 12% standing and about 1% seated, soleus the same |
+| Seated leg curl preferred to lying | [Maeo 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7969179): hamstrings grew 14% against 9% |
+| Incline press for the upper chest | [Chaves 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7449336): thicker upper chest than flat, no difference lower down |
+| Overhead triceps press for the long head | [Maeo 2022](https://pubmed.ncbi.nlm.nih.gov/35819335/), read only in a summary: arms overhead grew the whole triceps more, the long head most |
+| Incline curl leans to the long head, preacher to the short | Anatomy: the long head crosses the shoulder. [The one direct comparison](https://ro.ecu.edu.au/ecuworks2022-2026/5817) measured height, not heads: incline grew the upper part more, preacher the lower |
+| Lateral raise for the side shoulders | Anatomy, no study checked |
 
 ## Gyms
 

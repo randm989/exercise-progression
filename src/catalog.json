@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -23,6 +23,7 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "pull",
+      "stance": "Hanging, palms facing away",
       "how": "Dead hang start, overhand grip, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom. Stop at the first rep that misses either.",
       "muscles": {
         "lats": 3,
@@ -46,6 +47,7 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "pull",
+      "stance": "Hanging, palms facing you, hands shoulder width",
       "how": "Underhand grip, shoulder width, dead hang start, no kip or swing. A rep counts when your chin clears the bar and your arms lock out at the bottom.",
       "muscles": {
         "lats": 3,
@@ -68,6 +70,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "hinge",
+      "stance": "Standing inside the bar, feet about hip width, the same handle height every time",
       "how": "Warm up, then one set of 5. The first time, pick a weight where you could have done 1 or 2 more; after that the app sets it. Every rep stands fully upright. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
       "muscles": {
         "quads": 3,
@@ -101,11 +104,14 @@
         "step": 5,
         "min": 10
       },
+      "stance": "Lying on a flat bench (0°), feet on the floor",
       "how": "Flat bench, feet on the floor. Warm up, then one set of 5. The first time, pick dumbbells you could press 1 or 2 more times; after that the app sets them. Each rep touches the dumbbells to your chest level with no bounce and locks out at the top. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left. The weight is per dumbbell.",
       "muscles": {
         "chest": 3,
+        "chestUpper": 2,
         "frontDelts": 2,
-        "triceps": 2
+        "triceps": 2,
+        "tricepsLong": 1
       }
     },
     {
@@ -122,6 +128,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "knee",
+      "stance": "Seated, back against the pad",
       "how": "Any selectorized or plate-loaded leg extension. Line your knees up with the machine's pivot and set the shin pad just above your ankles; the app keeps your seat and pad settings. Warm up, then one set of 5. Each rep straightens your knees fully, holds a beat at the top, and lowers until the stack nearly touches. No kicking or lifting your hips off the seat. The first time on a machine, pick a weight you could lift 1 or 2 more times; after that the app sets it. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
       "muscles": {
         "quads": 3
@@ -141,10 +148,11 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "hamstring",
+      "stance": "Seated if the gym has one, since it stretches the hamstrings more. Lying is a different machine with its own numbers",
       "how": "Seated or lying leg curl; the machine you log is the one that counts. Line your knees up with the pivot, pad just above your heels; the app keeps your settings. Warm up, then one set of 5. Each rep starts with your legs straight, curls until the machine's stop or as far as your first rep went, holds a beat, and lowers under control. A rep that falls short of the first rep's range doesn't count. No hips coming up. The first time on a machine, pick a weight you could lift 1 or 2 more times; after that the app sets it. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
       "muscles": {
         "hamstrings": 3,
-        "calves": 1
+        "gastrocnemius": 1
       }
     },
     {
@@ -161,6 +169,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "pull",
+      "stance": "Seated, chest on the pad, arms pulling level",
       "how": "A seated row machine with a chest pad (stack or plate-loaded, both arms together). Set the seat so the handles line up with the bottom of your chest; the app keeps your settings. Warm up, then one set of 5. Your chest stays on the pad the whole set. Each rep starts with arms straight, pulls until your elbows are level with your torso, holds a beat, and returns to straight arms. Plate-loaded: log the plates you add, not counting the machine. The first time on a machine, pick a weight you could lift 1 or 2 more times; after that the app sets it. Never grind or go to failure: if the set is too heavy, stop with 1 left and log the reps you got. Log how many reps you had left.",
       "muscles": {
         "upperBack": 3,
@@ -183,6 +192,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
+      "stance": "Hanging, palms facing away, arms straight",
       "how": "Overhand grip, arms straight, feet off the floor. Time from feet up to the moment either hand lets go.",
       "muscles": {
         "forearms": 3,
@@ -203,6 +213,7 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "pull",
+      "stance": "Hanging, palms facing you, chin above the bar",
       "how": "Step or jump up so your chin is above the bar, underhand grip. Time until your chin touches or drops below the bar.",
       "muscles": {
         "biceps": 3,
@@ -224,6 +235,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
+      "stance": "Standing tall, arms straight at your sides",
       "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. The app keeps the weight from your first hold so results compare.",
       "muscles": {
         "forearms": 3,
@@ -245,6 +257,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "jump",
+      "stance": "Standing, feet about hip width",
       "how": "Toes behind a line, two-foot takeoff, no step. Measure from the line to the back of your rearmost heel. Best of 3. A jump only counts if you land without falling back or stepping.",
       "muscles": {
         "glutes": 3,
@@ -263,6 +276,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "grip",
+      "stance": "Standing, arm straight at your side",
       "how": "Best of 3 squeezes per hand, standing, arm at your side. Log the better hand. Off until you have a dynamometer: turn it on in Settings.",
       "muscles": {
         "forearms": 3
@@ -283,6 +297,7 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, drag factor about 110 to 130. Log the time from the PM5.",
       "muscles": {
         "quads": 3,
@@ -311,6 +326,7 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "row",
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, 1:00 timed piece after a full warm-up. Log the distance from the PM5.",
       "muscles": {
         "quads": 3,
@@ -339,6 +355,7 @@
       "minGapDays": 7,
       "effort": "low",
       "system": "row",
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, 20:00 timed piece. Keep the stroke rate at 20 or below the whole way (watch the s/m number). Log the distance. It doesn't count if your rate went over 20 for more than a few strokes.",
       "muscles": {
         "quads": 3,
@@ -368,6 +385,7 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5.",
       "muscles": {
         "quads": 3,
@@ -397,6 +415,7 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, drag factor about 110 to 130, full warm-up first. Log the time from the PM5.",
       "muscles": {
         "quads": 3,
@@ -426,6 +445,7 @@
       "effort": "max",
       "system": "row",
       "lowerIsBetter": true,
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, steady pace you can hold. Log the time from the PM5.",
       "muscles": {
         "quads": 3,
@@ -454,6 +474,7 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "row",
+      "stance": "Seated on the rower, feet strapped in",
       "how": "Concept2, 30:00 timed piece. Log the distance from the PM5.",
       "muscles": {
         "quads": 3,
@@ -481,6 +502,7 @@
       "minGapDays": 35,
       "effort": "max",
       "system": "run",
+      "stance": "Treadmill at 1% incline",
       "how": "Treadmill at 1% incline. Run or walk as far as you can in 12:00, changing speed whenever you like. Log the distance from the treadmill in miles.",
       "muscles": {
         "calves": 3,
@@ -509,7 +531,8 @@
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
-      "how": "Stand tall with your elbows at your sides and palms forward. Curl without swinging your hips, then lower for about 2 seconds. If you have to lean back, the weight is too heavy.",
+      "stance": "Standing, elbows at your sides, palms forward",
+      "how": "Stand tall with your elbows at your sides and palms forward. Curl without swinging your hips, then lower for about 2 seconds. If you have to lean back, the weight is too heavy. This works both heads of the biceps.",
       "muscles": {
         "biceps": 3,
         "forearms": 2
@@ -531,7 +554,8 @@
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
-      "how": "Set a rope on a low or shoulder-height pulley and face away from it, one foot forward. Start with your hands behind your head and your elbows pointing forward. Straighten your arms without moving your elbows, then bend them again for about 2 seconds. If your back arches or your elbows flare out, the weight is too heavy.",
+      "stance": "Standing, facing away from the pulley, one foot forward, elbows up beside your head",
+      "how": "Set a rope on a low or shoulder-height pulley and face away from it, one foot forward. Start with your hands behind your head and your elbows pointing forward. Straighten your arms without moving your elbows, then bend them again for about 2 seconds. If your back arches or your elbows flare out, the weight is too heavy. Arms overhead stretch the long head, which presses train less.",
       "muscles": {
         "triceps": 3
       },
@@ -554,10 +578,13 @@
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
-      "how": "Sit against an upright back pad with your feet flat. Start with the dumbbells at your shoulders, press until your arms are straight, and lower to your shoulders again. Keep your ribs down so your lower back stays on the pad.",
+      "stance": "Seated, backrest one notch back from upright (about 75 to 80°)",
+      "how": "Set the backrest one notch back from upright and sit with your feet flat. Start with the dumbbells at your shoulders, press until your arms are straight, and lower to your shoulders again. Keep your ribs down so your lower back stays on the pad. Leaning back further turns it into a chest press.",
       "muscles": {
         "frontDelts": 3,
+        "sideDelts": 2,
         "triceps": 2,
+        "tricepsLong": 1,
         "upperBack": 1
       }
     },
@@ -577,6 +604,7 @@
       "step": 5,
       "min": 10,
       "aim": "Stop each set before the swings slow down",
+      "stance": "Standing, feet a little wider than your shoulders",
       "how": "Two hands, one kettlebell. Push your hips back with a flat back, then snap them forward so the bell floats to about chest height. Your arms only guide it. Stop the set if your back rounds or takes over.",
       "muscles": {
         "glutes": 3,
@@ -602,6 +630,7 @@
       "step": 5,
       "min": 10,
       "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, facing the pulley, leaning forward a little",
       "how": "Stand facing a high pulley with a bar or rope, leaning forward a little. Keep your arms nearly straight and sweep the bar down to your thighs, then let it rise for about 2 seconds. If your elbows bend or your body rocks, the weight is too heavy.",
       "muscles": {
         "lats": 3,
@@ -626,6 +655,7 @@
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Chest on the pad if there is one, otherwise bent forward with a flat back. Keep to one of them",
       "how": "Also called a Kelso shrug. Set up as for a T-bar row, on the chest pad if there is one. Keep your arms straight and squeeze your shoulder blades together, pause for a second, then let them spread. The movement is only a couple of inches, so start light. Log the plates, not the bar.",
       "muscles": {
         "upperBack": 3,
@@ -650,6 +680,7 @@
       "step": 10,
       "min": 10,
       "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, knees straight",
       "how": "Put the balls of your feet on the edge of the platform and keep your knees straight. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Don't bounce.",
       "muscles": {
         "calves": 3
@@ -672,9 +703,11 @@
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
-      "how": "Sit with the pad just above your knees and the balls of your feet on the platform. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Bent knees move the work to the deeper calf muscle. Don't bounce.",
+      "stance": "Seated, knees bent at 90°",
+      "how": "Sit with the pad just above your knees and the balls of your feet on the platform. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Bent knees take the big calf muscle mostly out of it and leave the work to the soleus, the deeper one. Don't bounce.",
       "muscles": {
-        "calves": 3
+        "calves": 3,
+        "gastrocnemius": 1
       },
       "perGym": true
     },
@@ -694,6 +727,7 @@
       "step": 5,
       "min": 5,
       "aim": "Stop each set with 3 or more reps left",
+      "stance": "Face down, hips at the edge of the pad",
       "how": "Lie face down with your hips at the edge of the pad and hold the handles. Put your feet in the strap. Raise your legs by squeezing your glutes until they're in line with your body, no higher, then lower for about 2 seconds. Don't let the weight swing you. Start with very little, and stop if your lower back hurts.",
       "muscles": {
         "lowerBack": 3,
@@ -718,9 +752,111 @@
       "step": 5,
       "min": 10,
       "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Kneeling, facing the pulley",
       "how": "Kneel facing a high pulley and hold the rope beside your head. Keep your hips still and curl your ribs toward your hips, then rise again for about 2 seconds. If your arms pull or your hips rock back, the weight is too heavy.",
       "muscles": {
         "abs": 3
+      }
+    },
+    {
+      "id": "incline_curl",
+      "name": "Incline dumbbell curls",
+      "system": "curl",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        10,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Lying back on a bench at 45 to 60°, arms hanging straight down",
+      "how": "Set the backrest to 45 to 60° and keep the same notch every time. Lie back with your arms hanging behind your body, palms forward. Curl without letting your elbows drift forward, then lower for about 2 seconds until your arms are straight. The long head starts stretched, so use less weight than standing. If the front of your shoulder hurts, raise the backrest.",
+      "muscles": {
+        "biceps": 3,
+        "bicepsShort": 2,
+        "forearms": 2
+      }
+    },
+    {
+      "id": "preacher_curl",
+      "name": "Preacher curl machine",
+      "system": "curl",
+      "places": [
+        "onelife"
+      ],
+      "sets": 3,
+      "range": [
+        10,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Seated, backs of your upper arms flat on the pad",
+      "how": "Set the seat so your armpits rest at the top of the pad. Curl up, then lower for about 2 seconds until your arms are almost straight, without bouncing at the bottom. With your arms in front, the long head is slack and more of the work falls to the short head and the lower part of the biceps. Log the plates, not the machine.",
+      "muscles": {
+        "biceps": 3,
+        "bicepsLong": 2,
+        "forearms": 2
+      },
+      "perGym": true
+    },
+    {
+      "id": "incline_db_press",
+      "name": "Incline dumbbell press",
+      "system": "press",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        8,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Lying back on a bench at 30°, feet on the floor",
+      "how": "Set the backrest to 30°, usually the first or second notch up from flat, and keep the same notch every time. Start with the dumbbells beside your upper chest, press until your arms are straight, and lower for about 2 seconds. Steeper than 45° turns it into a shoulder press.",
+      "muscles": {
+        "chest": 3,
+        "chestLower": 2,
+        "frontDelts": 2,
+        "triceps": 2,
+        "tricepsLong": 1
+      }
+    },
+    {
+      "id": "lateral_raise",
+      "name": "Dumbbell lateral raise",
+      "system": "raise",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        12,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, arms at your sides, elbows slightly bent",
+      "how": "Raise both arms out to the sides, a little in front of your body, until your hands reach shoulder height, then lower for about 2 seconds. Start very light. If you have to swing or shrug, the weight is too heavy.",
+      "muscles": {
+        "sideDelts": 3,
+        "frontDelts": 1,
+        "upperBack": 1
       }
     }
   ]
