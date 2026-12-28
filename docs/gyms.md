@@ -7,8 +7,8 @@ What each gym has, from photos Josh took. When a new test or move joins `src/cat
 
 | Area | Equipment |
 |---|---|
-| Weight stacks (Life Fitness) | seated press (shoulder or incline), lat pulldown, seated leg press, leg extension, seated leg curl (likely) |
-| Plate-loaded | hack squat, angled leg press, shoulder-pad squat or lunge machine (likely), Life Fitness row and press machines, Arsenal Strength chest-supported row, Hammer Strength preacher curl |
+| Weight stacks (Life Fitness) | seated press (shoulder or incline), lat pulldown, seated leg press, leg extension, seated leg curl |
+| Plate-loaded | hack squat, angled leg press, shoulder-pad squat or lunge machine (likely), Life Fitness row and press machines, Arsenal Strength chest-supported row, a second chest-supported row on rails like a Smith machine, Hammer Strength Nordic curl (hamstrings), Hammer Strength preacher curl |
 | Calves | Matrix standing calf, Hammer Strength seated calf |
 | Free weights | trap bar, barbells, curl bars, racks with pull-up bars, lifting platforms, flat, incline and decline benches, dumbbells, kettlebells |
 | Cables and Smith | cable towers with lat bar, Smith machines |
@@ -16,8 +16,11 @@ What each gym has, from photos Josh took. When a new test or move joins `src/cat
 | Abs and lower back | captain's chair with pull-up bar, ab benches, back extension (likely), reverse hyper, sissy squat stand |
 | Cardio | 2 Concept2 rowers, Rogue air bikes, Matrix upright and recumbent bikes, treadmills |
 
-Not identified, so nothing uses them: a Hammer Strength machine with two large rollers over a split flat pad, and a black plate-loaded machine
-with a small top pad and a foot platform. Not seen: SkiErg, grip dynamometer.
+Josh named the leg curl, the Nordic curl and the row on rails himself. The two rows are different machines, so each gets its own name and
+baseline. The Nordic curl isn't a move yet: it uses body weight, and moves need a weight to log and suggest from. If it's added, start with
+very few reps, lowered slowly and with help, since it leaves beginners very sore.
+
+Not seen: SkiErg, grip dynamometer.
 
 ## Life Time (`gym`), photos of 2026-12-08
 
