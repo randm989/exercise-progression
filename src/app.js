@@ -5,14 +5,14 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, hasWarmups, lastHere, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from './moves.js';
+import { freeLift, hasWarmups, lastHere, lastOf, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
-import { ANGLES, GROUPS, muscleHeat } from './muscles.js';
+import { ANGLES, GROUPS, muscleHeat, targets } from './muscles.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -213,7 +213,7 @@ function movesSection(place, settings, today) {
   const show = MOVES.filter((m) => planned.includes(m) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for the muscles with the least work in the last 7 days. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for the muscles, and the parts of them, that need work most. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
     others.length ? h('div', { class: 'add-moves', role: 'group', 'aria-label': 'Add a move' }, others.map((m) => h('button', { class: 'chip', onclick: () => {
       moveAdded.ids.push(m.id);
@@ -224,10 +224,21 @@ function movesSection(place, settings, today) {
 // The position and bench angle to use, always in view: the same lift from another angle is another lift.
 const stanceLine = (x) => (x.stance ? h('div', { class: 'stance' }, x.stance) : '');
 
+// Which muscle or head a move is for and how much work that has had, then the setup and what sets it apart from the other ways.
+function setupLines(move, workouts) {
+  if (!move.stance) return '';
+  const main = targets(mainMuscles(move), muscleSets(store.loadEvents(), workouts));
+  return h('div', { class: 'setup' },
+    main.map((t) => { const n = Math.round(t.sets * 10) / 10; return h('div', { class: 'for' }, `For: ${t.name}`, h('small', {}, `${n} set${n === 1 ? '' : 's'} in the last 7 days`)); }),
+    h('div', { class: 'stance' }, h('b', {}, 'Set up: '), move.stance),
+    move.apart ? h('div', { class: 'apart' }, move.apart) : '');
+}
+
 // A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
 function moveCard(move, place, workouts, logged, onClose = null) {
-  const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name), stanceLine(move));
+  const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
+  card.append(setupLines(move, workouts));
   const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
   const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()), sets = trim?.sets ?? usual;
   const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };

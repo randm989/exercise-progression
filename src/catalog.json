@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -518,6 +518,7 @@
       "id": "db_curl",
       "name": "Dumbbell bicep curls",
       "system": "curl",
+      "ways": "curl",
       "places": [
         "gym",
         "onelife"
@@ -532,6 +533,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Standing, elbows at your sides, palms forward",
+      "apart": "Arms straight down beside you, which shares the work between both heads. On an incline bench it leans to the long head, on a preacher pad to the short.",
       "how": "Stand tall with your elbows at your sides and palms forward. Curl without swinging your hips, then lower for about 2 seconds. If you have to lean back, the weight is too heavy. This works both heads of the biceps.",
       "muscles": {
         "biceps": 3,
@@ -555,9 +557,11 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Standing, facing away from the pulley, one foot forward, elbows up beside your head",
+      "apart": "Your elbows stay up by your head, which stretches the long head. A pushdown, with your elbows at your sides, doesn’t.",
       "how": "Set a rope on a low or shoulder-height pulley and face away from it, one foot forward. Start with your hands behind your head and your elbows pointing forward. Straighten your arms without moving your elbows, then bend them again for about 2 seconds. If your back arches or your elbows flare out, the weight is too heavy. Arms overhead stretch the long head, which presses train less.",
       "muscles": {
-        "triceps": 3
+        "triceps": 3,
+        "tricepsLateral": 2
       },
       "perGym": true
     },
@@ -579,6 +583,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Seated, backrest one notch back from upright (about 75 to 80°)",
+      "apart": "Nearly upright keeps it on the shoulders. Lean the bench back further and the upper chest takes over. Standing, your legs and lower back join in, so the weights don’t compare.",
       "how": "Set the backrest one notch back from upright and sit with your feet flat. Start with the dumbbells at your shoulders, press until your arms are straight, and lower to your shoulders again. Keep your ribs down so your lower back stays on the pad. Leaning back further turns it into a chest press.",
       "muscles": {
         "frontDelts": 3,
@@ -631,6 +636,7 @@
       "min": 10,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Standing, facing the pulley, leaning forward a little",
+      "apart": "Your elbows stay nearly straight, so the lats do it alone. In a normal pulldown they bend and the biceps help.",
       "how": "Stand facing a high pulley with a bar or rope, leaning forward a little. Keep your arms nearly straight and sweep the bar down to your thighs, then let it rise for about 2 seconds. If your elbows bend or your body rocks, the weight is too heavy.",
       "muscles": {
         "lats": 3,
@@ -656,6 +662,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Chest on the pad if there is one, otherwise bent forward with a flat back. Keep to one of them",
+      "apart": "Your arms stay straight and only the shoulder blades move. In a row the elbows bend and the biceps help.",
       "how": "Also called a Kelso shrug. Set up as for a T-bar row, on the chest pad if there is one. Keep your arms straight and squeeze your shoulder blades together, pause for a second, then let them spread. The movement is only a couple of inches, so start light. Log the plates, not the bar.",
       "muscles": {
         "upperBack": 3,
@@ -668,6 +675,7 @@
       "id": "standing_calf_raise",
       "name": "Standing calf raise",
       "system": "calf",
+      "ways": "calf raise",
       "places": [
         "gym",
         "onelife"
@@ -681,6 +689,7 @@
       "min": 10,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Standing, knees straight",
+      "apart": "Straight knees make both calf muscles work. Bend them and the big upper one mostly drops out.",
       "how": "Put the balls of your feet on the edge of the platform and keep your knees straight. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Don't bounce.",
       "muscles": {
         "calves": 3
@@ -691,6 +700,7 @@
       "id": "seated_calf_raise",
       "name": "Seated calf raise",
       "system": "calf",
+      "ways": "calf raise",
       "places": [
         "gym",
         "onelife"
@@ -704,6 +714,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Seated, knees bent at 90°",
+      "apart": "Bent knees take the big upper calf muscle mostly out, so the soleus does the work. Standing works both.",
       "how": "Sit with the pad just above your knees and the balls of your feet on the platform. Let your heels drop until you feel a stretch, rise as high as you can, and pause for a second at the top. Bent knees take the big calf muscle mostly out of it and leave the work to the soleus, the deeper one. Don't bounce.",
       "muscles": {
         "calves": 3,
@@ -762,6 +773,7 @@
       "id": "incline_curl",
       "name": "Incline dumbbell curls",
       "system": "curl",
+      "ways": "curl",
       "places": [
         "gym",
         "onelife"
@@ -776,6 +788,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Lying back on a bench at 45 to 60°, arms hanging straight down",
+      "apart": "Your upper arms hang behind your body, which stretches the long head. Standing, they hang beside you. If your elbows drift forward, it turns back into a normal curl.",
       "how": "Set the backrest to 45 to 60° and keep the same notch every time. Lie back with your arms hanging behind your body, palms forward. Curl without letting your elbows drift forward, then lower for about 2 seconds until your arms are straight. The long head starts stretched, so use less weight than standing. If the front of your shoulder hurts, raise the backrest.",
       "muscles": {
         "biceps": 3,
@@ -787,6 +800,7 @@
       "id": "preacher_curl",
       "name": "Preacher curl machine",
       "system": "curl",
+      "ways": "curl",
       "places": [
         "onelife"
       ],
@@ -799,6 +813,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Seated, backs of your upper arms flat on the pad",
+      "apart": "Your upper arms stay in front of you on the pad, which slackens the long head and leans the work to the short. Lift them off the pad and that’s lost.",
       "how": "Set the seat so your armpits rest at the top of the pad. Curl up, then lower for about 2 seconds until your arms are almost straight, without bouncing at the bottom. With your arms in front, the long head is slack and more of the work falls to the short head and the lower part of the biceps. Log the plates, not the machine.",
       "muscles": {
         "biceps": 3,
@@ -825,6 +840,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Lying back on a bench at 30°, feet on the floor",
+      "apart": "30° aims it at the upper chest. Flat, as in your bench test, spreads it over the whole chest. Steeper than 45° turns it into a shoulder press.",
       "how": "Set the backrest to 30°, usually the first or second notch up from flat, and keep the same notch every time. Start with the dumbbells beside your upper chest, press until your arms are straight, and lower for about 2 seconds. Steeper than 45° turns it into a shoulder press.",
       "muscles": {
         "chest": 3,
@@ -852,6 +868,7 @@
       "min": 5,
       "aim": "Stop each set with 2 or 3 reps left",
       "stance": "Standing, arms at your sides, elbows slightly bent",
+      "apart": "Your arms go out to the sides. Raised straight in front of you, it moves to the front shoulders.",
       "how": "Raise both arms out to the sides, a little in front of your body, until your hands reach shoulder height, then lower for about 2 seconds. Start very light. If you have to swing or shrug, the weight is too heavy.",
       "muscles": {
         "sideDelts": 3,

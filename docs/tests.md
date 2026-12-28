@@ -136,6 +136,9 @@ Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to
 - `byHead` in `src/catalog.js` splits chest (upper, middle and lower), biceps (long, short), triceps (long, outer) and calves
   (gastrocnemius, soleus). A muscle's number goes to all its parts unless a part has its own. The rotation, the set counts and the 3D
   body all use the parts. Side shoulders are a muscle of their own.
+- The suggested move is picked for the head that needs it (Josh, 2026-12-28). Moves with the same `ways` are ways of doing one lift. When
+  that lift's turn comes, the app picks the way whose main head had the fewest sets. The card names the head, its
+  sets in the last 7 days, the setup, and `apart`: what in the setup makes it different from the other ways.
 - Quads, hamstrings and the back stay whole.
 - The angle shifts the emphasis; it doesn't isolate a head. The 3, 2 and 1 are our estimates.
 
@@ -176,6 +179,7 @@ training sets afterwards. `trimSets` in `src/moves.js`:
 - The test's set counts as 1 and each warm-up as half. If the test only works the move's main muscle second hand (bench
   for triceps), it all counts half. That total, rounded down, comes off the sets of practice moves and free lifts done
   later that day, to no fewer than 2. For example, a bench set with 3 warm-ups takes a triceps press from 3 sets to 2.
+- This goes by the whole muscle, not its heads: a bench set tires the triceps for an overhead press too.
 - Weight and reps don't change, and neither does the test's result or its next weight.
 - The usual number of sets is kept in the log, so a shortened day doesn't lower the next one.
 - The halves and the floor of 2 are our pick, not from a study.

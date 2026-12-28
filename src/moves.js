@@ -1,7 +1,7 @@
 // Practice moves in the rotation: curls, triceps presses, calf raises and so on (moves in catalog.json). Josh likes them, but form is too easy to
 // cheat to grade, so they're logged and never scored. Free lifts are any others he logs with a weight, by name. The app
 // suggests sets, reps and a weight for both, and he can change all of it (his choice, 2026-12-27). Pure, so tests/moves.test.js can drive it. A logged one is an exercise.workout.
-import { testById } from './catalog.js';
+import { HEADS, testById } from './catalog.js';
 import { warmups } from './coach.js';
 import { e1rm } from './measure.js';
 import { LAYOFF, NO_INCREASE_AFTER_DAYS, loadOf, rounder } from './prescribe.js';
@@ -61,16 +61,20 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
       .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
       .sort((a, b) => a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
-    out.push(next.m);
-    busy.add(next.m.system);
-    add(load, next.m.muscles, next.m.sets);
+    // Several ways to do that lift: the one for the head that needs it most, to the set.
+    const need = (m) => loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
+    const m = !next.m.ways ? next.m : left.filter((x) => x.ways === next.m.ways)
+      .sort((a, b) => need(a) - need(b) || (lastOf(a, past)?.at ?? '').localeCompare(lastOf(b, past)?.at ?? ''))[0];
+    out.push(m);
+    busy.add(m.system);
+    add(load, m.muscles, m.sets);
   }
   return out;
 }
 
 const waited = (at, now) => (at ? Math.min(MOST_WAIT, Math.floor((now - Date.parse(at)) / (WAIT_DAYS * 864e5))) : MOST_WAIT);
 
-const mainMuscles = (move) => Object.entries(musclesOf({ kinds: [move.kind ?? move.id] })).filter(([, n]) => n === 3).map(([g]) => g);
+export const mainMuscles = (move) => Object.entries(musclesOf({ kinds: [move.kind ?? move.id] })).filter(([, n]) => n === 3).map(([g]) => g);
 
 function add(load, muscles, sets) {
   for (const [g, role] of Object.entries(muscles ?? {})) load[g] = (load[g] ?? 0) + sets * share(role);
@@ -145,7 +149,8 @@ const testSets = (test, e) => 1 + (hasWarmups(test) ? WARMUP_SHARE * warmupsBefo
 // Fewer sets when today's tests, warm-ups included, already worked this move's main muscles: { sets, usual, why }, or
 // null when nothing changes. usual: the sets it would get on another day. Never the weight or reps, and never below 2 sets.
 export function trimSets(move, usual, events, now = new Date()) {
-  const main = mainMuscles(move);
+  // By the whole muscle: a tired outer head tires a lift for the long head too.
+  const main = mainMuscles(move).flatMap((m) => Object.values(HEADS).find((parts) => parts.includes(m)) ?? [m]);
   let done = 0;
   const names = [];
   for (const e of events) {

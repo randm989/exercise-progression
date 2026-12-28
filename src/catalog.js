@@ -9,7 +9,7 @@ export const PLACES = catalog.places;
 
 // Muscles counted and drawn in parts, since the position decides which part does the work. In catalog.json (and KINDS in
 // workouts.js) a whole muscle's number goes to each of its parts, unless a part has its own: { biceps: 3, bicepsShort: 2 }.
-const HEADS = {
+export const HEADS = {
   chest: ['chestUpper', 'chestLower'], biceps: ['bicepsLong', 'bicepsShort'],
   triceps: ['tricepsLong', 'tricepsLateral'], calves: ['gastrocnemius', 'soleus'],
 };

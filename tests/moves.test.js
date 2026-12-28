@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
-import { freeLift, lastHere, lastOf, liftsUsed, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
-import { GROUPS } from '../src/muscles.js';
+import { freeLift, lastHere, lastOf, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
+import { GROUPS, targets } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { isFree, isWorkout, labelOf, workoutEvent } from '../src/workouts.js';
 
@@ -34,6 +34,23 @@ test('the angle decides which head gets the work', () => {
   // Flat benching leaves the triceps long head behind, so an overhead press still comes up.
   const bench = [{ test: 'db_bench_5', at: new Date(now - 864e5).toISOString(), inputs: { weight: 50, warmup_sets: 4 } }];
   assert.deepEqual([muscleSets(bench, [], now).tricepsLong, muscleSets(bench, [], now).tricepsLateral], [0, 1.5]);
+});
+
+test('between ways of one lift, the head that is behind decides', () => {
+  const only = (ids, log) => movesFor({ moves: MOVES.filter((m) => ids.includes(m.id)), workouts: log, settings: {}, place: 'onelife', tests: [], now }).map((m) => m.id);
+  const curls = ['db_curl', 'incline_curl', 'preacher_curl'], all = (d) => curls.map((id) => did(id, d));
+  assert.deepEqual(only(curls, [...all(9), did('preacher_curl', 2)]), ['incline_curl']);
+  assert.deepEqual(only(curls, [...all(9), did('incline_curl', 2)]), ['preacher_curl']);
+  const calves = ['standing_calf_raise', 'seated_calf_raise'];
+  assert.deepEqual(only(calves, [...calves.map((id) => did(id, 9)), did('seated_calf_raise', 2)]), ['standing_calf_raise']);
+});
+
+test('the card can name the head a move is for', () => {
+  const at = (id, sets = {}) => targets(mainMuscles(MOVES.find((m) => m.id === id)), sets);
+  assert.deepEqual(at('incline_curl', { bicepsLong: 1.5 }), [{ name: 'Biceps, long head', sets: 1.5 }]);
+  assert.deepEqual(at('db_curl', { bicepsLong: 3, bicepsShort: 1 }), [{ name: 'Biceps, both heads', sets: 1 }]);
+  assert.deepEqual(at('kb_swing').map((t) => t.name), ['Glutes', 'Hamstrings']);
+  for (const m of MOVES.filter((x) => x.ways)) assert.ok(m.apart, m.id);
 });
 
 test('each angle of a lift keeps its own numbers', () => {
