@@ -213,8 +213,9 @@ function movesSection(place, settings, today) {
   const planned = today.isTestDay ? movesFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place, tests: today.tests.map((p) => p.test) }) : [];
   const light = today.isTestDay ? lightFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place }) : [];
   // Today's own work can tap a muscle out too, and then its suggestion goes. One he adds himself stays, with a warning.
-  const strain = muscleStrain(store.loadEvents(), workouts);
-  const fresh = (m) => !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired');
+  const fromToday = (list) => list.filter((e) => localDay(e.at) === day);
+  const strain = muscleStrain(store.loadEvents(), workouts), sinceMorning = muscleStrain(fromToday(store.loadEvents()), fromToday(workouts));
+  const fresh = (m) => !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired' || strainOf(sinceMorning, g).tired > 0);
   const show = MOVES.filter((m) => ((planned.includes(m) || light.includes(m)) && fresh(m)) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
@@ -234,7 +235,7 @@ function setupLines(move, workouts) {
   if (!move.stance) return '';
   const events = store.loadEvents(), main = targets(mainMuscles(move), muscleSets(events, workouts), muscleStrain(events, workouts));
   return h('div', { class: 'setup' },
-    main.map((t) => { const n = Math.round(t.sets * 10) / 10; return h('div', { class: `for ${t.state}` }, `For: ${t.name}`, h('small', {}, `${{ cold: 'cold', ready: 'ready', tired: 'tapped out' }[t.state]} · ${n} set${n === 1 ? '' : 's'} in 7 days`)); }),
+    main.map((t) => { const n = Math.round(t.sets * 10) / 10; return h('div', { class: `for ${t.state}` }, `For: ${t.name}`, h('small', {}, `${{ cold: 'cold', ready: 'ready', easing: 'recovering', tired: 'tapped out' }[t.state]} · ${n} set${n === 1 ? '' : 's'} in 7 days`)); }),
     main.some((t) => t.state === 'tired') ? h('div', { class: 'apart' }, 'It has had enough for now, so leave this for another day.') : '',
     h('div', { class: 'stance' }, h('b', {}, 'Set up: '), move.stance),
     move.apart ? h('div', { class: 'apart' }, move.apart) : '');
@@ -784,8 +785,8 @@ function renderMuscle() {
   const events = store.loadEvents();
   const { panel } = body;
   if (!focus) {
-    panel.replaceChildren(h('div', { class: 'legend' }, Object.entries(STATES).map(([s, text]) => h('span', { class: s }, text))),
-      h('p', { class: 'note' }, 'Tap a muscle for the details. The color comes from how recently, how much and how hard you worked it.'),
+    panel.replaceChildren(h('div', { class: 'legend' }, h('div', { class: 'bar' }), Object.values(STATES).map((text) => h('span', {}, text))),
+      h('p', { class: 'note' }, 'Tap a muscle for the details. The color comes from how recently, how much and how hard you worked it, and it changes gradually: red eases to yellow, then green, and green slowly turns blue.'),
       h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How sure is this?'), h('p', {}, 'It’s an estimate from your log, not a measurement. Sets, reps and reps left come from what you typed. When a workout doesn’t say, the app assumes 3 sets with 2 reps left. How much a warm-up, row or run tires a muscle, and the hours of rest, are estimates too, based on studies of other people. Sleep and soreness aren’t counted, so if a muscle feels worse than its color, go by how it feels.')));
     return;
   }
@@ -796,7 +797,7 @@ function renderMuscle() {
   const now = strainOf(muscleStrain(events, workouts), focus);
   panel.replaceChildren(h('div', { class: 'mname' }, GROUPS[focus]), h('p', { class: `state ${now.state}` }, strainText(now)),
     now.guessed ? h('p', { class: 'note' }, 'Partly a guess: something recent didn’t say how many sets or how hard.') : '', ANGLES[focus] ? h('p', { class: 'note angle' }, ANGLES[focus]) : '',
-    h('p', { class: 'note' }, `${sets} set${sets === 1 ? '' : 's'} in the last 7 days, warm-ups counted as half. The app picks practice moves for blue muscles first and leaves red ones alone.`), h('ul', {}, [...tests.map((t) => {
+    h('p', { class: 'note' }, `${sets} set${sets === 1 ? '' : 's'} in the last 7 days, warm-ups counted as half. The app picks practice moves for blue muscles first, yellow ones last, and leaves red ones alone.`), h('ul', {}, [...tests.map((t) => {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
       last ? h('span', { class: 'dim' }, `${formatValue(t, last.value, last.unit)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
