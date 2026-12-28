@@ -2,7 +2,7 @@
 // The iPhone app also sends every event to the Mac's event store (sync below); the browser copy doesn't.
 import { MOVES, TESTS } from './catalog.js';
 import { SOURCE, retractEvent } from './events.js';
-import { knowGyms } from './rotation.js';
+import { knowGyms, localDay } from './rotation.js';
 import { isWorkout } from './workouts.js';
 
 const EVENTS = 'ep.events';
@@ -55,6 +55,7 @@ export function takeIn(incoming) {
   for (const w of incoming) if (isWorkout(w) && !have.has(w.id)) { have.add(w.id); workouts.push(w); }
   saveEvents(events);
   if (workouts.length) localStorage.setItem(WORKOUTS, JSON.stringify([...loadWorkouts(), ...workouts]));
+  refileGyms();
   return added + workouts.length;
 }
 
@@ -73,6 +74,21 @@ export function deleteEvent(id) {
 export function replaceEvent(id, event) {
   saveEvents(loadEvents().map((e) => (e.id === id ? event : e)));
   localStorage.setItem(RETRACTS, JSON.stringify([...read(RETRACTS, []), retractEvent(id)]));
+}
+
+// Before Onelife was its own place everything at a gym was logged as 'gym', and on these days Josh was at Onelife. Refiled
+// as any correction is: a new event, and the old id withdrawn. Finds nothing once done, so it's safe to run again.
+const ONELIFE_DAYS = ['2026-12-26', '2026-12-28'];
+export function refileGyms() {
+  const wrong = (e) => e.place === 'gym' && ONELIFE_DAYS.includes(localDay(e.at));
+  const events = loadEvents(), workouts = loadWorkouts(), old = [...events, ...workouts].filter(wrong);
+  if (!old.length) return 0;
+  const fix = (e) => (wrong(e) ? { ...e, id: crypto.randomUUID(), place: 'onelife' } : e);
+  // Withdrawn first: stopped halfway, the next run still finds them.
+  localStorage.setItem(RETRACTS, JSON.stringify([...read(RETRACTS, []), ...old.map((e) => retractEvent(e.id))]));
+  saveEvents(events.map(fix));
+  localStorage.setItem(WORKOUTS, JSON.stringify(workouts.map(fix)));
+  return old.length;
 }
 
 // Which of the Mac's results this phone lacks, leaving out ones deleted or turned down here.

@@ -50,7 +50,9 @@ export function latestArrival(events, places, now = new Date()) {
     .filter((e) => e?.source === 'game-nav' && e.type === 'drive.arrived' && Date.parse(e.at) >= since && Date.parse(e.at) <= +now + 60e3)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const last = recent.at(-1);
-  return last && Object.hasOwn(places, last.place) ? { place: last.place, at: last.at } : null;
+  // which: the gym, when the Mac was told. An arrival without it, or at one this app doesn't know, goes by place.
+  const place = [last?.which, last?.place].find((p) => typeof p === 'string' && Object.hasOwn(places, p));
+  return place ? { place, at: last.at } : null;
 }
 
 export async function fetchArrival(url, places, now = new Date(), fetchFn = fetch) {

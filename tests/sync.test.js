@@ -76,3 +76,18 @@ test('workouts are kept apart from results, sent to the Mac, and come back with 
   store.deleteWorkout('w');
   assert.equal(store.takeIn([workout]), 0);
 });
+
+test('results from Onelife logged as the gym are refiled once, as corrections', () => {
+  mem.clear();
+  const r = (id, day, place = 'gym') => ({ schema: 's', id, source: 'exercise-progression', type: 'exercise.benchmark', test: 'dead_hang', at: new Date(`2026-12-${day}T15:00:00`).toISOString(), place, value: 40 });
+  store.saveEvents([r('a', 25), r('b', 26), r('c', 26, 'home'), r('d', 28)]);
+  store.addWorkout({ ...r('w', 28), type: 'exercise.workout', kinds: ['push'] });
+  assert.equal(store.refileGyms(), 3);
+  assert.deepEqual(store.loadEvents().map((e) => e.place), ['gym', 'onelife', 'home', 'onelife']);
+  assert.equal(store.loadWorkouts()[0].place, 'onelife');
+  assert.deepEqual([...store.retractedIds()].sort(), ['b', 'd', 'w']);
+  assert.ok(!store.loadEvents().some((e) => ['b', 'd'].includes(e.id)));
+  assert.equal(store.refileGyms(), 0);
+  store.takeIn([r('b', 26), r('n', 28)]); // the old one stays withdrawn; one only the Mac had is refiled too
+  assert.deepEqual(store.loadEvents().map((e) => e.place), ['gym', 'onelife', 'home', 'onelife', 'onelife']);
+});
