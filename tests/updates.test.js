@@ -36,3 +36,13 @@ test('no copy, or a damaged one, changes nothing', () => {
   for (const text of ['', '{', 'null', '{}']) assert.equal(store.takeBack(text), 0);
   assert.equal(store.snapshot(), before);
 });
+
+test('importing into a copy with no history brings the settings too, over ones made here', () => {
+  store.saveSettings({ place: 'home' });
+  assert.equal(store.historySettled(), false);
+  assert.equal(store.adoptSettings({ place: 'onelife' }), false);
+  assert.equal(store.adoptSettings({ place: 'onelife' }, { replace: true }), true);
+  assert.equal(store.loadSettings().place, 'onelife');
+  store.settleHistory();
+  assert.equal(store.historySettled(), true);
+});

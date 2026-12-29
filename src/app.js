@@ -61,7 +61,7 @@ function render({ keepScroll = false } = {}) {
   const y = window.scrollY;
   shownDay = localDay(new Date());
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-  if (tab === 'progress') bodyView(); else body?.view?.pause();
+  if (tab === 'progress' && !(historyMissing() && nothingLogged())) bodyView(); else body?.view?.pause();
   view.replaceChildren(...{ next: renderNext, progress: renderProgress, settings: renderSettings }[tab]());
   window.scrollTo(0, keepScroll ? y : 0);
   updateReminders();
@@ -93,6 +93,7 @@ function renderNext() {
       } }, label)));
   const plan = planSchedule({ tests: TESTS, events, settings, now: new Date(), place, workouts: store.loadWorkouts() });
   const [today, ...ahead] = plan;
+  if (historyMissing() && nothingLogged()) return [h('h1', {}, "Today's tests"), historyCard()];
   const out = [];
 
   // What to train toward: the next exhausting test.
@@ -110,6 +111,7 @@ function renderNext() {
   }
 
   if (backup.length) out.unshift(restoreCard());
+  if (historyMissing()) out.unshift(historyCard());
   if (updateReady) out.unshift(h('div', { class: 'links extra' }, h('span', { class: 'note' }, 'A new version is ready'), h('button', { onclick: useUpdate }, 'Use it now')));
   out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
@@ -148,6 +150,30 @@ function renderNext() {
       h('p', { class: 'note' }, 'The plan moves as you log, skip or miss days'));
   }
   return out;
+}
+
+// The web version can't see the iPhone app's results, and without them every muscle looks unworked and every pick is wrong.
+const historyMissing = () => !hasNative() && !store.historySettled();
+const nothingLogged = () => !store.loadEvents().length && !store.loadWorkouts().length;
+function historyCard() {
+  const msg = h('p', { class: 'note', role: 'status' });
+  return h('section', { class: 'card' },
+    h('div', { class: 'test-name' }, 'Your history isn’t here yet'),
+    h('p', { class: 'rx-why' }, 'This web version doesn’t have the results from the Progress app, so it can’t tell what you should do today.'),
+    h('p', { class: 'rx-why' }, 'In the Progress app, open Settings, tap Export and choose Save to Files. Then import that file here.'),
+    h('label', { class: 'secondary', role: 'button' }, 'Import my history',
+      h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: async (e) => {
+        try {
+          const { events, settings } = JSON.parse(await e.target.files[0].text());
+          const added = store.takeIn(events);
+          if (nothingLogged()) { msg.textContent = 'That file has no results in it. Export again from the Progress app.'; return; }
+          store.adoptSettings(settings, { replace: true });
+          store.settleHistory();
+          render();
+          view.prepend(h('p', { class: 'note', role: 'status' }, `Imported ${added} result${added === 1 ? '' : 's'}.`));
+        } catch { msg.textContent = 'That file is not an export from this app.'; }
+      } })), msg,
+    h('div', { class: 'links' }, h('span'), h('button', { onclick: () => { store.settleHistory(); render(); } }, 'Start without it')));
 }
 
 // When the Mac has results this phone doesn't (a reinstall, a new phone), offers them back. Asks rather than just doing it, because
@@ -821,10 +847,11 @@ function renderMuscle() {
 }
 
 function renderProgress() {
+  if (historyMissing() && nothingLogged()) return [h('h1', {}, 'Progress'), historyCard()];
   const events = store.loadEvents();
   body.view?.setStrain(muscleStrain(events, store.loadWorkouts()));
   renderMuscle();
-  const out = [h('h1', {}, 'Progress'), body.el];
+  const out = [h('h1', {}, 'Progress'), historyMissing() ? historyCard() : null, body.el].filter(Boolean);
   for (const [axis, label] of Object.entries(AXES)) {
     const tests = TESTS.filter((t) => t.axis === axis && events.some((e) => e.test === t.id));
     // A machine test gets one line per machine: loads don't compare across machines.
@@ -1041,7 +1068,8 @@ async function importData(e) {
   try {
     const parsed = JSON.parse(await e.target.files[0].text());
     const added = store.takeIn(parsed.events);
-    const adopted = store.adoptSettings(parsed.settings);
+    const adopted = store.adoptSettings(parsed.settings, { replace: historyMissing() });
+    if (!nothingLogged()) store.settleHistory();
     if (adopted) render({ keepScroll: true });
     syncNow();
     const note = document.getElementById('backup-msg');
