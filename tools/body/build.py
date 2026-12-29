@@ -1,0 +1,140 @@
+"""Builds src/models/body.glb: a skeleton with every muscle as its own solid piece, from BodyParts3D.
+
+  pip install numpy trimesh fast-simplification
+  git clone --depth 1 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D   (1.3 GB)
+  python3 build.py <BodyParts3D>/assets/BodyParts3D_data ../../src/models/body.glb
+
+One mesh per muscle group and side, one for the bones, one for the muscles the app doesn't track ("other").
+Each node's extras say { group, side, dir }: dir is the way the piece lifts off the bone beneath it.
+Positions are int16 (KHR_mesh_quantization), no normals: src/body.js works them out on load.
+"""
+import json, os, re, struct, sys
+import numpy as np, trimesh, fast_simplification
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+HEIGHT = 1.8
+BUDGET = {'muscle': 62000, 'bone': 44000, 'other': 24000}  # triangles
+
+# First match wins. Names are BodyParts3D's, with "left"/"right" taken out.
+GROUPS = [
+    ('chestUpper', r'^clavicular part of pectoralis major'),
+    ('chestLower', r'^(sternocostal|abdominal) part of pectoralis major'),
+    ('frontDelts', r'^clavicular part of deltoid'), ('sideDelts', r'^acromial part of deltoid'),
+    ('rearDelts', r'^spinal part of deltoid'),
+    ('rotatorCuff', r'^(infraspinatus muscle|supraspinatus|teres minor|subscapularis)$'),
+    ('upperBack', r'part of trapezius$|^rhomboid'),
+    ('lats', r'^(latissimus dorsi|teres major)$'),
+    ('lowerBack', r'^(iliocostalis (lumborum|thoracis)|longissimus thoracis|spinalis thoracis|multifidus|quadratus lumborum)$'),
+    ('abs', r'^(rectus abdominis|external oblique|pyramidalis)$'),
+    ('bicepsLong', r'^long head of biceps brachii'), ('bicepsShort', r'^short head of biceps brachii'),
+    ('tricepsLong', r'^long head of triceps'), ('tricepsLateral', r'^(lateral|medial) head of triceps'),
+    ('forearms', r'^(brachioradialis|anconeus|supinator|palmaris longus|pronator quadratus)$|carpi|pronator teres|'
+                 r'^(extensor|flexor) (digitorum|digiti minimi|indicis|pollicis longus|pollicis brevis)$|'
+                 r'^flexor digitorum (profundus|superficialis)|head of flexor digitorum superficialis|^abductor pollicis longus$|'
+                 r'^extensor pollicis'),
+    ('glutes', r'^gluteus'),
+    ('quads', r'^(rectus femoris|vastus \w+)$'),
+    ('hamstrings', r'biceps femoris|^semitendinosus$|^semimembranosus$'),
+    ('gastrocnemius', r'head of gastrocnemius'), ('soleus', r'^soleus$'),
+]
+BONE = (r'vertebra$|^(atlas|axis|sacrum|mandible|manubrium|maxilla|vomer|ethmoid|hyoid bone|xiphoid process|body of sternum)$|'
+        r' bone$| bone of foot$|rib$|costal cartilage$|phalanx|intervertebral disk|tooth$|^(clavicle|scapula|humerus|radius|ulna|'
+        r'femur|tibia|fibula|patella|calcaneus|talus|capitate|hamate|lunate|scaphoid|pisiform|trapezium|trapezoid|triquetral|'
+        r'inferior nasal concha|thyroid cartilage|set of nasal cartilages)$')
+# Skeletal muscle and tendon the app doesn't track: drawn, not coloured. Face and pelvic floor are left out.
+OTHER = (r'^(brachialis|coracobrachialis|serratus anterior|sternocleidomastoid|levator scapulae|pectoralis minor|subclavius|'
+         r'adductor (brevis|longus|magnus|minimus)|gracilis|sartorius|pectineus|tensor fasciae latae|iliotibial tract|'
+         r'iliacus|psoas major|piriformis|tibialis (anterior|posterior)|fibularis \w+|popliteus|plantaris|calcaneal tendon|'
+         r'extensor (digitorum|hallucis) (longus|brevis)|flexor (digitorum|hallucis) longus|flexor digitorum brevis|'
+         r'abductor hallucis|internal oblique|splenius \w+|semispinalis \w+|scalenus \w+|'
+         r'external intercostal muscle|omohyoid|sternohyoid|linea alba|'
+         r'abductor pollicis brevis|opponens pollicis|set of dorsal interossei of (hand|foot)|set of lumbricals of hand|'
+         r'abductor digiti minimi of (hand|foot)|.*head of flexor pollicis brevis|.*head of adductor pollicis|'
+         r'flexor digiti minimi brevis of hand|iliocostalis cervicis|longissimus (cervicis|capitis)|temporalis|'
+         r'superficial part of masseter)$')
+# The way each group lifts off the bones, for the body's left side (x is mirrored for the right): +x out to the side, +z forward.
+LIFT = {
+    'chestUpper': (0.25, 0.1, 1), 'chestLower': (0.25, 0, 1), 'frontDelts': (0.5, 0.15, 0.85), 'sideDelts': (1, 0.15, 0),
+    'rearDelts': (0.5, 0.15, -0.85), 'rotatorCuff': (0.3, 0, -1), 'upperBack': (0.1, 0, -1), 'lats': (0.6, 0, -0.8),
+    'lowerBack': (0.05, 0, -1), 'abs': (0.1, 0, 1), 'bicepsLong': (0.6, 0, 0.8), 'bicepsShort': (0.1, 0, 1),
+    'tricepsLong': (0.1, 0, -1), 'tricepsLateral': (0.8, 0, -0.6), 'forearms': (1, 0, 0), 'glutes': (0.25, 0, -1),
+    'quads': (0.25, 0, 1), 'hamstrings': (0.15, 0, -1), 'gastrocnemius': (0.1, 0, -1), 'soleus': (0.1, 0, -1),
+}
+
+def classify(name):
+    for g, rx in GROUPS:
+        if re.search(rx, name): return g
+    if re.search(BONE, name): return 'bone'
+    if re.search(OTHER, name): return 'other'
+    return None
+
+names = dict(l.rstrip('\n').split('\t') for l in open(os.path.join(SRC, 'parts_list_e.txt')) if '\t' in l)
+parts, skipped = [], []
+for f in sorted(os.listdir(os.path.join(SRC, 'stl'))):
+    full = names[f[:-4]]
+    bare = re.sub(r'\b(left|right) ', '', full)
+    g = classify(bare)
+    if not g: skipped.append(bare); continue
+    m = trimesh.load(os.path.join(SRC, 'stl', f), process=True)
+    m.merge_vertices()
+    parts.append({'name': full, 'group': g, 'v': np.asarray(m.vertices, float), 'f': np.asarray(m.faces), 'area': m.area})
+if '--list' in sys.argv:
+    print('left out:', '; '.join(sorted(set(skipped))))
+
+# BodyParts3D is millimetres, z up, facing -y, the body's left at +x. The app wants metres-ish, y up, facing +z.
+allv = np.vstack([p['v'] for p in parts if p['group'] == 'bone'])
+zmin = min(p['v'][:, 2].min() for p in parts); k = HEIGHT / (allv[:, 2].max() - zmin)
+sacrum = next(p for p in parts if p['name'] == 'sacrum')['v'].mean(0)
+ymid = (allv[:, 1].min() + allv[:, 1].max()) / 2
+def place(v): return np.c_[(v[:, 0] - sacrum[0]) * k, (v[:, 2] - zmin) * k, -(v[:, 1] - ymid) * k]
+
+kind = lambda g: g if g in ('bone', 'other') else 'muscle'
+weight = lambda p: p['area'] ** 0.75  # small bones keep more than their share
+total = {}
+for p in parts: total[kind(p['group'])] = total.get(kind(p['group']), 0) + weight(p)
+for p in parts:
+    want = max(40, int(BUDGET[kind(p['group'])] * weight(p) / total[kind(p['group'])]))
+    v, f = p['v'], p['f']
+    if len(f) > want: v, f = fast_simplification.simplify(v.astype(np.float32), f, target_count=want, agg=7)
+    p['v'], p['f'] = place(np.asarray(v, float)), np.asarray(f)
+    p['side'] = 0 if p['group'] in ('bone', 'other') else (1 if p['v'][:, 0].mean() > 0 else -1)
+
+pieces = {}
+for p in parts: pieces.setdefault((p['group'], p['side']), []).append(p)
+
+Q = 1 / 16000  # one int16 step, in model units
+nodes, meshes, accessors, views, blob = [], [], [], [], bytearray()
+def push(arr, target):
+    while len(blob) % 4: blob.append(0)
+    views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': arr.nbytes, 'target': target})
+    blob.extend(arr.tobytes()); return len(views) - 1
+order = ['bone', 'other'] + [g for g, _ in GROUPS]
+for (g, side), ps in sorted(pieces.items(), key=lambda kv: (order.index(kv[0][0]), kv[0][1])):
+    v = np.vstack([p['v'] for p in ps]); off = np.cumsum([0] + [len(p['v']) for p in ps])
+    f = np.vstack([p['f'] + off[i] for i, p in enumerate(ps)])
+    extras = {'group': g, 'side': side, 'parts': sorted({re.sub(r'\b(left|right) ', '', p['name']) for p in ps})}
+    if side:
+        d = np.array(LIFT[g], float) * [side, 1, 1]
+        extras['dir'] = [round(float(x), 3) for x in d / np.linalg.norm(d)]
+    q = np.round(v / Q).astype(np.int16)
+    idx = f.astype(np.uint16 if len(v) < 65536 else np.uint32).ravel()
+    accessors.append({'bufferView': push(q, 34962), 'componentType': 5122, 'count': len(q), 'type': 'VEC3',
+                      'min': q.min(0).tolist(), 'max': q.max(0).tolist()})
+    accessors.append({'bufferView': push(idx, 34963), 'componentType': 5123 if idx.dtype == np.uint16 else 5125,
+                      'count': len(idx), 'type': 'SCALAR'})
+    meshes.append({'primitives': [{'attributes': {'POSITION': len(accessors) - 2}, 'indices': len(accessors) - 1}]})
+    nodes.append({'name': g + ('' if not side else 'L' if side > 0 else 'R'), 'mesh': len(meshes) - 1, 'scale': [Q, Q, Q], 'extras': extras})
+    print(f"{nodes[-1]['name']:16} {len(v):6} verts {len(f):6} tris  {extras.get('dir', '')}")
+
+gltf = {'asset': {'version': '2.0', 'generator': 'tools/body/build.py',
+                  'copyright': 'BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan. '
+                               'Simplified, regrouped and repositioned; this file is under the same licence.'},
+        'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'],
+        'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes,
+        'accessors': accessors, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
+js = json.dumps(gltf, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+while len(blob) % 4: blob.append(0)
+with open(OUT, 'wb') as o:
+    o.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob)))
+    o.write(struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(blob), 0x004E4942) + bytes(blob))
+print(os.path.getsize(OUT), 'bytes')

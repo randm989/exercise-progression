@@ -27,6 +27,8 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 - `src/shared.js`: what this app tells Game Nav and House View through the Mac's store, and what it reads back.
 - `src/store.js`: on-phone storage, export, and import.
 - `src/app.js`: the three screens (Next, Progress, Settings).
+- `src/body.js`: the 3D body on the Progress tab: a skeleton with each muscle as its own piece, colored by strain.
+  `tools/body/build.py` builds `src/models/body.glb`.
 - `sw.js`: offline cache. Bump `VERSION` whenever a cached file changes.
 
 ## Rules
@@ -42,3 +44,11 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 ## Hosting
 
 GitHub Pages from `main`, repo root. Planned move to private plus native Swift: `docs/native.md`.
+
+## Credits
+
+The body model (`src/models/body.glb`) is made from BodyParts3D, © The Database Center for Life Science, licensed
+under [CC Attribution-Share Alike 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en). It was
+simplified, regrouped by muscle and repositioned by `tools/body/build.py`, and the resulting file is under the same
+licence. Paper: Mitsuhashi N et al., BodyParts3D: 3D structure database for anatomical concepts, Nucleic Acids Res.
+2009, https://doi.org/10.1093/nar/gkn613.
