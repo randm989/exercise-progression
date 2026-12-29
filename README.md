@@ -31,6 +31,8 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
   `tools/body/build.py` builds `src/models/body.glb`.
 - `ios/Exercise/WebUpdates.swift` and `.github/workflows/publish.yml`: a merge to `main` reaches the iPhone app without a
   reinstall. Read `docs/updates.md`.
+- `trial/`: a workout to try by hand at `/trial/`, with made-up numbers: tap to log, swipe to swap, tap a sore muscle, and a body that
+  performs each move (`rig.js`, `moves.js`). It never opens the app's results, and the iPhone app doesn't download it.
 - `sw.js`: offline cache. Bump `VERSION` whenever a cached file changes.
 
 ## Rules
