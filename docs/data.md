@@ -77,7 +77,7 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
   "kind": "item", "thing": "dish-soap", "set": { "name": "Dish soap", "level": "out" } }
 ```
 
-- `kind` is `item`, `chore` or `home`. `thing` is its id: the name in lowercase with dashes, so two writers mean the same thing.
+- `kind` is `item`, `chore`, `note` or `home`. `thing` is its id: the name in lowercase with dashes, so two writers mean the same thing.
 - An item has `name`, `level` (`ok`, `low`, `out`) and `stores` (kinds of store that sell it; left out means grocery, `[]` none).
   It can also have `amount` and `recipe` (what a dish needs of it), `once` (bought for one dish, so removed when bought) and
   `place` (where a photo saw it). A new `level` drops `amount`, `recipe` and `once`.
@@ -89,6 +89,8 @@ overwritten: `thing.set` changes some fields of one thing, and the newest value 
 - A `home` thing is one device or person in the house. It has `state` (one plain word: `open`, `locked`, `away`, `heat`,
   `unknown`), `of` (what it belongs to) and `role`. House View's server writes it on every change. Its changes expire after
   90 days, except the latest of each thing.
+- A `note` is a line on Marin's own list: a `name` of up to 200 characters, on the list until `gone: true`. `ask: true` means the voice list wasn't
+  sure, with what it `heard`. From `say` (a voice button) the event also carries `say` (the recording's id), `heard`, `button` and `was`.
 - `source` says who noticed. `house-view` is a sensor, `pantry-photo` and `house-list-photo` are photos, `house-list-receipt` and `receipt-email` are store receipts, anything else a person.
 - `gamify.retract` undoes one change, and the value before it comes back.
 - A new kind of thing needs its fields checked in `mac/events/events.py` and a line here. Nothing else changes.
