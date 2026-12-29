@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -1140,6 +1140,31 @@
         "biceps": 2,
         "upperBack": 2,
         "forearms": 1
+      }
+    },
+    {
+      "id": "lat_pullover",
+      "name": "Lat pullover machine",
+      "system": "pulldown",
+      "places": [
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        10,
+        12
+      ],
+      "step": 5,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Seated and belted in, back flat on the pad, upper arms on the arm pads",
+      "apart": "The pads push on your upper arms, so your grip and biceps drop out and the lats do the work. A pulldown needs both.",
+      "how": "Set the seat so your shoulders line up with the machine’s pivot, and fasten the belt. Press the foot lever to bring the arm pads forward, set your upper arms on them, rest your hands lightly on the bar, then ease off the lever. Drive your upper arms down until the bar is near your stomach, then let them rise for about 2 seconds, only as far back as feels comfortable. If your lower back lifts off the pad, the weight is too heavy.",
+      "muscles": {
+        "lats": 3,
+        "chest": 1,
+        "abs": 1
       }
     },
     {
