@@ -60,7 +60,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const strain = muscleStrain(before(events), past, now), is = (m, state) => mainMuscles(m).some((g) => strainOf(strain, g).state === state);
   // Today's tests will turn their own main muscles red, so nothing for those either.
   const used = new Set(tests.filter(tires).flatMap((t) => Object.keys(t.muscles).filter((g) => t.muscles[g] === 3)));
-  const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
+  const left = moves.filter((m) => !m.light && !m.onRequest && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   const out = [];
   while (out.length < count) {
@@ -71,7 +71,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
     if (!next) break;
     // Several ways to do that lift: the one for the head that needs it most, to the set.
     const need = (m) => (is(m, 'easing') ? 100 : 0) + loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
-    const m = !next.m.ways ? next.m : left.filter((x) => x.ways === next.m.ways)
+    const m = !next.m.ways ? favored(next.m, left, moves, past) : left.filter((x) => x.ways === next.m.ways)
       .sort((a, b) => need(a) - need(b) || (lastOf(a, past)?.at ?? '').localeCompare(lastOf(b, past)?.at ?? ''))[0];
     out.push(m);
     busy.add(m.system);
@@ -79,6 +79,16 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
     add(planned, m.muscles, m.sets);
   }
   return out;
+}
+
+// Josh's favorite for a system (favored) comes every other time: whenever the last move of that kind was a different one.
+// onRequest moves he likes less: never picked, still there to add.
+function favored(m, left, moves, past) {
+  const fav = left.find((x) => x.favored && x.system === m.system);
+  if (!fav) return m;
+  const at = (x) => lastOf(x, past)?.at ?? '', done = at(fav);
+  if (!done || moves.some((x) => x.system === m.system && at(x) > done)) return fav;
+  return left.filter((x) => x.system === m.system && x !== fav).sort((a, b) => at(a).localeCompare(at(b)))[0] ?? fav;
 }
 
 // The day's small extra on top of the two moves: rotator cuff work, light enough not to need a slot (move.light). The one
@@ -148,8 +158,10 @@ function suggestBodyweight(move, last, now) {
   if (LAYOFF.some(([days]) => away > days)) return out(Math.min(reps, low), `${away} days since last time, so ease back in`);
   if (left === 0) return out(Math.max(1, reps - LEAVE), 'Nothing left last time, so fewer reps');
   if (left === 1 || away > NO_INCREASE_AFTER_DAYS) return out(reps, 'The same again');
+  // Moves that leave you very sore (gentle) climb a rep at a time, and only with plenty left.
+  if (move.gentle && left < MOST_LEFT) return out(reps, 'The same again until you have 4 or more left');
   if (reps >= high) return out(reps, 'Top of the range. Add a little weight, or a harder version, when you like');
-  return out(Math.min(high, reps + (left >= MOST_LEFT ? 2 : 1)), `${left >= MOST_LEFT ? '4 or more' : left} left last time, so a little more`);
+  return out(Math.min(high, reps + (left >= MOST_LEFT && !move.gentle ? 2 : 1)), `${left >= MOST_LEFT ? '4 or more' : left} left last time, so a little more`);
 }
 
 // Light moves stay light: fewer than 2 left is too heavy, 2 or 3 is the same again, and 4 or more adds a rep. The weight
@@ -157,7 +169,7 @@ function suggestBodyweight(move, last, now) {
 function suggestLight(move, { reps, weight, left, high, away }, out) {
   if (left < 2) {
     return weight - move.step >= move.min ? out(weight - move.step, reps, 'That was too heavy for light work, so lighter')
-      : out(weight, Math.max(1, reps - LEAVE), 'That was too heavy for light work, so fewer reps');
+      : out(weight, Math.max(1, reps - (MOST_LEFT - left)), 'That was too heavy for light work, so fewer reps');
   }
   if (left < MOST_LEFT || away > NO_INCREASE_AFTER_DAYS) return out(weight, reps, 'The same again, to keep it light');
   if (reps < high) return out(weight, reps + 1, '4 or more left last time, so one more rep');

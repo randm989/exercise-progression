@@ -75,7 +75,7 @@ test('light moves add reps only with 4 or more left, and never add weight', () =
   assert.deepEqual(next(20, 10, 4), [2, 20, 10]);
   assert.deepEqual(next(15, 10, 2), [2, 15, 10]);
   assert.deepEqual(next(15, 10, 1), [2, 15, 5]);
-  assert.deepEqual(next(15, 5, 0), [2, 13, 5]);
+  assert.deepEqual(next(15, 5, 0), [2, 11, 5]);
 });
 
 test('each angle of a lift keeps its own numbers', () => {
@@ -112,7 +112,7 @@ test('over 6 weeks of test days every muscle a move targets gets its turn, calve
     assert.equal(new Set(got.map((m) => m.system)).size, 3);
     log = [...log, ...got.map((m) => workoutEvent({ kinds: [m.id], place: 'onelife', at: day, details: { sets: m.sets, reps: 10, weight_lb: 30 } }))];
   }
-  for (const m of MOVES.filter((x) => !x.light)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 1, m.id);
+  for (const m of MOVES.filter((x) => !x.light && !x.onRequest)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 1, m.id);
 });
 
 test('moves are whole workout events, but swings never soften a deadlift cut', () => {
@@ -208,8 +208,21 @@ test('body weight moves need no weight and climb in reps', () => {
   const crunch = MOVES.find((m) => m.id === 'ghd_situp');
   const next = (reps, reps_in_reserve, weight_lb) => { const s = suggest(crunch, { at: new Date(now - 3 * 864e5).toISOString(), sets: 2, reps, reps_in_reserve, weight_lb }, now); return [s.sets, s.reps, s.weight]; };
   assert.equal(suggest(crunch, null, now), null);
-  assert.deepEqual(next(8, 4), [2, 10, 0]);
-  assert.deepEqual(next(8, 2), [2, 9, 0]);
+  assert.deepEqual(next(8, 4), [2, 9, 0]);
+  assert.deepEqual(next(8, 2), [2, 8, 0]);
   assert.deepEqual(next(8, 0), [2, 6, 0]);
   assert.deepEqual(next(15, 4, 10), [2, 15, 10]);
+});
+
+test('GHD sit-ups come every other time abs come up, and the machine crunch only when asked for', () => {
+  const abs = MOVES.filter((m) => m.system === 'abs');
+  const next = (...log) => movesFor({ moves: abs, workouts: log, settings: {}, place: 'onelife', tests: [], now }).map((m) => m.id);
+  assert.deepEqual(next(), ['ghd_situp']);
+  assert.deepEqual(next(did('ghd_situp', 5)), ['cable_crunch']);
+  assert.deepEqual(next(did('ghd_situp', 10), did('machine_crunch', 5)), ['ghd_situp']);
+});
+
+test('a light move taken to its limit drops to reps that leave 4', () => {
+  const s = suggest(MOVES.find((m) => m.id === 'cable_external_rotation'), { at: new Date(now - 3 * 864e5).toISOString(), sets: 2, reps: 12, weight_lb: 5, reps_in_reserve: 0 }, now);
+  assert.deepEqual([s.sets, s.reps, s.weight], [2, 8, 5]);
 });

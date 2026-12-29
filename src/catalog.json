@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -712,7 +712,7 @@
       "min": 5,
       "aim": "Stop each set with 3 or more reps left",
       "stance": "Face down, hips at the edge of the pad",
-      "how": "Lie face down with your hips at the edge of the pad and hold the handles. Put your feet in the strap. Raise your legs by squeezing your glutes until they're in line with your body, no higher, then lower for about 2 seconds. Don't let the weight swing you. Start with very little, and stop if your lower back hurts.",
+      "how": "Lie face down with your hips at the edge of the pad and hold the handles. Put your feet in the strap. Log the plates on both sides added together. Raise your legs by squeezing your glutes until they're in line with your body, no higher, then lower for about 2 seconds. Don't let the weight swing you. Start with very little, and stop if your lower back hurts.",
       "muscles": {
         "lowerBack": 3,
         "glutes": 3,
@@ -898,6 +898,7 @@
     },
     {
       "id": "machine_crunch",
+      "onRequest": true,
       "name": "Machine crunch",
       "system": "abs",
       "places": [
@@ -920,6 +921,8 @@
     },
     {
       "id": "ghd_situp",
+      "favored": true,
+      "gentle": true,
       "name": "GHD sit-ups",
       "system": "abs",
       "places": [
