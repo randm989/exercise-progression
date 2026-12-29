@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
 import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS, targets } from '../src/muscles.js';
@@ -18,11 +17,9 @@ test('moves name real muscles and never clash with a test id', () => {
   }
 });
 
-test('every test and move says its stance, and the 3D body has every part the app counts', () => {
+// That the 3D body has every part the app counts is checked in tests/body.test.js.
+test('every test and move says its stance', () => {
   for (const x of [...TESTS, ...MOVES]) assert.ok(x.stance, x.id);
-  const glb = readFileSync(new URL('../src/models/body.glb', import.meta.url));
-  const { muscleGroups } = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12))).meshes[0].extras;
-  assert.deepEqual(new Set(muscleGroups), new Set(['none', ...Object.keys(GROUPS)]));
 });
 
 test('the angle decides which head gets the work', () => {

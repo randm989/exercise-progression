@@ -1,10 +1,12 @@
-// 3D body on the Progress tab, loaded when that tab first opens: blue muscles are cold, green ones ready, yellow ones recovering, red ones need rest (src/strain.js).
-// Presentation only: no ranks or scores. Model: Tripo body 7, muscle group per vertex (see prototype/models/tools).
+// 3D body on the Progress tab, loaded when that tab first opens: a skeleton with each muscle on it as its own solid piece.
+// Blue muscles are cold, green ones ready, yellow ones recovering, red ones need rest (src/strain.js).
+// Presentation only: no ranks or scores. Model: BodyParts3D, built by tools/body/build.py (credit: README).
 import * as THREE from './vendor/three.module.min.js';
 
-const MIDLINE = new Set(['upperBack', 'lowerBack', 'abs']);
-const BASE = new THREE.Color('#2a2724'), COLD = new THREE.Color('#2f6fe0'), READY = new THREE.Color('#3fbf72'),
-  EASING = new THREE.Color('#e3c23a'), TIRED = new THREE.Color('#d92b2b'), SOCKET = new THREE.Color('#0f0e0d');
+const COLD = new THREE.Color('#2f6fe0'), READY = new THREE.Color('#3fbf72'), EASING = new THREE.Color('#e3c23a'),
+  TIRED = new THREE.Color('#d92b2b');
+const PLAIN = { bone: { color: '#d9d0bd', roughness: 0.7, metalness: 0 }, other: { color: '#57483f', roughness: 0.6, metalness: 0.05 } };
+const LIFT = 0.13; // how far a picked muscle comes off the bone, in model units (the body is 1.8 tall)
 // Green fades to blue as a muscle goes cold. Tiredness lays over that: red at first, then yellow, then nothing.
 export function strainColor(m, out = new THREE.Color()) {
   if (!m) return out.copy(COLD);
@@ -12,6 +14,7 @@ export function strainColor(m, out = new THREE.Color()) {
   return m.tired < 0.5 ? out.lerp(EASING, m.tired * 2) : out.copy(EASING).lerp(TIRED, m.tired * 2 - 1);
 }
 
+// The parts of the model file: [{ group, side, dir, scale, pos (Int16Array), idx }]. Read by hand to keep the engine's loader out.
 let model = null;
 async function loadModel() {
   if (model) return model;
@@ -19,14 +22,15 @@ async function loadModel() {
   const jsonLen = new DataView(buf).getUint32(12, true);
   const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
   const bin = 20 + jsonLen + 8;
-  const Types = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+  const Types = { 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array };
   const read = (i) => {
     const a = gltf.accessors[i], v = gltf.bufferViews[a.bufferView];
     return new Types[a.componentType](buf, bin + v.byteOffset + (a.byteOffset || 0), a.count * (a.type === 'VEC3' ? 3 : 1));
   };
-  const prim = gltf.meshes[0].primitives[0];
-  model = { names: gltf.meshes[0].extras.muscleGroups, group: read(prim.attributes._MUSCLE),
-    pos: read(prim.attributes.POSITION), nor: read(prim.attributes.NORMAL), idx: read(prim.indices) };
+  model = gltf.nodes.map((n) => {
+    const prim = gltf.meshes[n.mesh].primitives[0];
+    return { ...n.extras, scale: n.scale[0], pos: read(prim.attributes.POSITION), idx: read(prim.indices) };
+  });
   return model;
 }
 
@@ -45,75 +49,50 @@ export function mountBody(stage, { onSelect } = {}) {
   const rim = new THREE.DirectionalLight(0xffd9a0, 1.6); rim.position.set(-2, 2, -3); scene.add(rim);
   const body = new THREE.Group(); scene.add(body);
 
-  let mesh = null, colors = null, strain = {}, selected = null, alive = true, time = 0, pulseUntil = 0;
-  const vertsOf = {}, pieces = [], tmp = new THREE.Color();
+  // One mesh per muscle group and side, so a picked muscle lifts off the skeleton whole.
+  const meshes = [], muscles = [];
+  let strain = {}, selected = null, alive = true, time = 0, pulseUntil = 0;
+  const tmp = new THREE.Color();
 
   function paint() {
-    if (!mesh) return;
-    const sockets = new Set(pieces.map((p) => p.userData.name));
-    for (const [name, idx] of Object.entries(vertsOf)) {
-      if (name === 'none') tmp.copy(BASE);
-      else if (sockets.has(name)) tmp.copy(SOCKET);
-      else strainColor(strain[name], tmp);
-      for (const i of idx) colors.setXYZ(i, tmp.r, tmp.g, tmp.b);
+    for (const m of muscles) {
+      m.material.color.copy(strainColor(strain[m.userData.group], tmp));
+      m.material.emissive.copy(m.material.color);
     }
-    colors.needsUpdate = true;
     wake();
-  }
-
-  // The focused group lifts out along each side's average normal and slides back in when let go.
-  function popOut(name) {
-    for (const p of pieces) p.userData.goal = 0;
-    if (!name || !mesh) return;
-    const { pos, nor, idx, group, names } = model;
-    const id = names.indexOf(name), sides = new Map();
-    for (let f = 0; f < idx.length; f += 3) {
-      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
-      if ((group[a] === id) + (group[b] === id) + (group[c] === id) < 2) continue;
-      const side = MIDLINE.has(name) ? 0 : Math.sign(pos[a * 3] + pos[b * 3] + pos[c * 3]);
-      if (!sides.has(side)) sides.set(side, { map: new Map(), p: [], n: [], i: [], dir: new THREE.Vector3() });
-      const s = sides.get(side);
-      for (const v of [a, b, c]) {
-        if (!s.map.has(v)) {
-          s.map.set(v, s.map.size);
-          s.p.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
-          s.n.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]);
-          s.dir.x += nor[v * 3]; s.dir.y += nor[v * 3 + 1]; s.dir.z += nor[v * 3 + 2];
-        }
-        s.i.push(s.map.get(v));
-      }
-    }
-    const col = strainColor(strain[name]);
-    for (const s of sides.values()) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(s.n, 3));
-      g.setIndex(s.i);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.15,
-        roughness: 0.4, metalness: 0.1, side: THREE.DoubleSide }));
-      m.userData = { name, dir: s.dir.normalize(), t: reduced ? 1 : 0, goal: 1 };
-      body.add(m); pieces.push(m);
-    }
   }
 
   function select(name) {
     selected = name;
     pulseUntil = reduced ? 0 : time + (Math.PI * 2 * 3) / 3;
-    popOut(name);
-    paint();
+    for (const m of muscles) m.userData.goal = m.userData.group === name ? 1 : 0;
+    // Seen head-on, a lift toward you looks like nothing, so the body turns to show it from an angle.
+    const left = muscles.find((m) => m.userData.group === name && m.userData.dir.x >= 0);
+    if (left && !reduced) {
+      const yaw = Math.atan2(left.userData.dir.x, left.userData.dir.z), turn = 2 * Math.PI;
+      const near = (r) => r + Math.round((target - r) / turn) * turn;
+      const a = near(0.75 - yaw), b = near(-0.75 - yaw);
+      target = Math.abs(a - target) < Math.abs(b - target) ? a : b;
+      auto = false;
+    }
+    wake();
   }
 
-  loadModel().then((md) => {
+  loadModel().then((parts) => {
     if (!alive) return;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(md.pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(md.nor, 3));
-    geo.setIndex(new THREE.BufferAttribute(md.idx, 1));
-    colors = new THREE.BufferAttribute(new Float32Array(md.group.length * 3), 3);
-    geo.setAttribute('color', colors);
-    md.group.forEach((g, i) => (vertsOf[md.names[g]] ||= []).push(i));
-    mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1 }));
-    body.add(mesh);
+    for (const p of parts) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(p.pos, 3));
+      geo.setIndex(new THREE.BufferAttribute(p.idx, 1));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial(PLAIN[p.group] ?? { roughness: 0.45, metalness: 0.1, emissiveIntensity: 0.1 });
+      const m = new THREE.Mesh(geo, mat);
+      m.scale.setScalar(p.scale);
+      m.userData = { group: p.group, dir: p.dir && new THREE.Vector3(...p.dir), t: 0, goal: 0 };
+      body.add(m); meshes.push(m);
+      if (p.dir) muscles.push(m);
+    }
+    if (selected) select(selected);
     paint();
   });
 
@@ -139,13 +118,14 @@ export function mountBody(stage, { onSelect } = {}) {
     wake();
   });
   canvas.addEventListener('pointerup', (e) => {
-    if (drag && drag.moved < 8 && mesh) {
+    if (drag && drag.moved < 8 && meshes.length) {
       const r = canvas.getBoundingClientRect();
       ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ptr, camera);
-      const hit = ray.intersectObject(mesh)[0];
-      const name = hit ? model.names[model.group[hit.face.a]] : null;
-      const pick = name && name !== 'none' && name !== selected ? name : null;
+      // Bones and untracked muscles block the tap like the rest, so nothing is picked through them.
+      const hit = ray.intersectObjects(meshes)[0]?.object;
+      const name = hit?.userData.dir ? hit.userData.group : null;
+      const pick = name && name !== selected ? name : null;
       select(pick);
       onSelect?.(pick);
     }
@@ -171,15 +151,16 @@ export function mountBody(stage, { onSelect } = {}) {
     body.rotation.y = rotY;
     // The lifted muscle glows and fades a few times, then holds steady.
     const beat = pulseUntil - time, pulse = beat > 0 ? 0.5 + 0.5 * Math.sin(beat * 3) : 0.5;
-    for (let i = pieces.length - 1; i >= 0; i--) {
-      const m = pieces[i], u = m.userData;
+    let lifting = false;
+    for (const m of muscles) {
+      const u = m.userData;
       u.t = reduced ? u.goal : u.t + (u.goal - u.t) * Math.min(1, dt * 7);
-      m.position.copy(u.dir).multiplyScalar(0.11 * u.t);
+      if (Math.abs(u.goal - u.t) > 0.002) lifting = true; else u.t = u.goal;
+      m.position.copy(u.dir).multiplyScalar(LIFT * u.t);
       m.material.emissiveIntensity = u.goal ? 0.12 + 0.2 * pulse : 0.1;
-      if (!u.goal && u.t < 0.01) { body.remove(m); m.geometry.dispose(); m.material.dispose(); pieces.splice(i, 1); paint(); }
     }
     renderer.render(scene, camera);
-    const settling = Math.abs(target - rotY) > 0.001 || pieces.some((m) => Math.abs(m.userData.goal - m.userData.t) > 0.002);
+    const settling = Math.abs(target - rotY) > 0.001 || lifting;
     if (!auto && !drag && !settling && beat <= 0) sleep();
   };
   const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); else sleep(); });
@@ -193,7 +174,9 @@ export function mountBody(stage, { onSelect } = {}) {
     pause() { active = false; sleep(); },
     resume() { active = true; wake(); },
     dispose() {
-      alive = false; ro.disconnect(); seen.disconnect(); renderer.setAnimationLoop(null); renderer.dispose(); canvas.remove();
+      alive = false; ro.disconnect(); seen.disconnect(); renderer.setAnimationLoop(null);
+      for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); }
+      renderer.dispose(); canvas.remove();
     },
   };
 }

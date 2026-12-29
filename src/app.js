@@ -787,7 +787,7 @@ function renderMuscle() {
   if (!focus) {
     panel.replaceChildren(h('div', { class: 'legend' }, h('div', { class: 'bar' }), Object.values(STATES).map((text) => h('span', {}, text))),
       h('p', { class: 'note' }, 'Tap a muscle for the details. The color comes from how recently, how much and how hard you worked it, and it changes gradually: red eases to yellow, then green, and green slowly turns blue.'),
-      h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How sure is this?'), h('p', {}, 'It’s an estimate from your log, not a measurement. Sets, reps and reps left come from what you typed. When a workout doesn’t say, the app assumes 3 sets with 2 reps left. How much a warm-up, row or run tires a muscle, and the hours of rest, are estimates too, based on studies of other people. Sleep and soreness aren’t counted, so if a muscle feels worse than its color, go by how it feels.')));
+      h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How sure is this?'), h('p', {}, 'It’s an estimate from your log, not a measurement. Sets, reps and reps left come from what you typed. When a workout doesn’t say, the app assumes 3 sets with 2 reps left. How much a warm-up, row or run tires a muscle, and the hours of rest, are estimates too, based on studies of other people. Sleep and soreness aren’t counted, so if a muscle feels worse than its color, go by how it feels.'), h('p', {}, 'Body model: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan. Simplified and regrouped for this app.')));
     return;
   }
   const role = ['', 'minor', 'secondary', 'primary'];

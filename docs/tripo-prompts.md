@@ -1,5 +1,10 @@
 # Tripo prompts for the body model
 
+**Replaced 2026-12-28.** The app's body is no longer the Tripo model. Josh wanted each muscle to be a whole piece that
+lifts off a skeleton, and Tripo makes one shape at a time with no way to fit 40 muscles to one set of bones. The app
+now uses BodyParts3D (`tools/body/build.py`, credit in the README). This page is kept for the history; the prototype
+still uses the Tripo body.
+
 Recommendation: generate **one whole body** and colour its muscle groups in code. That avoids generating 14
 separate pieces that won't match in style, scale or fit, and it skips Blender.
 
