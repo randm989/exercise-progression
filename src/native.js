@@ -10,7 +10,12 @@ async function call(message) {
   try { return (await port()?.postMessage(message)) ?? null; } catch { return null; }
 }
 
-export const haptic = (kind) => call({ do: 'haptic', kind }); // 'success' or 'tap'
+export const haptic = (kind) => call({ do: 'haptic', kind }); // 'success', 'tap', or 'tick' for one notch of a dial
+// Hold to talk. listen answers 'on', 'denied' or 'failed'; heard ends it and answers { type, seconds, audio (base64) } or null.
+// If the button was let go before listen answered (the first time, iOS asks), call stopListening. 60 seconds at most.
+export const listen = () => call({ do: 'listen' });
+export const heard = () => call({ do: 'heard' });
+export const stopListening = () => call({ do: 'stopListening' });
 export const keepAwake = (on) => call({ do: 'awake', on });
 export const shareFile = (name, text) => call({ do: 'share', name, text });
 export const askToRemind = () => call({ do: 'askToRemind' }); // true once iOS allows notifications

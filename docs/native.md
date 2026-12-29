@@ -32,6 +32,9 @@ The page asks the app for what the web can't do through `src/native.js` and `ios
 reminders (local notifications, off until turned on in Settings), haptics, a screen that stays on during a hang, and the
 share sheet for Export. In a browser those calls do nothing.
 
+Hold to talk (`ios/Exercise/VoiceRecorder.swift`): `listen`, `heard` and `stopListening` record while a button is held and hand the page one
+small sound file. The app sends it nowhere. No screen uses them yet; they went in early so one install covers them.
+
 Free Personal Team: the install expires after 7 days (reinstall to renew), and at most 3 such apps fit on the phone
 (Game Nav, House View and this one fill it). Checked in the simulator (2026-12-06): the app opens, a logged result
 survives a relaunch. Export's share sheet and
