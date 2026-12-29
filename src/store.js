@@ -101,6 +101,21 @@ export function ignoreBackup(results) {
   localStorage.setItem(IGNORED, JSON.stringify([...read(IGNORED, []), ...results.map((e) => e.id)]));
 }
 
+// Every result and workout, for the iPhone app to keep a copy of outside the web view (docs/updates.md).
+export function snapshot() {
+  return JSON.stringify([...loadEvents(), ...loadWorkouts()]);
+}
+
+// Puts back what a copy has and this phone lost. Returns how many.
+export function takeBack(text) {
+  try {
+    const kept = JSON.parse(text);
+    return missingHere(kept).length ? takeIn(kept) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 // Sends every event and retraction; the store keeps each id once, so resending is harmless.
 // shortcut: sends the whole log each time, fine for hundreds of results; send only unsent ones if it grows large.
 export async function sync(url, fetchFn = fetch) {

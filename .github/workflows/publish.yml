@@ -1,0 +1,33 @@
+# After each merge: test, open the page in Chrome, and only then tell the iPhone app there is a new version (docs/updates.md).
+# The `phone` branch holds one file, files.json: the commit and the hash of every file the app needs.
+name: Publish to the phone
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: sh tools/opens.sh
+      - run: node tools/files.js > /tmp/files.json
+      - name: Publish
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git checkout --orphan phone-next
+          git rm -rfq --cached .
+          mv /tmp/files.json files.json
+          git add -f files.json
+          git commit -qm "Files of $GITHUB_SHA"
+          git push -f origin HEAD:phone

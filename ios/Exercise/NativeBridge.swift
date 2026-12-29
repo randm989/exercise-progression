@@ -3,8 +3,11 @@ import UserNotifications
 import WebKit
 
 /// Answers `webkit.messageHandlers.native.postMessage({do: …})` from src/native.js. Everything it does is asked for by
-/// the bundled web app; it reads nothing back but whether notifications are allowed.
+/// the web app; it reads nothing back but whether notifications are allowed, and the state of its updates.
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
+    private let shell: WebShell.Coordinator
+    init(_ shell: WebShell.Coordinator) { self.shell = shell }
+
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any],
@@ -29,6 +32,25 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
         case "remind":
             remind(body["items"] as? [[String: Any]] ?? [])
             replyHandler(true, nil)
+        case "started": // the page has drawn itself; answers the results this version kept
+            shell.pageStarted()
+            replyHandler(shell.updates.kept() ?? "", nil)
+        case "keep":
+            if let text = body["text"] as? String { shell.updates.keep(text) }
+            replyHandler(true, nil)
+        case "version":
+            let updates = shell.updates
+            replyHandler(["at": updates.current.at, "commit": updates.current.commit,
+                          "ready": updates.hasNext, "canGoBack": updates.canGoBack] as [String: Any], nil)
+        case "checkForUpdate":
+            Task { @MainActor in replyHandler(await shell.check().rawValue, nil) }
+        case "useUpdate":
+            replyHandler(true, nil)
+            if shell.updates.hasNext { shell.load() }
+        case "goBack":
+            replyHandler(true, nil)
+            shell.updates.goBack()
+            shell.load()
         default:
             replyHandler(nil, "unknown action")
         }
