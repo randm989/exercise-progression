@@ -12,6 +12,7 @@
 // - After RETURN_DAYS with nothing logged, the first day back has no exhausting test.
 // - place: where Josh is now. Today holds the tests that place allows; ones due but only possible elsewhere are
 //   returned as day.elsewhere and stay due. Days ahead ignore place, and so does today when no place is given.
+// - settings.days { day: { plan: 'off' | 'cardio' } }: days he can't train get no tests, and cardio days only stamina ones.
 // - settings.testToday === today makes a rest day a test day.
 // - Within a day, low-fatigue tests come first and the exhausting one last.
 // - Tests already logged today stay in today's list, marked done. Pins join today.
@@ -134,11 +135,12 @@ export function planSchedule({ tests, events, settings, now, place = null, worko
     (!lastMaxBySystem.has(t.system) || dayDiff(day, lastMaxBySystem.get(t.system)) >= SAME_SYSTEM_MAX_DAYS);
 
   function fill(day, picks, { skip = new Set(), size = opt.testsPerDay, at = null } = {}) {
+    const cardio = settings.days?.[localDay(day)]?.plan === 'cardio';
     const fits = (t) =>
       !picks.some((p) => p.test.id === t.id || p.test.system === t.system) &&
       !(t.effort === 'max' && (picks.some((p) => p.test.effort === 'max') || !maxAllowedOn(day, t)));
     const candidates = active
-      .filter((t) => !skip.has(t.id) && dueDay(t) <= day && (!at || placesFor(t, settings).includes(at)))
+      .filter((t) => !skip.has(t.id) && dueDay(t) <= day && (!cardio || t.axis === 'stamina') && (!at || placesFor(t, settings).includes(at)))
       .map((t, i) => ({ t, i, due: dueDay(t) }))
       .sort((a, b) => a.due - b.due || a.i - b.i);
     for (const c of candidates) {
@@ -181,6 +183,7 @@ export function planSchedule({ tests, events, settings, now, place = null, worko
   // Following test days.
   for (let d = 1; d <= horizonDays; d++) {
     const day = addDays(today, d);
+    if (settings.days?.[localDay(day)]?.plan === 'off') continue;
     if (lastTestDay && dayDiff(day, lastTestDay) < opt.testDayGapDays) continue;
     const picks = fill(day, []).sort(order);
     if (!picks.length) continue;

@@ -31,6 +31,24 @@ export function planEvent(plan, settings, now = new Date(), storage = localStora
   return event;
 }
 
+// What Josh's trainer (Claude, reading the Mac's store) needs to plan with: scores, days of work per muscle, favorites, and the
+// days he can come. A new event only when something in it changed, else null.
+const STATUS = 'ep.status';
+export function statusEvent(fields, now = new Date(), storage = localStorage) {
+  const text = JSON.stringify(fields);
+  if (storage.getItem(STATUS) === text) return null;
+  storage.setItem(STATUS, text);
+  return { schema: SCHEMA, id: crypto.randomUUID(), source: SOURCE, type: 'exercise.status', at: new Date(now).toISOString(), ...fields };
+}
+
+// Days off or for cardio only that were told to the Mac instead of tapped here. [] when it can't be reached.
+export async function fetchDays(url, fetchFn = fetch) {
+  try {
+    const res = await fetchFn(`${url}?type=exercise.day`, { signal: AbortSignal.timeout(8000) });
+    return res.ok ? (await res.json()).events ?? [] : [];
+  } catch { return []; }
+}
+
 export async function sendEvent(url, event, fetchFn = fetch) {
   try {
     await fetchFn(url, {

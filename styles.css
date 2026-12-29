@@ -233,6 +233,21 @@ form.edit input[type=date] { -webkit-appearance: none; appearance: none; text-al
 .score b { display: block; font-size: 16px; font-weight: 500; }
 .score div small { display: block; font-size: 13px; color: var(--soft); }
 .score > .fig small { display: inline; }
+.strength-week .score > .fig { color: var(--strength); }
+.hits { columns: 2; column-gap: 24px; margin-top: 8px !important; }
+.workout .hits li { min-height: 36px; border-top: 0; break-inside: avoid; font-size: 14px; }
+.hits .full { color: var(--text); }
+.hits .ticks { display: flex; gap: 4px; flex: none; }
+.hits i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.hits i.on { background: var(--strength); border-color: var(--strength); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 12px; }
+.days button { min-height: 52px; padding: 4px 0; border: 1px solid var(--line-strong); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; }
+.days small { display: block; font-size: 12px; color: var(--soft); }
+.days .cardio small { color: var(--stamina); }
+.days .off { border-color: var(--line); color: var(--muted); }
+.days .off small { color: var(--muted); }
+.note.weak { color: var(--accent); }
+.because { margin-bottom: 8px; }
 .score small.warn { color: var(--accent); }
 .score + .spark { width: 100%; height: auto; margin-top: 12px; }
 .workout .test-name { margin-top: 0; font-size: 22px; }

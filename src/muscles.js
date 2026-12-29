@@ -23,7 +23,7 @@ export const ANGLES = {
   gastrocnemius: 'Only works hard with your knees straight, as in a standing raise.',
   soleus: 'Works with your knees straight or bent. A seated raise leaves the work to it.',
 };
-const WHOLE = { chest: 'Chest', biceps: 'Biceps, both heads', triceps: 'Triceps, both heads', calves: 'Calves, upper and lower' };
+export const WHOLE = { chest: 'Chest', biceps: 'Biceps, both heads', triceps: 'Triceps, both heads', calves: 'Calves, upper and lower' };
 
 // What a move is aimed at, with the sets each has had and how it's doing: [{ name, sets, state }]. Both parts of a muscle are named as one.
 export function targets(main, sets, strain = {}) {
