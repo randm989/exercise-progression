@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -563,7 +563,8 @@
         "triceps": 3,
         "tricepsLateral": 2
       },
-      "perGym": true
+      "perGym": true,
+      "ways": "triceps"
     },
     {
       "id": "db_shoulder_press",
@@ -927,6 +928,419 @@
         "rearDelts": 3,
         "rotatorCuff": 3,
         "upperBack": 2
+      }
+    },
+    {
+      "id": "machine_crunch",
+      "name": "Machine crunch",
+      "system": "abs",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Seated, the pad or handles at chest height, lower back against the seat",
+      "how": "Set the seat so the machine bends where your waist does. Curl your ribs toward your hips, pause, then rise for about 2 seconds. Pull with your stomach, not your arms.",
+      "muscles": {
+        "abs": 3
+      }
+    },
+    {
+      "id": "ghd_situp",
+      "name": "GHD sit-ups",
+      "system": "abs",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "bodyweight": true,
+      "sets": 2,
+      "range": [
+        6,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 4 or more reps left for the first few weeks",
+      "stance": "Face up on the GHD, feet locked in, hips just past the edge of the pad",
+      "apart": "Your hips are free, so your stomach works from a long stretch. Going below level is much harder on it and on your lower back.",
+      "how": "Lower only until your body is level with the floor, then sit up by curling your ribs toward your hips. Go lower only once that feels easy. Start with 2 short sets even if it feels like nothing: this one can leave your stomach extremely sore. Stop if your lower back hurts.",
+      "muscles": {
+        "abs": 3,
+        "quads": 1
+      }
+    },
+    {
+      "id": "ab_roller",
+      "name": "Ab roller",
+      "system": "abs",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "bodyweight": true,
+      "sets": 2,
+      "range": [
+        6,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Kneeling on a pad, roller under your shoulders",
+      "apart": "Your stomach holds your back flat instead of curling you up. Rolling from your knees is the version to use here.",
+      "how": "Tuck your hips under and squeeze your glutes. Roll out only as far as your lower back stays flat, then pull back with your stomach. A wall in front of you can stop the wheel at the right spot. If your back sags, shorten the roll.",
+      "muscles": {
+        "abs": 3,
+        "lats": 1
+      }
+    },
+    {
+      "id": "hanging_knee_raise",
+      "name": "Knee raise, captain’s chair",
+      "system": "abs",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "bodyweight": true,
+      "sets": 3,
+      "range": [
+        8,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Back against the pad, forearms on the rests, legs hanging",
+      "apart": "Your legs come to you instead of your chest going down. Lifting only the knees works the hips, so finish by curling the hips up.",
+      "how": "Bring your knees up and curl your hips toward your ribs at the top. Lower for about 2 seconds without swinging. Straighten your legs when 15 gets easy.",
+      "muscles": {
+        "abs": 3,
+        "forearms": 1
+      }
+    },
+    {
+      "id": "back_extension",
+      "name": "Back extension",
+      "system": "hinge",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "bodyweight": true,
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Face down on the back extension, hips at the edge of the pad",
+      "apart": "Your legs stay still and your body moves. On the reverse hyper it’s the other way around.",
+      "how": "Lower with a flat back, then rise by squeezing your glutes until your body is straight, no higher. Hold a plate to your chest when 15 gets easy. Stop if your lower back hurts.",
+      "muscles": {
+        "lowerBack": 3,
+        "glutes": 3,
+        "hamstrings": 2
+      }
+    },
+    {
+      "id": "leg_press",
+      "name": "Leg press",
+      "system": "squat",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        8,
+        12
+      ],
+      "step": 10,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Seated, feet shoulder width in the middle of the plate",
+      "apart": "The seat holds your back, so your legs do all of it. Feet higher on the plate shifts work to the glutes.",
+      "how": "Lower until your knees are bent to about 90° or just before your lower back lifts off the seat, then press without locking your knees hard. Log the plates or the stack, not the sled.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 1
+      }
+    },
+    {
+      "id": "goblet_squat",
+      "name": "Goblet squat",
+      "system": "squat",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "sets": 3,
+      "range": [
+        8,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, feet a little wider than your hips, one dumbbell held upright at your chest",
+      "apart": "The weight in front keeps you upright, which puts more on the quads than a deadlift does.",
+      "how": "Sit down between your knees with your chest up, as low as you can with your heels flat, then stand. If your back rounds, stop higher.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "abs": 1,
+        "upperBack": 1
+      }
+    },
+    {
+      "id": "db_lunge",
+      "name": "Dumbbell split squat",
+      "system": "squat",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        8,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "One foot about two steps in front of the other, a dumbbell in each hand",
+      "apart": "One leg at a time, so each has to do its share and the weight stays light.",
+      "how": "Lower straight down until your back knee nearly touches the floor, then push up through your front heel. Do all reps on one leg, then the other; that’s one set.",
+      "muscles": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 1
+      }
+    },
+    {
+      "id": "db_rdl",
+      "name": "Romanian deadlift, dumbbells",
+      "system": "hinge",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        8,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, knees slightly bent, dumbbells against your thighs",
+      "apart": "Your knees stay nearly still, which stretches the hamstrings from the hip. A leg curl works them from the knee.",
+      "how": "Push your hips straight back and slide the dumbbells down your legs until your hamstrings are tight, usually just below the knee. Keep your back flat, then drive your hips forward.",
+      "muscles": {
+        "hamstrings": 3,
+        "glutes": 3,
+        "lowerBack": 2,
+        "forearms": 1
+      }
+    },
+    {
+      "id": "lat_pulldown",
+      "name": "Lat pulldown",
+      "system": "pulldown",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        8,
+        12
+      ],
+      "step": 5,
+      "min": 10,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Seated, thighs under the pad, hands a little wider than your shoulders",
+      "apart": "Your elbows bend, so the biceps help and you can use more weight than with straight arms.",
+      "how": "Pull the bar to your upper chest by driving your elbows down, then let it rise for about 2 seconds until your arms are straight. Don’t lean back to move it.",
+      "muscles": {
+        "lats": 3,
+        "biceps": 2,
+        "upperBack": 2,
+        "forearms": 1
+      }
+    },
+    {
+      "id": "db_shrug",
+      "name": "Dumbbell shrug",
+      "system": "scapular",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing tall, a dumbbell in each hand at your sides",
+      "apart": "Your shoulders go up, which works the top of the traps. The T-bar shrug squeezes them back instead.",
+      "how": "Lift your shoulders straight up toward your ears, pause for a second, then lower for about 2 seconds. Don’t roll them.",
+      "muscles": {
+        "upperBack": 3,
+        "forearms": 2
+      }
+    },
+    {
+      "id": "rear_delt_fly",
+      "name": "Rear shoulder fly",
+      "system": "reardelt",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        12,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Chest on a bench at 30 to 45°, arms hanging, palms facing each other",
+      "apart": "Your chest stays on the bench, so you can’t swing. In a row the elbows bend and the back takes over.",
+      "how": "Raise your arms out to the sides with your elbows slightly bent until they’re level with your body, then lower for about 2 seconds. Start very light. A reverse fly machine works too; log that by name.",
+      "muscles": {
+        "rearDelts": 3,
+        "upperBack": 2,
+        "rotatorCuff": 1
+      }
+    },
+    {
+      "id": "cable_fly",
+      "name": "Cable chest fly",
+      "system": "fly",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing between two pulleys at shoulder height, one foot forward",
+      "apart": "Your elbows barely bend, so the chest works without the triceps.",
+      "how": "Bring your hands together in front of your chest with your elbows slightly bent, as if hugging a barrel, then open for about 2 seconds until you feel a light stretch, no further. Log one side’s weight.",
+      "muscles": {
+        "chest": 3,
+        "frontDelts": 2
+      }
+    },
+    {
+      "id": "pushup",
+      "name": "Push-ups",
+      "system": "press",
+      "places": [
+        "home",
+        "gym",
+        "onelife"
+      ],
+      "bodyweight": true,
+      "sets": 3,
+      "range": [
+        8,
+        25
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Hands a little wider than your shoulders, body straight from head to heels",
+      "apart": "Hands on a bench makes it easier. Feet on a bench makes it harder and moves it to the upper chest.",
+      "how": "Lower until your chest nearly touches the floor, then press up. Keep your hips in line. Raise your hands on a bench if you can’t reach 8.",
+      "muscles": {
+        "chest": 3,
+        "chestUpper": 2,
+        "frontDelts": 2,
+        "triceps": 2,
+        "tricepsLong": 1,
+        "abs": 1
+      }
+    },
+    {
+      "id": "cable_pushdown",
+      "name": "Cable triceps pushdown",
+      "system": "triceps",
+      "ways": "triceps",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perGym": true,
+      "sets": 3,
+      "range": [
+        10,
+        15
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, facing the pulley, elbows pinned to your sides",
+      "apart": "Your elbows stay at your sides, which leans on the outer head. With your arms overhead, the long head does more.",
+      "how": "Push the bar or rope down until your arms are straight, then let it rise for about 2 seconds. Only your forearms move.",
+      "muscles": {
+        "triceps": 3,
+        "tricepsLong": 2
+      }
+    },
+    {
+      "id": "hammer_curl",
+      "name": "Hammer curls",
+      "system": "curl",
+      "places": [
+        "gym",
+        "onelife"
+      ],
+      "perHand": true,
+      "sets": 3,
+      "range": [
+        10,
+        12
+      ],
+      "step": 5,
+      "min": 5,
+      "aim": "Stop each set with 2 or 3 reps left",
+      "stance": "Standing, elbows at your sides, palms facing each other",
+      "apart": "Your thumbs point up, which moves work to the forearm and the muscle under the biceps.",
+      "how": "Curl without turning your hands or swinging, then lower for about 2 seconds.",
+      "muscles": {
+        "forearms": 3,
+        "biceps": 2
       }
     }
   ]

@@ -20,6 +20,8 @@ Josh named the leg curl, the Nordic curl and the row on rails himself. The two r
 baseline. The Nordic curl isn't a move yet: it uses body weight, and moves need a weight to log and suggest from. If it's added, start with
 very few reps, lowered slowly and with help, since it leaves beginners very sore.
 
+Josh, 2026-12-29: he uses a GHD, ab rollers and a crunch machine; none is in the photos.
+
 Not seen: SkiErg, grip dynamometer.
 
 ## Life Time (`gym`), photos of 2026-12-08

@@ -8,7 +8,8 @@ import { localDay, placesFor } from './rotation.js';
 import { WARMUP_SHARE, add, hasWarmups, muscleStrain, setsIn, share, strainOf, testSets, tires } from './strain.js';
 import { musclesOf } from './workouts.js';
 
-export const MOVES_PER_DAY = 2;
+export const MOVES_PER_DAY = 3;
+export const FULL_SESSION = 6; // when he asks for a whole workout, on any day
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const done = (move, workouts) => workouts.filter((w) => (move.lift ? w.lift && same(w.lift, move.lift) : w.kinds.includes(move.id)));
@@ -44,7 +45,7 @@ const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one st
 // ones not done for longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
-export function movesFor({ moves, workouts, events = [], settings, place, tests, now = new Date() }) {
+export function movesFor({ moves, workouts, events = [], settings, place, tests, count = MOVES_PER_DAY, now = new Date() }) {
   const before = (list) => list.filter((e) => localDay(e.at) < localDay(now));
   const past = before(workouts), load = muscleSets(before(events), past, now);
   for (const t of tests) add(load, t.muscles, t.kind === 'e1rm' ? 1 + WARMUP_SHARE * USUAL_WARMUPS : 1);
@@ -62,7 +63,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const left = moves.filter((m) => !m.light && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   const out = [];
-  while (out.length < MOVES_PER_DAY) {
+  while (out.length < count) {
     const [next] = left.filter((m) => !busy.has(m.system))
       .map((m) => ({ m, at: lastOf(m, past)?.at ?? '' }))
       .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
@@ -107,6 +108,7 @@ const LEAVE = 2;
 // - Time away: nothing goes up after 14 days, and longer breaks take the same cuts as the tests
 //   (src/prescribe.js), to the nearest step, and go back to the bottom of the range.
 export function suggest(move, last, now = new Date()) {
+  if (move.bodyweight) return last ? suggestBodyweight(move, last, now) : null;
   if (!last?.weight_lb) return null;
   const { reps, weight_lb: weight, reps_in_reserve: left } = last, [low, high] = move.range;
   const sets = last.usual_sets ?? last.sets; // a day cut short by the tests (trimSets) doesn't lower the usual
@@ -136,6 +138,18 @@ export function suggest(move, last, now = new Date()) {
   }
   const more = Math.min(high, reps + (left >= MOST_LEFT ? 2 : 1));
   return out(weight, more, `${left >= MOST_LEFT ? '4 or more' : left} left last time, so ${more - reps === 1 ? 'one more rep' : 'two more reps'}`);
+}
+
+// Body weight moves climb in reps. Added weight, if he used any, stays what it was.
+function suggestBodyweight(move, last, now) {
+  const { reps, reps_in_reserve: left = 1, weight_lb: weight = 0 } = last, [low, high] = move.range;
+  const out = (r, why) => ({ sets: last.usual_sets ?? last.sets, reps: r, weight, why });
+  const away = Math.floor((now - Date.parse(last.at)) / 864e5);
+  if (LAYOFF.some(([days]) => away > days)) return out(Math.min(reps, low), `${away} days since last time, so ease back in`);
+  if (left === 0) return out(Math.max(1, reps - LEAVE), 'Nothing left last time, so fewer reps');
+  if (left === 1 || away > NO_INCREASE_AFTER_DAYS) return out(reps, 'The same again');
+  if (reps >= high) return out(reps, 'Top of the range. Add a little weight, or a harder version, when you like');
+  return out(Math.min(high, reps + (left >= MOST_LEFT ? 2 : 1)), `${left >= MOST_LEFT ? '4 or more' : left} left last time, so a little more`);
 }
 
 // Light moves stay light: fewer than 2 left is too heavy, 2 or 3 is the same again, and 4 or more adds a rep. The weight
