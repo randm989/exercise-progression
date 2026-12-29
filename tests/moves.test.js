@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
-import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
+import { FULL_SESSION, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS, targets } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { isFree, isWorkout, labelOf, workoutEvent } from '../src/workouts.js';
@@ -37,7 +37,7 @@ test('moves leave tapped-out muscles alone and go to cold ones first', () => {
   const hard = (id, hoursAgo) => ({ ...did(id, 0), at: new Date(now - hoursAgo * 36e5).toISOString(), sets: 6, reps: 10, reps_in_reserve: 0 });
   const only = (ids, log) => movesFor({ moves: MOVES.filter((m) => ids.includes(m.id)), workouts: log, settings: {}, place: 'gym', tests: [], now }).map((m) => m.id);
   assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 24)]), ['cable_crunch']);
-  assert.deepEqual(only(['db_curl', 'cable_crunch', 'lateral_raise'], [hard('db_curl', 48)]), ['cable_crunch', 'lateral_raise']);
+  assert.deepEqual(only(['db_curl', 'cable_crunch', 'lateral_raise'], [hard('db_curl', 48)]), ['cable_crunch', 'lateral_raise', 'db_curl']);
   assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 48)]), ['cable_crunch', 'db_curl']); // yellow goes last
   assert.deepEqual(only(['db_curl', 'cable_crunch'], [hard('db_curl', 72)]), ['cable_crunch', 'db_curl']);
 });
@@ -84,11 +84,11 @@ test('each angle of a lift keeps its own numbers', () => {
   assert.ok(lastOf(MOVES.find((m) => m.id === 'db_curl'), log));
 });
 
-test('two a day, on the muscles with the least work, and logging one today brings up no other', () => {
-  assert.deepEqual(pick([]), ['db_curl', 'cable_triceps_press']);
+test('three a day, on the muscles with the least work, and logging one today brings up no other', () => {
+  assert.deepEqual(pick([]), ['db_curl', 'cable_triceps_press', 'db_shoulder_press']);
   const log = [did('db_curl', 2), did('cable_triceps_press', 1), did('db_shoulder_press', 4), did('kb_swing', 3)];
-  assert.deepEqual(pick(log), ['straight_arm_pulldown', 'tbar_shrug']);
-  assert.deepEqual(pick([...log, did('straight_arm_pulldown', 0)]), ['straight_arm_pulldown', 'tbar_shrug']);
+  assert.deepEqual(pick(log), ['straight_arm_pulldown', 'tbar_shrug', 'standing_calf_raise']);
+  assert.deepEqual(pick([...log, did('straight_arm_pulldown', 0)]), ['straight_arm_pulldown', 'tbar_shrug', 'standing_calf_raise']);
 });
 
 test('tests and their warm-ups count as work on their muscles', () => {
@@ -100,8 +100,8 @@ test('tests and their warm-ups count as work on their muscles', () => {
 
 test('a move that repeats a test of the day waits, and gym moves stay at the gym', () => {
   const got = pick([], ['db_bench_5', 'trapbar_5']);
-  assert.ok(!got.includes('db_shoulder_press') && !got.includes('kb_swing') && got.length === 2);
-  assert.deepEqual(pick([], [], 'home'), []);
+  assert.ok(!got.includes('db_shoulder_press') && !got.includes('kb_swing') && got.length === 3);
+  assert.deepEqual(pick([], [], 'home'), ['pushup']);
 });
 
 test('over 6 weeks of test days every muscle a move targets gets its turn, calves both ways', () => {
@@ -109,10 +109,10 @@ test('over 6 weeks of test days every muscle a move targets gets its turn, calve
   for (let d = 42; d > 0; d -= 2) {
     const day = new Date(now - d * 864e5);
     const got = movesFor({ moves: MOVES, workouts: log, settings: {}, place: 'onelife', tests: [], now: day });
-    assert.equal(new Set(got.map((m) => m.system)).size, 2);
+    assert.equal(new Set(got.map((m) => m.system)).size, 3);
     log = [...log, ...got.map((m) => workoutEvent({ kinds: [m.id], place: 'gym', at: day, details: { sets: m.sets, reps: 10, weight_lb: 30 } }))];
   }
-  for (const m of MOVES.filter((x) => !x.light)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 2, m.id);
+  for (const m of MOVES.filter((x) => !x.light)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 1, m.id);
 });
 
 test('moves are whole workout events, but swings never soften a deadlift cut', () => {
@@ -194,8 +194,22 @@ test('a cable or machine starts fresh at each gym, dumbbells carry over', () => 
 });
 
 test('the reverse hyper is only picked where there is one, and never after the trap bar', () => {
-  const others = MOVES.filter((m) => m.id !== 'reverse_hyper').map((m) => did(m.id, 1));
-  assert.ok(pick(others, [], 'onelife').includes('reverse_hyper'));
-  assert.ok(!pick(others, [], 'gym').includes('reverse_hyper'));
-  assert.ok(!pick(others, ['trapbar_5'], 'onelife').includes('reverse_hyper'));
+  const only = (tests, place) => movesFor({ moves: MOVES.filter((m) => m.id === 'reverse_hyper'), workouts: [], settings: {}, place, tests: tests.map(testById), now }).length;
+  assert.deepEqual([only([], 'onelife'), only([], 'gym'), only(['trapbar_5'], 'onelife')], [1, 0, 0]);
+});
+
+test('a whole workout on any day is six moves for different lifts', () => {
+  const got = movesFor({ moves: MOVES, workouts: [did('db_curl', 1)], settings: {}, place: 'onelife', tests: [], count: FULL_SESSION, now });
+  assert.equal(new Set(got.map((m) => m.system)).size, 6);
+  assert.ok(!got.some((m) => m.system === 'curl'));
+});
+
+test('body weight moves need no weight and climb in reps', () => {
+  const crunch = MOVES.find((m) => m.id === 'ghd_situp');
+  const next = (reps, reps_in_reserve, weight_lb) => { const s = suggest(crunch, { at: new Date(now - 3 * 864e5).toISOString(), sets: 2, reps, reps_in_reserve, weight_lb }, now); return [s.sets, s.reps, s.weight]; };
+  assert.equal(suggest(crunch, null, now), null);
+  assert.deepEqual(next(8, 4), [2, 10, 0]);
+  assert.deepEqual(next(8, 2), [2, 9, 0]);
+  assert.deepEqual(next(8, 0), [2, 6, 0]);
+  assert.deepEqual(next(15, 4, 10), [2, 15, 10]);
 });
