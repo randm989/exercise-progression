@@ -21,6 +21,7 @@ baseline. The Nordic curl isn't a move yet. If it's added, start with
 very few reps, lowered slowly and with help, since it leaves beginners very sore.
 
 Josh, 2026-12-29: he uses a GHD, ab rollers and a crunch machine; none is in the photos.
+He also sent the Arsenal Strength lat pullover: weight stack, belt, foot lever, pads for the upper arms.
 
 Not seen: SkiErg, grip dynamometer.
 
