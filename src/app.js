@@ -184,15 +184,13 @@ function arrivalNote({ place, arrivedAt, placePickedAt }) {
   return [h('p', { class: 'note' }, `Set to ${PLACES[place]} from your drive, ${time}`)];
 }
 
-const GYMS = Object.keys(PLACES).filter((id) => id !== 'home');
 const placeText = (id) => (id === 'home' ? 'home' : PLACES[id]);
 
 // Where a planned day can be done: the places that have every test.
 function whereFor(picks, settings) {
   const all = Object.keys(PLACES).filter((id) => picks.every((p) => placesFor(p.test, settings).includes(id)));
   if (!all.length) return 'More than one place';
-  if (all.length === Object.keys(PLACES).length) return 'Anywhere';
-  return all.length === GYMS.length && !all.includes('home') ? 'Any gym' : all.map((id) => PLACES[id]).join(' or ');
+  return all.length === Object.keys(PLACES).length ? 'Anywhere' : all.map((id) => PLACES[id]).join(' or ');
 }
 
 // Saves a workout-type event and redraws, or says on the button that there's no room.
@@ -290,7 +288,7 @@ function moveCard(move, place, workouts, logged, onClose = null) {
   trim ? h('div', { class: 'rx-why' }, `${trim.why}.`) : '',
   h('div', { class: 'target' }, move.aim),
   try_ ? '' : h('div', { class: 'rx-why' }, elsewhere
-    ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'the other gym'} you did ${detailOf(elsewhere)}. Start lighter.`
+    ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'another gym'} you did ${detailOf(elsewhere)}. Start lighter.`
     : 'First time, so start lighter than you think. After this the app suggests a weight.'),
   move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how), h('p', {}, 'Did it another way, seated instead of standing or at another bench angle? Log it under “Log a lift with weights”, so each keeps its own numbers.')) : '', form,
   onClose ? h('div', { class: 'links' }, h('span'), h('button', { onclick: onClose }, 'Cancel')) : '');
@@ -906,7 +904,7 @@ function whatWasDone(e) {
   const i = e.inputs ?? {}, w = i.weight_lb ?? i.weight;
   if (i.reps && w) return `${i.reps} × ${w} ${i.weight_unit ?? 'lb'}, ${i.reps_in_reserve >= 4 ? '4+' : i.reps_in_reserve || 'none'} left`;
   if (w) return `${w} lb each hand`;
-  return PLACES[e.place] ?? e.place ?? '';
+  return PLACES[e.place] ?? (e.place === 'gym' ? 'Another gym' : e.place ?? '');
 }
 
 // The best result as a monitor-style figure, its unit set smaller beside it.

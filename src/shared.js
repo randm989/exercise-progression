@@ -6,7 +6,7 @@ import { localDay, placesFor } from './rotation.js';
 const PLAN = 'ep.plan';
 export const ARRIVAL_HOURS = 3; // an older arrival says nothing about where you are now
 
-// The next day with a test still to do: { next: 'YYYY-MM-DD', places: ['gym'], tests: 2 }, or null.
+// The next day with a test still to do: { next: 'YYYY-MM-DD', places: ['onelife'], tests: 2 }, or null.
 // Which tests, and every result, stay out of it.
 export function nextTestDay(plan, settings) {
   for (const day of plan) {
@@ -50,8 +50,9 @@ export function latestArrival(events, places, now = new Date()) {
     .filter((e) => e?.source === 'game-nav' && e.type === 'drive.arrived' && Date.parse(e.at) >= since && Date.parse(e.at) <= +now + 60e3)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const last = recent.at(-1);
-  // which: the gym, when the Mac was told. An arrival without it, or at one this app doesn't know, goes by place.
-  const place = [last?.which, last?.place].find((p) => typeof p === 'string' && Object.hasOwn(places, p));
+  // which: the gym, when the Mac was told. An arrival without it, or at one this app doesn't know, goes by place, and a plain
+  // "gym" is Onelife, the only one Josh goes to.
+  const place = [last?.which, last?.place === 'gym' ? 'onelife' : last?.place].find((p) => typeof p === 'string' && Object.hasOwn(places, p));
   return place ? { place, at: last.at } : null;
 }
 

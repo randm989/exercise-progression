@@ -99,7 +99,7 @@ other pulling tests are all-out). Same set of 5 at 1 or 2 left, same prescribed-
   These tests track Josh against himself only.
 - **Left out:** leg press and hack squat (depth is a judgment call, the same reason squats are out); machine chest
   press (the dumbbell bench covers it); lat pulldown (leaning back makes the range easy to cheat).
-- Ideas not yet in: SkiErg pieces (the gym has Concept2 SkiErgs; Concept2 publishes SkiErg rankings, so these could
+- Ideas not yet in: SkiErg pieces (none seen at Onelife; Concept2 publishes SkiErg rankings, so these could
   carry percentiles), air bike calories.
 
 ## Free workouts
