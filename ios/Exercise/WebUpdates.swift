@@ -62,7 +62,8 @@ final class WebUpdates {
                 if let data = try? Data(contentsOf: bundleRoot.appendingPathComponent(path)) { files[path] = WebVersion.hash(data) }
             }
         }
-        bundled = WebVersion(commit: "", at: "", files: files)
+        let bundled = WebVersion(commit: "", at: "", files: files)
+        self.bundled = bundled
         bundledPaths = Dictionary(files.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
         let saved = (try? Data(contentsOf: folder.appendingPathComponent("state.json")))
             .flatMap { try? JSONDecoder().decode(State.self, from: $0) }
