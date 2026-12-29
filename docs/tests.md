@@ -131,6 +131,9 @@ included (`FULL_SESSION`, by the same rules). GHD sit-ups, ab roller, machine cr
 logged without a weight, or with what he added, and climb in reps only. GHD sit-ups and the roller start at 2 sets, since they can
 leave the abs very sore.
 
+Josh, 2026-12-29: he prefers GHD sit-ups to the machine crunch, whose range of motion was small. So GHD sit-ups are `favored` (every
+other abs pick) and `gentle` (one rep at a time, only with 4 or more left), and the machine crunch is `onRequest`: never recommended, still in the list.
+
 ## Stance, bench angle and muscle heads
 
 Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to say the stance and count the parts apart.
