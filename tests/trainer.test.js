@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
 import { ran } from '../src/endurance.js';
-import { extraFor, checklist, daysLeft, liftingDays, mergeDays, muscleDays, reasonFor, strengthScore, weakDay, weekLine } from '../src/trainer.js';
+import { extraFor, checklist, daysLeft, liftingDays, mergeDays, mergeStars, muscleDays, reasonFor, strengthScore, toldStars, weakDay, weekLine } from '../src/trainer.js';
 import { GROUPS, WHOLE } from '../src/muscles.js';
 import { movesFor } from '../src/moves.js';
 import { localDay, planSchedule } from '../src/rotation.js';
@@ -104,4 +104,27 @@ test('3 days a week for 6 weeks reaches nearly every muscle twice a week', () =>
     if (w) for (const g of Object.keys(GROUPS)) if (g !== 'rotatorCuff') { all++; hit += (muscleDays([], log, day(w * 7), day(w * 7 + 6))[g] ?? 0) >= 2; }
   }
   assert.ok(hit / all > 0.6, `${hit} of ${all}`);
+});
+
+test('a star set through the Mac arrives, and his own later tap wins', () => {
+  const told = toldStars([{ type: 'exercise.star', move: 'zercher_deadlift', on: true, at: at(1).toISOString() }, { type: 'exercise.star', move: 'nope', on: true, at: at(1).toISOString() }, null]);
+  assert.equal(told.length, 1);
+  assert.equal(mergeStars({}, told).zercher_deadlift.on, true);
+  assert.equal(mergeStars({ zercher_deadlift: { on: false, at: at(2).toISOString() } }, told).zercher_deadlift.on, false);
+});
+
+test('heavy pulls stay 4 days apart, from the trap bar test too, and leave room for the reverse hyper', () => {
+  const settings = { stars: { zercher_deadlift: { on: true, at: at(0).toISOString() } } };
+  const hinge = MOVES.filter((m) => m.system === 'hinge');
+  const go = (events, workouts, more = {}) => movesFor({ moves: hinge, workouts, events, settings, place: 'onelife', tests: [], now: at(10), ...more }).map((m) => m.id)[0];
+  const trap = (n) => [{ test: 'trapbar_5', at: at(n).toISOString(), value: 300, inputs: { weight_lb: 240, reps: 5, reps_in_reserve: 2 } }];
+  assert.equal(go([], []), 'zercher_deadlift');
+  assert.notEqual(go(trap(7), []), 'zercher_deadlift');
+  assert.equal(go(trap(6), []), 'zercher_deadlift');
+  assert.notEqual(go([], [did('bb_deadlift', 7)]), 'zercher_deadlift');
+  assert.notEqual(go([], [], { heavySoon: true }), 'zercher_deadlift');
+  let log = [];
+  for (let d = 0; d < 42; d += 2) log = [...log, ...movesFor({ moves: MOVES, workouts: log, settings, place: 'onelife', tests: [], count: 6, now: at(d) }).map((m) => did(m.id, d))];
+  const n = (id) => log.filter((w) => w.kinds[0] === id).length;
+  assert.ok(n('zercher_deadlift') >= 3 && n('reverse_hyper') >= 1, `${n('zercher_deadlift')} ${n('reverse_hyper')}`);
 });

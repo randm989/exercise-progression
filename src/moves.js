@@ -10,6 +10,8 @@ import { HITS, lastWeek } from './trainer.js';
 import { musclesOf } from './workouts.js';
 
 export const MOVES_PER_DAY = 3;
+export const HEAVY_TEST = 'trapbar_5';
+const HEAVY_GAP = 4; // days
 export const FULL_SESSION = 6; // when he asks for a whole workout, on any day
 
 // The ones he starred: settings.stars { id: { on, at } }, at being when he last tapped it.
@@ -52,7 +54,7 @@ const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one st
 // soon: muscles tomorrow's tests need, so moves for those come after the rest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
-export function movesFor({ moves, workouts, events = [], settings, place, tests, soon = [], count = MOVES_PER_DAY, now = new Date() }) {
+export function movesFor({ moves, workouts, events = [], settings, place, tests, soon = [], heavySoon = false, count = MOVES_PER_DAY, now = new Date() }) {
   const before = (list) => list.filter((e) => localDay(e.at) < localDay(now));
   const past = before(workouts), load = muscleSets(before(events), past, now);
   for (const t of tests) add(load, t.muscles, t.kind === 'e1rm' ? 1 + WARMUP_SHARE * USUAL_WARMUPS : 1);
@@ -67,7 +69,10 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const strain = muscleStrain(before(events), past, now), is = (m, state) => mainMuscles(m).some((g) => strainOf(strain, g).state === state);
   // Today's tests will turn their own main muscles red, so nothing for those either.
   const used = new Set(tests.filter(tires).flatMap((t) => Object.keys(t.muscles).filter((g) => t.muscles[g] === 3)));
-  const left = moves.filter((m) => !m.light && inRotation(m, settings) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
+  // Heavy pulls (heavy, and the trap bar test) stay HEAVY_GAP days apart, and none in the 2 days before that test (heavySoon).
+  const pulled = heavySoon || tests.some((t) => t.id === HEAVY_TEST) || [...before(events), ...past].some((x) => (x.test ? x.test === HEAVY_TEST : moves.some((m) => m.heavy && x.kinds.includes(m.id)))
+    && Date.parse(`${localDay(now)}T12:00`) - Date.parse(`${localDay(x.at)}T12:00`) < (HEAVY_GAP - 0.5) * 864e5);
+  const left = moves.filter((m) => !m.light && !(m.heavy && pulled) && inRotation(m, settings) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   // Days of work each main muscle is short of its two, today's tests and picks included.
   const days = lastWeek(events, workouts, now), short = (m) => mean(mainMuscles(m).map((g) => Math.max(0, HITS - (days[g] ?? 0) - ((planned[g] ?? 0) >= 1 ? 1 : 0))));

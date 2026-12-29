@@ -144,6 +144,8 @@ Josh, 2026-12-29: list every exercise, with a star to mark favorites, and count 
 - Stars live in the settings (`stars: { id: { on, at } }`) and travel with Export and Import. For each exercise the latest tap wins.
 - `hold`: logged in seconds. Climbs 5 seconds at a time with 15 or more to spare. For strain, 4 seconds count as a rep.
 - `bar`: the weight includes the bar. On Smith and plate-loaded machines only the plates are logged.
+- `heavy`: barbell, trap bar and Zercher deadlifts. At least 4 days apart from each other and from the trap bar test, and never in the 2 days before it.
+- He can ask Claude to set a star: `exercise.star` in the store. A later tap in the app wins.
 - Left out: hip adduction (the body has no inner thigh to color yet).
 
 ## Stance, bench angle and muscle heads

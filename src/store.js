@@ -3,6 +3,7 @@
 import { MOVES, TESTS } from './catalog.js';
 import { SOURCE, retractEvent } from './events.js';
 import { knowGyms, localDay } from './rotation.js';
+import { mergeStars } from './trainer.js';
 import { isWorkout } from './workouts.js';
 
 const EVENTS = 'ep.events';
@@ -166,8 +167,7 @@ export const settleHistory = () => localStorage.setItem(HISTORY, 'yes');
 export function adoptSettings(settings, { replace = false } = {}) {
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
   const keep = !replace && localStorage.getItem(SETTINGS), mine = read(SETTINGS, {});
-  const stars = { ...(mine.stars ?? {}) };
-  for (const [id, s] of Object.entries(settings.stars ?? {})) if (typeof s?.at === 'string' && !(stars[id]?.at >= s.at)) stars[id] = { on: Boolean(s.on), at: s.at };
+  const stars = mergeStars(mine.stars, settings.stars);
   if (keep && !Object.keys(stars).length) return false;
   saveSettings({ ...(keep ? mine : settings), ...(Object.keys(stars).length ? { stars } : {}) });
   return !keep;
