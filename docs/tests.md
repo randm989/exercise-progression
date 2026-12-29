@@ -273,6 +273,23 @@ that stop when he trains):
 - A new goal starts the next Monday. The numbers are constants at the top of the file. The score is replayed from the
   log, so changing one changes the past too.
 
+## Strength consistency and the week's plan
+
+Josh, 2026-12-29: a consistency score for lifting too, for the whole body, 3 to 4 days a week as the target and 2 the minimum. The data matters more
+for planning than for show. There is no nervous-system fatigue score: studies find little of it after lifting, and nothing here measures it. `src/trainer.js`:
+
+- A lifting day is two exercises or three sets. A light rotator cuff extra or a single hang isn't one.
+- Score 0 to 100, Monday to Sunday: the third day adds 6 and the fourth 2, two hold, one costs 3, none costs 12. About 17 weeks from 0 to 100 at 3 a week.
+  Costs come when the week is over. It shares the endurance score's pauses, and a paused day takes its share off the cost. The numbers are our pick.
+- Each muscle's goal is work on 2 days a week (Schoenfeld 2016 found twice beat once for growth). A day counts from one set's worth.
+- Picks: after the strain colors and before the set counts, the muscles furthest behind two days in the last 7. Moves for muscles tomorrow's tests need
+  come later. Each pick says why. If the days left can't reach the target, the list is one exercise longer.
+- Days he can't lift: tap a day under Coming up (Lift, Cardio, Off), or tell Claude, who writes `exercise.day`. Tests move around days off, and cardio days get stamina tests only.
+- Weak day: two or more of today's lifts, and over half of those compared, at least 6% under the last estimate (about 3 reps), or 15% for body weight. Then the rest
+  gets a set less. A set stopped with 4 or more left is never called weak.
+
+In 6 simulated weeks of 3 days with 6 picks, about three quarters of the muscles got work twice a week.
+
 ## Planned
 
 - Fixed-heart-rate 20-minute row (average watts at a set HR), once there's a chest strap.

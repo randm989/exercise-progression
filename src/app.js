@@ -3,17 +3,18 @@ import { bestOf, doubtful, platesPerSide, splitOf, targetLine } from './coach.js
 import { e1rm, formatTime, formatValue, isBetter, parseTime } from './measure.js';
 import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotation.js';
 import { editFields, editedEvent } from './edit.js';
-import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
+import { addDays, CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, ran, setGoal, startPause, weekOf } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, starred, suggest, trimSets } from './moves.js';
+import { MOVES_PER_DAY, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, starred, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { hasWarmups, muscleStrain, strainOf } from './strain.js';
 import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { appVersion, askToRemind, checkForUpdate, goBack, haptic, hasNative, keepResults, pageStarted, remindersFor, setReminders, shareFile, useUpdate } from './native.js';
-import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
-import { ANGLES, GROUPS, STATES, strainText, targets } from './muscles.js';
+import { ARRIVAL_HOURS, applyArrival, fetchArrival, fetchDays, planEvent, statusEvent, sendEvent } from './shared.js';
+import { ANGLES, GROUPS, STATES, WHOLE, strainText, targets } from './muscles.js';
+import { HITS, HOLDS, MOST, PLANS, TARGET, checklist, daysLeft, extraFor, lastWeek, liftingDays, mergeDays, muscleDays, planOf, reasonFor, strengthScore, weakDay, weakLine, weekLine } from './trainer.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -140,17 +141,32 @@ function renderNext() {
       render({ keepScroll: true });
     } }, `Bring back ${skipped.length === 1 ? testById(skipped[0]).name : `${skipped.length} skipped`}`) : null));
   const restFor = nextMax && nextMax.status !== 'done' ? daysUntil(nextMax.date) : null;
-  out.push(...movesSection(place, settings, today), ...workoutSection(place), ...enduranceSection(place, settings, events, here, restFor));
+  out.push(...movesSection(place, settings, today, ahead), ...workoutSection(place), ...enduranceSection(place, settings, events, here, restFor));
   if (ahead.length) {
-    out.push(h('h2', {}, 'Coming up'), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
+    out.push(h('h2', {}, 'Coming up'), dayStrip(settings), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
       const n = daysUntil(d.date);
       return h('li', {},
         h('div', { class: 'when' }, h('b', {}, shortDate(d.date)), h('span', {}, n === 1 ? 'Tomorrow' : `In ${n} days`), h('span', {}, whereFor(d.tests, settings))),
         h('div', { class: 'what' }, d.tests.map((p) => h('div', {}, p.test.name, p.test.effort === 'max' ? h('span', { class: 'tag' }, 'all-out') : null))));
     }))),
-      h('p', { class: 'note' }, 'The plan moves as you log, skip or miss days'));
+      h('p', { class: 'note' }, 'Tap a day you can’t lift, and the plan moves around it. It also moves as you log, skip or miss days'));
   }
   return out;
+}
+
+// The next 7 days: a tap goes from anything, to cardio only, to off, and the plan moves around it.
+function dayStrip(settings) {
+  const names = { lift: 'Lift', cardio: 'Cardio', off: 'Off' }, today = localDay(new Date());
+  return h('div', { class: 'days', role: 'group', 'aria-label': 'What you can do on each day' }, Array.from({ length: 7 }, (_, i) => addDays(today, i + 1)).map((d) => {
+    const plan = planOf(settings, d), noon = new Date(`${d}T12:00:00`);
+    return h('button', { class: plan, 'aria-label': `${shortDate(noon)}: ${names[plan]}. Tap to change`, onclick: () => {
+      const s = store.loadSettings();
+      s.days = { ...mergeDays(s.days), [d]: { plan: PLANS[(PLANS.indexOf(plan) + 1) % PLANS.length], at: new Date().toISOString() } };
+      store.saveSettings(s);
+      syncNow();
+      render({ keepScroll: true });
+    } }, noon.toLocaleDateString(undefined, { weekday: 'short' }), h('small', {}, names[plan]));
+  }));
 }
 
 // The web version can't see the iPhone app's results, and without them every muscle looks unworked and every pick is wrong.
@@ -232,13 +248,18 @@ function logWorkout(button, fields, place) {
 
 // Practice moves: on test days the app picks up to two; on any day you can add another. Logged, never scored.
 let moveAdded = { day: '', ids: [] };
-function movesSection(place, settings, today) {
+function movesSection(place, settings, today, ahead) {
   const day = localDay(new Date()), workouts = store.loadWorkouts();
   if (moveAdded.day !== day) moveAdded = { day, ids: [] };
   const doneToday = (m) => workouts.filter((w) => w.kinds.includes(m.id) && localDay(w.at) === day);
   // A whole workout when he asks for one, on any day. Kept in the settings, so a reload at the gym doesn't lose it.
-  const full = settings.recommendDay === day;
-  const planned = full || today.isTestDay ? movesFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place, tests: today.tests.map((p) => p.test), ...(full ? { count: FULL_SESSION } : {}) }) : [];
+  const full = settings.recommendDay === day, events = store.loadEvents();
+  const before = liftingDays(events, workouts).filter((d) => d >= weekOf(day) && d < day).length, left = daysLeft(settings), weak = weakDay(events, workouts);
+  // Muscles tomorrow's tests need fresh.
+  const soon = ahead.filter((d) => daysUntil(d.date) === 1).flatMap((d) => d.tests).flatMap((p) => Object.keys(p.test.muscles ?? {}).filter((g) => p.test.muscles[g] === 3));
+  const week = lastWeek(events, workouts);
+  const why = (m) => reasonFor(targets(mainMuscles(m), week).map((t) => ({ name: t.name, days: t.sets })), { starred: starred(settings, m.id) });
+  const planned = full || today.isTestDay ? movesFor({ moves: MOVES, workouts, events, settings, place, tests: today.tests.map((p) => p.test), soon, count: (full ? FULL_SESSION : MOVES_PER_DAY) + extraFor(before, left) }) : [];
   const light = full || today.isTestDay ? lightFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place }) : [];
   // Today's own work can tap a muscle out too, and then its suggestion goes. One he adds himself stays, with a warning.
   const fromToday = (list) => list.filter((e) => localDay(e.at) === day);
@@ -251,8 +272,9 @@ function movesSection(place, settings, today) {
     const s = store.loadSettings(); s.recommendDay = day; store.saveSettings(s);
     render({ keepScroll: true });
   } }, today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for cold muscles first, and never for one that’s tapped out, plus a light one for the rotator cuff. Your stars win when they work the same muscle. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
-    ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
+    weak ? h('p', { class: 'note weak', role: 'status' }, weakLine(weak), today.tests.some((p) => p.test.effort === 'max' && p.status !== 'done') ? ' Leave the all-out test for another day.' : '') : '',
+    ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { why: planned.includes(m) ? why(m) : '', weak })),
     ask, others.length ? exerciseList(others, settings) : ''];
 }
 
@@ -331,12 +353,13 @@ function setupLines(move, workouts) {
 }
 
 // A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
-function moveCard(move, place, workouts, logged, onClose = null) {
+function moveCard(move, place, workouts, logged, onClose = null, { why = '', weak = null } = {}) {
   const card = h('section', { class: 'card workout', id: `move-${move.id}` }, h('div', { class: 'test-name' }, move.name, move.lift ? '' : starButton(move, store.loadSettings())));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
+  if (why) card.append(h('div', { class: 'rx-why because' }, why));
   card.append(setupLines(move, workouts));
   const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
-  const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()), sets = trim?.sets ?? usual;
+  const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()) ?? (weak && usual > 2 ? { sets: usual - 1, usual, why: `${usual - 1} sets instead of ${usual}, since today is a weaker day` } : null), sets = trim?.sets ?? usual;
   const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
   const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
     numberInput('sets', 'Sets', { value: String(f.sets), inputmode: 'numeric', step: '1' }),
@@ -467,9 +490,27 @@ function scoreRow(c) {
       h('small', { class: c?.state === 'grace' || c?.state === 'dropping' ? 'warn' : '' }, next)));
 }
 
+// Both scores share the pauses, and any training ends one.
+const trainedDays = (events) => [...new Set([...enduranceDays(events, store.loadWorkouts()), ...liftingDays(events, store.loadWorkouts())])].sort();
 function scoreNow(events) {
   const s = store.loadSettings();
-  return consistency(enduranceDays(events, store.loadWorkouts()), { goals: s.enduranceGoals, pauses: s.pauses });
+  return consistency(enduranceDays(events, store.loadWorkouts()), { goals: s.enduranceGoals, pauses: ran(s.pauses, trainedDays(events)) });
+}
+const strengthNow = (events) => strengthScore(liftingDays(events, store.loadWorkouts()), { pauses: ran(store.loadSettings().pauses, trainedDays(events)) });
+
+// The strength score with its weekly line, and the muscles this week's lifting has reached.
+function strengthCard(events) {
+  const c = strengthNow(events), today = localDay(new Date()), done = c?.done ?? 0;
+  const next = !c ? 'Starts with your first lifting day' : done >= MOST ? 'Four done, the top of your target' : done >= TARGET ? 'Target reached. A fourth adds a little more.'
+    : done === HOLDS ? 'Your score holds. One more raises it.' : done === 1 ? 'One more holds your score, two more raise it' : 'Two hold your score, three raise it. A week with none drops it fast.';
+  const days = checklist(muscleDays(events, store.loadWorkouts(), weekOf(today), today), GROUPS, WHOLE);
+  return h('section', { class: 'card workout strength-week' }, h('div', { class: 'score' },
+    h('div', { class: 'fig' }, String(c?.score ?? 0), h('small', {}, ' / 100')),
+    h('div', {}, h('b', {}, 'Consistency'), h('small', {}, `${done} lifting day${done === 1 ? '' : 's'} this week, target ${TARGET} to ${MOST}`), h('small', {}, next))),
+  c?.history.some((x) => x.value !== c.history[0].value) ? sparkline({ axis: 'strength' }, c.history, 320, 72) : null,
+  h('details', { class: 'how' }, h('summary', {}, icon('chevron'), `Muscles this week: ${days.filter((d) => d.days >= HITS).length} of ${days.length} worked twice`),
+    h('ul', { class: 'hits' }, days.map((d) => h('li', { class: d.days >= HITS ? 'full' : '' }, h('span', {}, d.name),
+      h('span', { class: 'ticks', role: 'img', 'aria-label': `${d.days} of ${HITS} days` }, Array.from({ length: HITS }, (_, i) => h('i', { class: i < d.days ? 'on' : '' }))))))));
 }
 
 // Free workout: pick what you did, log it. Lifts with a weight are optional, and get a suggestion he can change.
@@ -915,7 +956,7 @@ function renderProgress() {
     const up = repeated.filter(({ test, history }) => isBetter(test, history.at(-1).value, history[0].value)).length;
     out.push(h('h2', {}, h('span', { class: `dot ${axis}` }), label,
       repeated.length ? h('span', { class: 'tally' }, `${up} of ${repeated.length} better than at the start`) : null));
-    if (axis === 'stamina') out.push(consistencyCard(events));
+    out.push(axis === 'stamina' ? consistencyCard(events) : strengthCard(events));
     if (!lines.length) { out.push(h('p', { class: 'empty' }, 'No results yet.')); continue; }
     out.push(h('div', { class: 'list results' }, lines.map(resultLine)));
   }
@@ -930,14 +971,14 @@ function renderProgress() {
 
 // The endurance score with its daily line, and the pause. Built from sessions done, never from how fast or far.
 function consistencyCard(events) {
-  const c = scoreNow(events), days = enduranceDays(events, store.loadWorkouts());
+  const c = scoreNow(events), days = trainedDays(events);
   const change = (pauses) => { const s = store.loadSettings(); s.pauses = pauses; store.saveSettings(s); render({ keepScroll: true }); };
   const pauses = store.loadSettings().pauses, left = pauseLeft(pauses, days);
   const lengths = [...new Set([3, 7, PAUSE_DAYS].map((n) => Math.min(n, left)))].filter((n) => n > 0);
   const pause = !c ? null : c.state === 'paused' ? h('button', { onclick: () => change(endPause(pauses)) }, 'End the pause')
     : c.history.at(-1).at === days.at(-1) ? null // trained today: nothing to pause yet
     : lengths.length ? h('select', { class: 'quiet', 'aria-label': 'Pause the score', onchange: (e) => { if (e.target.value) change(startPause(pauses, Number(e.target.value), days)); } },
-      h('option', { value: '' }, 'Sick or away? Pause'), lengths.map((n) => h('option', { value: n }, `${n} day${n === 1 ? '' : 's'}`)))
+      h('option', { value: '' }, 'Sick or away? Pause both scores'), lengths.map((n) => h('option', { value: n }, `${n} day${n === 1 ? '' : 's'}`)))
     : h('span', { class: 'next-time' }, `No pause days left (${PAUSE_DAYS} in any ${PAUSE_WINDOW} days)`);
   return h('section', { class: 'card workout' }, scoreRow(c),
     c?.history.length > 1 ? sparkline({ axis: 'stamina' }, c.history, 320, 72) : null,
@@ -1165,6 +1206,13 @@ function syncNow() {
   const settings = store.loadSettings();
   const plan = planEvent(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() }), settings);
   if (plan) sendEvent(window.EP_SYNC_URL, plan);
+  const events = store.loadEvents(), workouts = store.loadWorkouts(), strength = strengthNow(events), endurance = scoreNow(events);
+  if (events.length || workouts.length) {
+    const status = statusEvent({ strength: strength && { score: strength.score, days: strength.done }, endurance: endurance && { score: endurance.score, days: endurance.done },
+      muscles: lastWeek(events, workouts), favorites: Object.keys(settings.stars ?? {}).filter((id) => starred(settings, id)), plans: Object.fromEntries(Object.entries(mergeDays(settings.days)).map(([d, x]) => [d, x.plan])),
+      weak: weakDay(events, workouts)?.low ?? [] });
+    if (status) sendEvent(window.EP_SYNC_URL, status);
+  }
   store.sync(window.EP_SYNC_URL).then(() => { if (tab === 'settings') document.querySelector('#sync-note')?.replaceChildren(syncNote()); });
 }
 
@@ -1178,6 +1226,15 @@ async function checkArrival() {
   if (!next) return;
   store.saveSettings(next);
   if (tab === 'next') render({ keepScroll: true });
+}
+
+// Days off he told Claude instead of tapping here.
+async function checkDays() {
+  if (!window.EP_SYNC_URL) return;
+  const told = await fetchDays(window.EP_SYNC_URL), s = store.loadSettings(), days = mergeDays(s.days, told);
+  if (JSON.stringify(days) === JSON.stringify(mergeDays(s.days))) return;
+  store.saveSettings({ ...s, days });
+  if (tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
 }
 
 function syncNote() {
@@ -1194,6 +1251,7 @@ render();
 reportStarted();
 syncNow();
 checkArrival();
+checkDays();
 checkBackup();
 // Coming back to the app: send what's new, and on a new day show that day's tests (iOS keeps the page for days).
 document.addEventListener('visibilitychange', () => {
@@ -1201,6 +1259,7 @@ document.addEventListener('visibilitychange', () => {
   if (shownDay !== localDay(new Date())) { lastSaved = {}; render(); }
   syncNow();
   checkArrival();
+  checkDays();
 });
 store.askPersist();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

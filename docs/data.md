@@ -55,6 +55,8 @@ The shared part is a single event shape that any app can write or read. The even
 |---|---|---|---|
 | `exercise.benchmark` | Progress | above | Progress |
 | `exercise.plan` | Progress | `next` (local date `YYYY-MM-DD` of the next day with a test to do), `places` (`gym`, `home`, `onelife`), `tests` (how many) | House View: "Test day" on Josh's tile |
+| `exercise.status` | Progress | `strength` and `endurance` (`score`, `days` this week), `muscles` (days of work in the last 7), `favorites`, `plans` (day: `lift`, `cardio`, `off`), `weak` | Claude, planning with Josh |
+| `exercise.day` | Claude, when Josh says so in chat (`source` `exercise-progression`) | `day` (`YYYY-MM-DD`), `plan` (`lift`, `cardio`, `off`) | Progress: the latest word on a day wins, his tap included |
 | `drive.arrived` | Game Nav's Mac side (`mac/drives`) | `place`: a label Josh gave (`gym`, `home`), and `which` when two places share it (`onelife`) | Progress: opens on that place |
 | `house.chore_done` | House View, on a live house only | `chore` (goal id), `room` (room id or null), `raisedAt` | nothing yet |
 | `thing.set` | anything: a person on the house list, a photo reader, House View's supply sensors | `kind`, `thing`, `set` (below) | Game Nav's "What's nearby?" (through `/errands`), the house list |

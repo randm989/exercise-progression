@@ -6,6 +6,7 @@ import { e1rm } from './measure.js';
 import { LAYOFF, NO_INCREASE_AFTER_DAYS } from './prescribe.js';
 import { localDay, placesFor } from './rotation.js';
 import { WARMUP_SHARE, add, hasWarmups, muscleStrain, setsIn, share, strainOf, testSets, tires } from './strain.js';
+import { HITS, lastWeek } from './trainer.js';
 import { musclesOf } from './workouts.js';
 
 export const MOVES_PER_DAY = 3;
@@ -47,10 +48,11 @@ const EVEN = 3; // sets: closer than about one move's worth is a tie, or muscles
 const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one step of sets, or the ones for well-worked muscles would never come up
 
 // Today's moves: none for a tired muscle, recovering ones last, cold ones first, then the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
-// ones not done for longest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
+// ones not done for longest. Between cold and sets: the muscles furthest behind two days of work in the last 7 (src/trainer.js).
+// soon: muscles tomorrow's tests need, so moves for those come after the rest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
-export function movesFor({ moves, workouts, events = [], settings, place, tests, count = MOVES_PER_DAY, now = new Date() }) {
+export function movesFor({ moves, workouts, events = [], settings, place, tests, soon = [], count = MOVES_PER_DAY, now = new Date() }) {
   const before = (list) => list.filter((e) => localDay(e.at) < localDay(now));
   const past = before(workouts), load = muscleSets(before(events), past, now);
   for (const t of tests) add(load, t.muscles, t.kind === 'e1rm' ? 1 + WARMUP_SHARE * USUAL_WARMUPS : 1);
@@ -67,13 +69,16 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const used = new Set(tests.filter(tires).flatMap((t) => Object.keys(t.muscles).filter((g) => t.muscles[g] === 3)));
   const left = moves.filter((m) => !m.light && inRotation(m, settings) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
+  // Days of work each main muscle is short of its two, today's tests and picks included.
+  const days = lastWeek(events, workouts, now), short = (m) => mean(mainMuscles(m).map((g) => Math.max(0, HITS - (days[g] ?? 0) - ((planned[g] ?? 0) >= 1 ? 1 : 0))));
+  const saved = (m) => mainMuscles(m).some((g) => soon.includes(g));
   const liked = (m) => starred(settings, m.id), at = (m) => lastOf(m, past)?.at ?? '';
   const out = [];
   while (out.length < count) {
     const [next] = left.filter((m) => !busy.has(m.system))
       .map((m) => ({ m, at: lastOf(m, past)?.at ?? '' }))
       .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
-      .sort((a, b) => is(a.m, 'easing') - is(b.m, 'easing') || cold(b.m) - cold(a.m) || a.sets - b.sets || liked(b.m) - liked(a.m) || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
+      .sort((a, b) => is(a.m, 'easing') - is(b.m, 'easing') || saved(a.m) - saved(b.m) || cold(b.m) - cold(a.m) || short(b.m) - short(a.m) || a.sets - b.sets || liked(b.m) - liked(a.m) || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
     // Several ways to do that lift: the one for the head that needs it most, to the set.
     const need = (m) => (is(m, 'easing') ? 100 : 0) + loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
@@ -81,7 +86,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
       .sort((a, b) => need(a) - need(b) || (lastOf(a, past)?.at ?? '').localeCompare(lastOf(b, past)?.at ?? ''))[0];
     // A starred one takes its place when it works all the same main muscles, so a star never leaves one out. Several take turns.
     if (!liked(m)) {
-      m = left.filter((x) => liked(x) && !busy.has(x.system) && mainMuscles(m).every((g) => mainMuscles(x).includes(g)) && is(x, 'easing') <= is(m, 'easing'))
+      m = left.filter((x) => liked(x) && !busy.has(x.system) && mainMuscles(m).every((g) => mainMuscles(x).includes(g)) && is(x, 'easing') <= is(m, 'easing') && saved(x) <= saved(m))
         .sort((a, b) => at(a).localeCompare(at(b)))[0] ?? m;
     }
     out.push(m);

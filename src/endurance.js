@@ -77,7 +77,7 @@ export function enduranceDays(events, workouts) {
 }
 
 const noon = (day) => new Date(`${day}T12:00:00`);
-function addDays(day, n) {
+export function addDays(day, n) {
   const d = noon(day);
   d.setDate(d.getDate() + n);
   return localDay(d);
@@ -101,13 +101,13 @@ export function setGoal(goals, n, days, now = new Date()) {
 }
 
 // Pauses as they really ran: { from, until }, until not included. The first session on or after a pause's start ends it.
-function ran(pauses, days) {
+export function ran(pauses = [], days = []) {
   return pauses.map((p) => {
     const back = days.find((d) => d >= p.from);
     return back && back < p.until ? { ...p, until: back } : p;
   }).filter((p) => p.from < p.until);
 }
-const covers = (pauses, day) => pauses.find((p) => p.from <= day && day < p.until);
+export const covers = (pauses, day) => pauses.find((p) => p.from <= day && day < p.until);
 
 // Days of pause still free to use from today.
 export function pauseLeft(pauses = [], days = [], now = new Date()) {
