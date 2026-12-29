@@ -81,6 +81,18 @@ export function mergeDays(days = {}, incoming = [], now = new Date()) {
   return out;
 }
 
+// Stars with the latest word on each: { id: { on, at } }. more: another copy's stars, or [id, { on, at }] pairs.
+export function mergeStars(stars = {}, more = []) {
+  const out = { ...stars };
+  for (const [id, s] of Array.isArray(more) ? more : Object.entries(more)) {
+    if (Number.isFinite(Date.parse(s?.at)) && !(Date.parse(out[id]?.at) >= Date.parse(s.at))) out[id] = { on: Boolean(s.on), at: s.at };
+  }
+  return out;
+}
+// The ones he asked Claude to set.
+export const toldStars = (events) => (Array.isArray(events) ? events : []).filter((e) => e?.type === 'exercise.star' && MOVES.some((m) => m.id === e.move) && typeof e.on === 'boolean')
+  .map((e) => [e.move, { on: e.on, at: e.at }]);
+
 // Days after today, up to Sunday, that he could lift on.
 export function daysLeft(settings, now = new Date()) {
   const today = localDay(now), end = addDays(weekOf(today), 6);

@@ -5,16 +5,16 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { addDays, CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, ran, setGoal, startPause, weekOf } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { MOVES_PER_DAY, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, starred, suggest, trimSets } from './moves.js';
+import { HEAVY_TEST, MOVES_PER_DAY, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, starred, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { hasWarmups, muscleStrain, strainOf } from './strain.js';
 import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { appVersion, askToRemind, checkForUpdate, goBack, haptic, hasNative, keepResults, pageStarted, remindersFor, setReminders, shareFile, useUpdate } from './native.js';
-import { ARRIVAL_HOURS, applyArrival, fetchArrival, fetchDays, planEvent, statusEvent, sendEvent } from './shared.js';
+import { ARRIVAL_HOURS, applyArrival, fetchArrival, fetchTold, planEvent, statusEvent, sendEvent } from './shared.js';
 import { ANGLES, GROUPS, STATES, WHOLE, strainText, targets } from './muscles.js';
-import { HITS, HOLDS, MOST, PLANS, TARGET, checklist, daysLeft, extraFor, lastWeek, liftingDays, mergeDays, muscleDays, planOf, reasonFor, strengthScore, weakDay, weakLine, weekLine } from './trainer.js';
+import { HITS, HOLDS, MOST, PLANS, TARGET, checklist, daysLeft, extraFor, lastWeek, liftingDays, mergeDays, mergeStars, muscleDays, planOf, reasonFor, strengthScore, toldStars, weakDay, weakLine, weekLine } from './trainer.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
@@ -257,9 +257,10 @@ function movesSection(place, settings, today, ahead) {
   const before = liftingDays(events, workouts).filter((d) => d >= weekOf(day) && d < day).length, left = daysLeft(settings), weak = weakDay(events, workouts);
   // Muscles tomorrow's tests need fresh.
   const soon = ahead.filter((d) => daysUntil(d.date) === 1).flatMap((d) => d.tests).flatMap((p) => Object.keys(p.test.muscles ?? {}).filter((g) => p.test.muscles[g] === 3));
+  const heavySoon = ahead.some((d) => daysUntil(d.date) <= 2 && d.tests.some((p) => p.test.id === HEAVY_TEST));
   const week = lastWeek(events, workouts);
   const why = (m) => reasonFor(targets(mainMuscles(m), week).map((t) => ({ name: t.name, days: t.sets })), { starred: starred(settings, m.id) });
-  const planned = full || today.isTestDay ? movesFor({ moves: MOVES, workouts, events, settings, place, tests: today.tests.map((p) => p.test), soon, count: (full ? FULL_SESSION : MOVES_PER_DAY) + extraFor(before, left) }) : [];
+  const planned = full || today.isTestDay ? movesFor({ moves: MOVES, workouts, events, settings, place, tests: today.tests.map((p) => p.test), soon, heavySoon, count: (full ? FULL_SESSION : MOVES_PER_DAY) + extraFor(before, left) }) : [];
   const light = full || today.isTestDay ? lightFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place }) : [];
   // Today's own work can tap a muscle out too, and then its suggestion goes. One he adds himself stays, with a warning.
   const fromToday = (list) => list.filter((e) => localDay(e.at) === day);
@@ -1228,12 +1229,13 @@ async function checkArrival() {
   if (tab === 'next') render({ keepScroll: true });
 }
 
-// Days off he told Claude instead of tapping here.
-async function checkDays() {
+// Days off and stars he told Claude instead of tapping here. His latest tap wins over anything older.
+async function checkTold() {
   if (!window.EP_SYNC_URL) return;
-  const told = await fetchDays(window.EP_SYNC_URL), s = store.loadSettings(), days = mergeDays(s.days, told);
-  if (JSON.stringify(days) === JSON.stringify(mergeDays(s.days))) return;
-  store.saveSettings({ ...s, days });
+  const [told, stars_] = await Promise.all(['exercise.day', 'exercise.star'].map((t) => fetchTold(window.EP_SYNC_URL, t)));
+  const s = store.loadSettings(), days = mergeDays(s.days, told), stars = mergeStars(s.stars, toldStars(stars_));
+  if (JSON.stringify([days, stars]) === JSON.stringify([mergeDays(s.days), s.stars ?? {}])) return;
+  store.saveSettings({ ...s, days, stars });
   if (tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
 }
 
@@ -1251,7 +1253,7 @@ render();
 reportStarted();
 syncNow();
 checkArrival();
-checkDays();
+checkTold();
 checkBackup();
 // Coming back to the app: send what's new, and on a new day show that day's tests (iOS keeps the page for days).
 document.addEventListener('visibilitychange', () => {
@@ -1259,7 +1261,7 @@ document.addEventListener('visibilitychange', () => {
   if (shownDay !== localDay(new Date())) { lastSaved = {}; render(); }
   syncNow();
   checkArrival();
-  checkDays();
+  checkTold();
 });
 store.askPersist();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

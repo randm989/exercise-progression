@@ -41,10 +41,10 @@ export function statusEvent(fields, now = new Date(), storage = localStorage) {
   return { schema: SCHEMA, id: crypto.randomUUID(), source: SOURCE, type: 'exercise.status', at: new Date(now).toISOString(), ...fields };
 }
 
-// Days off or for cardio only that were told to the Mac instead of tapped here. [] when it can't be reached.
-export async function fetchDays(url, fetchFn = fetch) {
+// What Josh told Claude instead of tapping here: type 'exercise.day' or 'exercise.star'. [] when the Mac can't be reached.
+export async function fetchTold(url, type, fetchFn = fetch) {
   try {
-    const res = await fetchFn(`${url}?type=exercise.day`, { signal: AbortSignal.timeout(8000) });
+    const res = await fetchFn(`${url}?type=${type}`, { signal: AbortSignal.timeout(8000) });
     return res.ok ? (await res.json()).events ?? [] : [];
   } catch { return []; }
 }
