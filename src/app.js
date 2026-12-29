@@ -1071,11 +1071,13 @@ async function reportStarted() {
   if (store.takeBack(kept)) render({ keepScroll: true });
   keeping = true;
   syncNow();
+  if ((await appVersion())?.ready) offerUpdate(); // a quick download can finish before this page listens for it
 }
-window.addEventListener('app-update', () => {
+window.addEventListener('app-update', offerUpdate);
+function offerUpdate() {
   updateReady = true;
   if (tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
-});
+}
 
 // The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
 function syncNow() {
