@@ -153,7 +153,7 @@ export function syncStatus() {
 }
 
 export function loadSettings() {
-  return knowGyms(read(SETTINGS, { place: 'gym', places: {}, pins: {}, skips: {} }), [...TESTS, ...MOVES]);
+  return knowGyms(read(SETTINGS, { place: 'onelife', places: {}, pins: {}, skips: {} }), [...TESTS, ...MOVES]);
 }
 
 // Settings from a backup, only when this phone has none of its own.

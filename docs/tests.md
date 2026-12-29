@@ -99,7 +99,7 @@ other pulling tests are all-out). Same set of 5 at 1 or 2 left, same prescribed-
   These tests track Josh against himself only.
 - **Left out:** leg press and hack squat (depth is a judgment call, the same reason squats are out); machine chest
   press (the dumbbell bench covers it); lat pulldown (leaning back makes the range easy to cheat).
-- Ideas not yet in: SkiErg pieces (the gym has Concept2 SkiErgs; Concept2 publishes SkiErg rankings, so these could
+- Ideas not yet in: SkiErg pieces (none seen at Onelife; Concept2 publishes SkiErg rankings, so these could
   carry percentiles), air bike calories.
 
 ## Free workouts
@@ -116,7 +116,7 @@ Josh, 2026-12-26: dumbbell curls, dumbbell shoulder presses and kettlebell swing
 overhead cable triceps press, straight-arm pulldown, straight-arm T-bar shrug, standing and seated calf raises,
 reverse hyper (lower back, light and controlled) and cable crunch on 2026-12-28, so there's a move for each muscle the tests leave out. Their form is too
 easy to cheat to grade, so they're in `moves` in the catalog, not `tests`, and nothing about them is ever scored.
-`src/moves.js` picks up to two each test day, by muscle, so every muscle gets its turn (Josh, 2026-12-28; before that it was
+`src/moves.js` picks up to three each test day, by muscle, so every muscle gets its turn (Josh, 2026-12-28; before that it was
 whichever move was done longest ago). It adds up the sets each muscle had in the last 7 days from tests with their
 warm-ups, moves and free workouts, and picks the moves whose main muscles had the fewest, then the ones done longest
 ago. Every two weeks a move has waited counts as one step less, up to two, so moves for well-worked muscles come round too. Counts are compared in steps of 3 sets, so a muscle the tests only half cover still gets its moves. A main muscle gets the full sets and a secondary one half. A free workout logged without sets counts as 3, and a row or
@@ -125,6 +125,11 @@ trap bar), and never picks two on one muscle. The rest are buttons under those c
 can be added on any day. The
 card suggests sets, reps and a weight (below), and Josh can change all of it. They light the body and count
 as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a deadlift's strength up.
+
+Josh, 2026-12-29: three a day now, and "Recommend exercises for today" builds a six-move workout on any day, rest days
+included (`FULL_SESSION`, by the same rules). GHD sit-ups, ab roller, machine crunch and 13 more joined the list. Moves marked `bodyweight` are
+logged without a weight, or with what he added, and climb in reps only. GHD sit-ups and the roller start at 2 sets, since they can
+leave the abs very sore.
 
 ## Stance, bench angle and muscle heads
 

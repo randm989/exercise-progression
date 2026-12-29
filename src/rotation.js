@@ -52,13 +52,14 @@ export function placesFor(test, settings) {
   return settings.places?.[test.id] ?? test.places;
 }
 
-// Settings saved before Onelife was its own place only knew one gym. A test he allowed there is allowed at Onelife too,
-// when Onelife has the equipment. gyms marks it done, so a choice made since is kept.
+// 'gym' was once any gym, then Life Time, which Josh never joined. Settings that still name it move to Onelife. Before `gyms`
+// was set it meant any gym, so a test allowed there is allowed at Onelife, when Onelife has the equipment. After, he chose
+// Onelife apart, so 'gym' is only dropped.
 export function knowGyms(settings, tests) {
-  if (settings.gyms) return settings;
+  if (settings.gyms && settings.place !== 'gym' && !Object.values(settings.places ?? {}).some((list) => list.includes('gym'))) return settings;
   const places = Object.fromEntries(Object.entries(settings.places ?? {}).map(([id, list]) =>
-    [id, list.includes('gym') && !list.includes('onelife') && tests.find((t) => t.id === id)?.places.includes('onelife') ? [...list, 'onelife'] : list]));
-  return { ...settings, places, gyms: true };
+    [id, [...list.filter((p) => p !== 'gym'), ...(!settings.gyms && list.includes('gym') && !list.includes('onelife') && tests.find((t) => t.id === id)?.places.includes('onelife') ? ['onelife'] : [])]]));
+  return { ...settings, ...(settings.place === 'gym' ? { place: 'onelife' } : {}), places, gyms: true };
 }
 
 export function gapDays(test, settings) {
