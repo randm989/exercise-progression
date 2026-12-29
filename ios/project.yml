@@ -39,6 +39,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Info.plist   # only the keys that have no INFOPLIST_KEY_ setting; merged with the generated ones
         INFOPLIST_KEY_CFBundleDisplayName: Progress
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: So you can hold a button and tell Claude how your workout is going.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO

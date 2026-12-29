@@ -3,9 +3,11 @@ import UserNotifications
 import WebKit
 
 /// Answers `webkit.messageHandlers.native.postMessage({do: …})` from src/native.js. Everything it does is asked for by
-/// the web app; it reads nothing back but whether notifications are allowed, and the state of its updates.
+/// the web app; it reads nothing back but whether notifications are allowed, the state of its updates, and what was said
+/// while the talk button was held.
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     private let shell: WebShell.Coordinator
+    private let voice = VoiceRecorder()
     init(_ shell: WebShell.Coordinator) { self.shell = shell }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
@@ -14,10 +16,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
               let action = body["do"] as? String else { return replyHandler(nil, "bad message") }
         switch action {
         case "haptic":
-            if body["kind"] as? String == "success" {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-            } else {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            switch body["kind"] as? String {
+            case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "tick": UISelectionFeedbackGenerator().selectionChanged() // one notch of a dial
+            default: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             }
             replyHandler(true, nil)
         case "awake":
@@ -31,6 +33,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
             }
         case "remind":
             remind(body["items"] as? [[String: Any]] ?? [])
+            replyHandler(true, nil)
+        case "listen":
+            Task { @MainActor in replyHandler(await voice.start(), nil) }
+        case "heard":
+            replyHandler(voice.finish(), nil)
+        case "stopListening":
+            voice.stop()
             replyHandler(true, nil)
         case "started": // the page has drawn itself; answers the results this version kept
             shell.pageStarted()
