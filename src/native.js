@@ -16,6 +16,14 @@ export const shareFile = (name, text) => call({ do: 'share', name, text });
 export const askToRemind = () => call({ do: 'askToRemind' }); // true once iOS allows notifications
 export const setReminders = (items) => call({ do: 'remind', items }); // replaces every reminder set before
 
+// Updates without a reinstall (docs/updates.md). An older build of the app answers null to all of these.
+export const pageStarted = () => call({ do: 'started' }); // the results this version last kept, as text
+export const keepResults = (text) => call({ do: 'keep', text });
+export const appVersion = () => call({ do: 'version' }); // { at, commit, ready, canGoBack }; at is '' for the installed copy
+export const checkForUpdate = () => call({ do: 'checkForUpdate' }); // 'current', 'ready', 'skipped' or 'failed'
+export const useUpdate = () => call({ do: 'useUpdate' });
+export const goBack = () => call({ do: 'goBack' });
+
 const MORNING = 8;
 const REMIND_DAYS = 14; // the plan further out will have moved by then
 

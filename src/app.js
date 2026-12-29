@@ -11,7 +11,7 @@ import * as store from './store.js';
 import { hasWarmups, muscleStrain, strainOf } from './strain.js';
 import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
-import { askToRemind, haptic, hasNative, remindersFor, setReminders, shareFile } from './native.js';
+import { appVersion, askToRemind, checkForUpdate, goBack, haptic, hasNative, keepResults, pageStarted, remindersFor, setReminders, shareFile, useUpdate } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, planEvent, sendEvent } from './shared.js';
 import { ANGLES, GROUPS, STATES, strainText, targets } from './muscles.js';
 
@@ -110,6 +110,7 @@ function renderNext() {
   }
 
   if (backup.length) out.unshift(restoreCard());
+  if (updateReady) out.unshift(h('div', { class: 'links extra' }, h('span', { class: 'note' }, 'A new version is ready'), h('button', { onclick: useUpdate }, 'Use it now')));
   out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
@@ -997,7 +998,29 @@ function renderSettings() {
       h('label', { class: 'secondary', role: 'button' },
         'Import', h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: importData }))),
     h('p', { class: 'note', id: 'backup-msg' }));
+  if (hasNative()) out.push(versionSection());
   return out;
+}
+
+// The iPhone app's version, and moving it on or back. Empty in a build of the app from before updates.
+let updateReady = false;
+function versionSection() {
+  const el = h('div');
+  const show = async (msg = '') => {
+    const v = await appVersion();
+    if (!v) return;
+    const day = (at) => new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    el.replaceChildren(h('h2', {}, 'App version'),
+      h('p', { class: 'note' }, v.at ? `From ${day(v.at)}.` : 'The one installed from the Mac.', ' ', msg || 'It looks for a newer one each time you open it.'),
+      v.ready ? h('button', { class: 'primary', onclick: useUpdate }, 'Use the new version')
+        : h('button', { class: 'secondary', onclick: async (e) => {
+          e.currentTarget.textContent = 'Checking…';
+          show({ current: 'This is the newest.', skipped: "The newest one didn't work here, so it's skipped.", failed: "Couldn't get it. Try again with a better signal." }[await checkForUpdate()]);
+        } }, 'Check for a new version'),
+      v.canGoBack ? h('div', { class: 'links' }, h('span'), h('button', { onclick: goBack }, 'Go back to the version before')) : null);
+  };
+  show();
+  return el;
 }
 
 async function exportData() {
@@ -1035,8 +1058,28 @@ function updateReminders() {
   setReminders(settings.reminders ? remindersFor(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() })) : []);
 }
 
+// Tells the iPhone app this version works: every tab draws. Without that it goes back to the version before. Then puts back
+// any result its copy has and this page lost, and only after that starts writing the copy.
+let keeping = false;
+async function reportStarted() {
+  const real = body;
+  body ??= { el: h('div'), panel: h('div') }; // the 3D body stays unloaded until its tab is opened
+  try { renderProgress(); renderSettings(); } finally { body = real; }
+  document.documentElement.dataset.started = 'yes'; // the check before publishing looks for this
+  const kept = await pageStarted();
+  if (kept === null) return;
+  if (store.takeBack(kept)) render({ keepScroll: true });
+  keeping = true;
+  syncNow();
+}
+window.addEventListener('app-update', () => {
+  updateReady = true;
+  if (tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
+});
+
 // The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
 function syncNow() {
+  if (keeping) keepResults(store.snapshot());
   if (!window.EP_SYNC_URL) return;
   const settings = store.loadSettings();
   const plan = planEvent(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() }), settings);
@@ -1067,6 +1110,7 @@ function syncNote() {
 
 try { store.refileGyms(); } catch { /* no room: try again next time */ }
 render();
+reportStarted();
 syncNow();
 checkArrival();
 checkBackup();

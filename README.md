@@ -29,6 +29,8 @@ No build step and no dependencies. It's plain HTML, CSS and ES modules, so it ru
 - `src/app.js`: the three screens (Next, Progress, Settings).
 - `src/body.js`: the 3D body on the Progress tab: a skeleton with each muscle as its own piece, colored by strain.
   `tools/body/build.py` builds `src/models/body.glb`.
+- `ios/Exercise/WebUpdates.swift` and `.github/workflows/publish.yml`: a merge to `main` reaches the iPhone app without a
+  reinstall. Read `docs/updates.md`.
 - `sw.js`: offline cache. Bump `VERSION` whenever a cached file changes.
 
 ## Rules

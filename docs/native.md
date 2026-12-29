@@ -17,12 +17,12 @@ account is approved (Apple Watch and HealthKit need native). Keep the web versio
 ## The WKWebView shell (`ios/`, built on the Mac)
 
 `ios/project.yml` (XcodeGen) bundles `index.html`, `styles.css`, `src/` and `icons/` into an app called "Progress"
-(`com.joshrutz.exercise`) and serves them from `exercise://app/`, so it works offline with no service worker. Results
+(`com.joshrutz.exercise`) and serves them from `exercise://app/`, so it works offline with no service worker. Newer copies arrive over the network (`docs/updates.md`). Results
 live in the app's own web storage, separate from the Safari home-screen copy: move them with Export in Safari, then
 Import in the app. Build and install, on the Mac:
 
 ```sh
-cd ios && xcodegen
+mkdir -p ios/local && cd ios && xcodegen   # the build wants the folder even when it's empty
 . ~/.houseview/build.env && xcodebuild -project Exercise.xcodeproj -scheme Exercise -destination 'generic/platform=iOS' \
   -derivedDataPath build -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM_ID" build
 xcrun devicectl device install app --device <phone id> build/Build/Products/Debug-iphoneos/Exercise.app
