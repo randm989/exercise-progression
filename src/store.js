@@ -12,6 +12,7 @@ const RETRACTS = 'ep.retracts';
 const SYNC = 'ep.sync';
 const DRAFTS = 'ep.drafts';
 const IGNORED = 'ep.ignored';
+const HISTORY = 'ep.history';
 
 function read(key, fallback) {
   const raw = localStorage.getItem(key);
@@ -156,9 +157,13 @@ export function loadSettings() {
   return knowGyms(read(SETTINGS, { place: 'onelife', places: {}, pins: {}, skips: {} }), [...TESTS, ...MOVES]);
 }
 
-// Settings from a backup, only when this phone has none of its own.
-export function adoptSettings(settings) {
-  if (localStorage.getItem(SETTINGS) || !settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
+// Whether this copy was told where its history comes from: an import, or a choice to start without one.
+export const historySettled = () => Boolean(localStorage.getItem(HISTORY));
+export const settleHistory = () => localStorage.setItem(HISTORY, 'yes');
+
+// Settings from a backup, only when this phone has none of its own; replace: over the ones here.
+export function adoptSettings(settings, { replace = false } = {}) {
+  if ((!replace && localStorage.getItem(SETTINGS)) || !settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
   saveSettings(settings);
   return true;
 }
