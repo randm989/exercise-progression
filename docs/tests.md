@@ -134,6 +134,18 @@ leave the abs very sore.
 Josh, 2026-12-29: he prefers GHD sit-ups to the machine crunch, whose range of motion was small. So GHD sit-ups are `favored` (every
 other abs pick) and `gentle` (one rep at a time, only with 4 or more left), and the machine crunch is `onRequest`: never recommended, still in the list.
 
+## The full list and favorites
+
+Josh, 2026-12-29: list every exercise, with a star to mark favorites, and count the stars when planning workouts.
+
+- `more` in the catalog: 120 exercises to search, add and log, never recommended until starred. The rest are the regulars the app picks from.
+- A star puts an exercise in the rotation. It takes a pick's place only when it works all the same main muscles, so no muscle is left out, and
+  it wins ties. It never overrides the strain colors. Several stars for one muscle take turns.
+- Stars live in the settings (`stars: { id: { on, at } }`) and travel with Export and Import. For each exercise the latest tap wins.
+- `hold`: logged in seconds. Climbs 5 seconds at a time with 15 or more to spare. For strain, 4 seconds count as a rep.
+- `bar`: the weight includes the bar. On Smith and plate-loaded machines only the plates are logged.
+- Left out: hip adduction (the body has no inner thigh to color yet).
+
 ## Stance, bench angle and muscle heads
 
 Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to say the stance and count the parts apart.

@@ -11,6 +11,11 @@ import { musclesOf } from './workouts.js';
 export const MOVES_PER_DAY = 3;
 export const FULL_SESSION = 6; // when he asks for a whole workout, on any day
 
+// The ones he starred: settings.stars { id: { on, at } }, at being when he last tapped it.
+export const starred = (settings, id) => Boolean(settings.stars?.[id]?.on);
+// What the app may recommend: its own regulars, plus anything starred. more: the rest of the list, there to search and add.
+export const inRotation = (m, settings) => !(m.more || m.onRequest) || starred(settings, m.id);
+
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const done = (move, workouts) => workouts.filter((w) => (move.lift ? w.lift && same(w.lift, move.lift) : w.kinds.includes(move.id)));
 
@@ -60,19 +65,25 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const strain = muscleStrain(before(events), past, now), is = (m, state) => mainMuscles(m).some((g) => strainOf(strain, g).state === state);
   // Today's tests will turn their own main muscles red, so nothing for those either.
   const used = new Set(tests.filter(tires).flatMap((t) => Object.keys(t.muscles).filter((g) => t.muscles[g] === 3)));
-  const left = moves.filter((m) => !m.light && !m.onRequest && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
+  const left = moves.filter((m) => !m.light && inRotation(m, settings) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
+  const liked = (m) => starred(settings, m.id), at = (m) => lastOf(m, past)?.at ?? '';
   const out = [];
   while (out.length < count) {
     const [next] = left.filter((m) => !busy.has(m.system))
       .map((m) => ({ m, at: lastOf(m, past)?.at ?? '' }))
       .map((x) => ({ ...x, sets: Math.floor(loadOn(x.m) / EVEN) - waited(x.at, now) }))
-      .sort((a, b) => is(a.m, 'easing') - is(b.m, 'easing') || cold(b.m) - cold(a.m) || a.sets - b.sets || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
+      .sort((a, b) => is(a.m, 'easing') - is(b.m, 'easing') || cold(b.m) - cold(a.m) || a.sets - b.sets || liked(b.m) - liked(a.m) || a.at.localeCompare(b.at)); // a tie keeps the catalog's order
     if (!next) break;
     // Several ways to do that lift: the one for the head that needs it most, to the set.
     const need = (m) => (is(m, 'easing') ? 100 : 0) + loadOn(m) - EVEN * waited(lastOf(m, past)?.at ?? '', now);
-    const m = !next.m.ways ? favored(next.m, left, moves, past) : left.filter((x) => x.ways === next.m.ways)
+    let m = !next.m.ways ? favored(next.m, left, moves, past) : left.filter((x) => x.ways === next.m.ways)
       .sort((a, b) => need(a) - need(b) || (lastOf(a, past)?.at ?? '').localeCompare(lastOf(b, past)?.at ?? ''))[0];
+    // A starred one takes its place when it works all the same main muscles, so a star never leaves one out. Several take turns.
+    if (!liked(m)) {
+      m = left.filter((x) => liked(x) && !busy.has(x.system) && mainMuscles(m).every((g) => mainMuscles(x).includes(g)) && is(x, 'easing') <= is(m, 'easing'))
+        .sort((a, b) => at(a).localeCompare(at(b)))[0] ?? m;
+    }
     out.push(m);
     busy.add(m.system);
     add(load, m.muscles, m.sets);
@@ -96,7 +107,7 @@ function favored(m, left, moves, past) {
 export function lightFor({ moves, workouts, events = [], settings, place, now = new Date() }) {
   const past = workouts.filter((w) => localDay(w.at) < localDay(now)), at = (m) => lastOf(m, past)?.at ?? '';
   const strain = muscleStrain(events.filter((e) => localDay(e.at) < localDay(now)), past, now);
-  return moves.filter((m) => m.light && placesFor(m, settings).includes(place) && !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired')).sort((a, b) => at(a).localeCompare(at(b))).slice(0, 1);
+  return moves.filter((m) => m.light && inRotation(m, settings) && placesFor(m, settings).includes(place) && !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired')).sort((a, b) => starred(settings, b.id) - starred(settings, a.id) || at(a).localeCompare(at(b))).slice(0, 1);
 }
 
 const waited = (at, now) => (at ? Math.min(MOST_WAIT, Math.floor((now - Date.parse(at)) / (WAIT_DAYS * 864e5))) : MOST_WAIT);
@@ -118,6 +129,7 @@ const LEAVE = 2;
 // - Time away: nothing goes up after 14 days, and longer breaks take the same cuts as the tests
 //   (src/prescribe.js), to the nearest step, and go back to the bottom of the range.
 export function suggest(move, last, now = new Date()) {
+  if (move.hold) return last?.seconds ? suggestHold(move, last, now) : null;
   if (move.bodyweight) return last ? suggestBodyweight(move, last, now) : null;
   if (!last?.weight_lb) return null;
   const { reps, weight_lb: weight, reps_in_reserve: left } = last, [low, high] = move.range;
@@ -148,6 +160,18 @@ export function suggest(move, last, now = new Date()) {
   }
   const more = Math.min(high, reps + (left >= MOST_LEFT ? 2 : 1));
   return out(weight, more, `${left >= MOST_LEFT ? '4 or more' : left} left last time, so ${more - reps === 1 ? 'one more rep' : 'two more reps'}`);
+}
+
+// Holds and carries climb 5 seconds at a time, and only with 15 or more to spare. The weight stays what it was.
+function suggestHold(move, last, now) {
+  const { seconds, seconds_in_reserve: left = 10, weight_lb: weight = 0 } = last, [low, high] = move.range;
+  const out = (s, why) => ({ sets: last.usual_sets ?? last.sets, reps: s, weight, why });
+  const away = Math.floor((now - Date.parse(last.at)) / 864e5);
+  if (LAYOFF.some(([days]) => away > days)) return out(Math.min(seconds, low), `${away} days since last time, so ease back in`);
+  if (left === 0) return out(Math.max(5, seconds - 10), 'Nothing left last time, so shorter');
+  if (left < 15 || away > NO_INCREASE_AFTER_DAYS) return out(seconds, 'The same again');
+  if (seconds >= high) return out(seconds, `Long enough. ${weight ? 'Add a little weight' : 'Try a harder version'} when you like`);
+  return out(Math.min(high, seconds + 5), 'Plenty left last time, so 5 seconds more');
 }
 
 // Body weight moves climb in reps. Added weight, if he used any, stays what it was.

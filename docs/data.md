@@ -41,7 +41,7 @@ The shared part is a single event shape that any app can write or read. The even
   optional `note`. No score.
 
   Practice moves and intervals are the same type with their own kinds. A move: `kinds: ["db_curl"]` (or another id under `moves` in
-  `src/catalog.json`) with `sets`, `reps`, `weight_lb` (per dumbbell; left out for body weight) and `reps_in_reserve` on the last set (4 means 4 or more).
+  `src/catalog.json`) with `sets`, `reps`, `weight_lb` (per dumbbell; left out for body weight), or for holds `seconds` and `seconds_in_reserve` in place of reps and `reps_in_reserve` on the last set (4 means 4 or more).
   `usual_sets` is there when the app suggested fewer sets because of that day's tests: the sets it would have been otherwise.
   A free lift has the same four plus `lift`, its name, with one ordinary kind (`push`). Intervals: `kinds: ["intervals", "row"]` (or `run`,
   `bike`, `ski`) with `rounds` done, `planned`, `work_s` and `easy_s`. No speed or distance, on purpose.
