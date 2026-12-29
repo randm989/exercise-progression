@@ -17,15 +17,11 @@ What each gym has, from photos Josh took. When a new test or move joins `src/cat
 | Cardio | 2 Concept2 rowers, Rogue air bikes, Matrix upright and recumbent bikes, treadmills |
 
 Josh named the leg curl, the Nordic curl and the row on rails himself. The two rows are different machines, so each gets its own name and
-baseline. The Nordic curl isn't a move yet: it uses body weight, and moves need a weight to log and suggest from. If it's added, start with
+baseline. The Nordic curl isn't a move yet. If it's added, start with
 very few reps, lowered slowly and with help, since it leaves beginners very sore.
 
 Josh, 2026-12-29: he uses a GHD, ab rollers and a crunch machine; none is in the photos.
 
 Not seen: SkiErg, grip dynamometer.
 
-## Life Time (`gym`), photos of 2026-12-08
-
-Technogym and Life Fitness stack machines, plate-loaded press, row, leg press and hack squat, cable towers, Concept2 SkiErgs,
-air bike, curved treadmills, racks and a free-weight area. Not confirmed there: a T-bar or chest-supported row for the shrug, and
-the two calf machines. No reverse hyper seen, so that move is Onelife only.
+Life Time was a place here until 2026-12-29. Josh isn't a member, so it was removed. Old results marked `gym` are kept.

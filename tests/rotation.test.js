@@ -167,7 +167,7 @@ test('today holds what the place allows, and names what is due elsewhere', () =>
   assert.ok(at('home').tests.every((p) => p.test.places.includes('home')));
   assert.ok(at('home').elsewhere.length > 0);
   assert.ok(at('home').elsewhere.every((p) => !p.test.places.includes('home')));
-  assert.deepEqual(ids(at('gym')), ids(planSchedule({ ...base, events: [] })[0]));
+  assert.deepEqual(ids(at('onelife')), ids(planSchedule({ ...base, events: [] })[0]));
 });
 
 test('a day with nothing for this place does not count as a test day', () => {
@@ -198,9 +198,12 @@ test('a lone test does not make the next day a rest day, unless one a day is the
   assert.equal(plan0({ testsPerDay: 1 }, events).tests.length, 0);
 });
 
-test('old settings learn about Onelife once, and only where it has the equipment', () => {
-  const s = knowGyms({ places: { trapbar_5: ['gym'], row_2k: ['home'], grip_dyno: ['gym'], dead_hang: [] } }, TESTS);
-  assert.deepEqual(s.places, { trapbar_5: ['gym', 'onelife'], row_2k: ['home'], grip_dyno: ['gym'], dead_hang: [] });
-  const off = { ...s, places: { trapbar_5: ['gym'] } };
-  assert.equal(knowGyms(off, TESTS), off);
+test('settings that still name the old gym move to Onelife, where it has the equipment', () => {
+  const s = knowGyms({ place: 'gym', places: { trapbar_5: ['gym'], row_2k: ['home'], grip_dyno: ['gym'], dead_hang: [] } }, TESTS);
+  assert.equal(s.place, 'onelife');
+  assert.deepEqual(s.places, { trapbar_5: ['onelife'], row_2k: ['home'], grip_dyno: [], dead_hang: [] });
+  assert.equal(knowGyms(s, TESTS), s);
+  // Saved while both were options: what he chose for Onelife stands.
+  const both = knowGyms({ place: 'home', gyms: true, places: { trapbar_5: ['gym', 'onelife'], row_2k: ['home', 'gym'] } }, TESTS);
+  assert.deepEqual([both.place, both.places], ['home', { trapbar_5: ['onelife'], row_2k: ['home'] }]);
 });
