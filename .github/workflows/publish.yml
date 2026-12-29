@@ -14,20 +14,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      # Not actions/checkout: v4 can't fetch this repo's 64-digit commit ids. The runner's own Node is new enough.
+      - run: git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY" .
       - run: npm test
       - run: sh tools/opens.sh
       - run: node tools/files.js > /tmp/files.json
       - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          commit=$(git rev-parse HEAD)
+          gh auth setup-git
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git checkout --orphan phone-next
           git rm -rfq --cached .
           mv /tmp/files.json files.json
           git add -f files.json
-          git commit -qm "Files of $GITHUB_SHA"
+          git commit -qm "Files of $commit"
           git push -f origin HEAD:phone
