@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION whenever any file below changes, or phones keep the old copy.
-const VERSION = 'v34';
+const VERSION = 'v35';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'src/app.js', 'src/body.js', 'src/vendor/three.module.min.js', 'src/models/body.glb', 'src/catalog.js', 'src/catalog.json', 'src/coach.js', 'src/edit.js', 'src/endurance.js', 'src/events.js', 'src/measure.js', 'src/moves.js', 'src/muscles.js', 'src/native.js', 'src/prescribe.js', 'src/rotation.js', 'src/shared.js', 'src/store.js', 'src/strain.js', 'src/timer.js', 'src/workouts.js',
