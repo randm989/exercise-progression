@@ -56,9 +56,10 @@ function fromTest(e) {
   return { ...out, fatigue: costOf(left ?? TUNING.leftIfUnsaid, reps) + TUNING.warmupCost * warmupsBefore(t, e), guessed: left === undefined };
 }
 function fromWorkout(w) {
-  const sets = w.sets ?? TUNING.setsIfUnsaid;
-  return { at: w.at, muscles: musclesOf(w), work: sets, fatigue: sets * costOf(w.reps_in_reserve ?? TUNING.leftIfUnsaid, w.reps ?? 10),
-    guessed: w.sets === undefined || w.reps_in_reserve === undefined };
+  // A hold counts 4 seconds as a rep, and 5 seconds to spare as a rep left.
+  const sets = w.sets ?? TUNING.setsIfUnsaid, left = w.reps_in_reserve ?? (w.seconds_in_reserve === undefined ? undefined : w.seconds_in_reserve / 5);
+  return { at: w.at, muscles: musclesOf(w), work: sets, fatigue: sets * costOf(left ?? TUNING.leftIfUnsaid, w.reps ?? (w.seconds ? w.seconds / 4 : 10)),
+    guessed: w.sets === undefined || left === undefined };
 }
 const logged = (events, workouts) => [...events.map(fromTest).filter(Boolean), ...workouts.map(fromWorkout)];
 

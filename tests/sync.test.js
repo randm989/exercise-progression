@@ -91,3 +91,16 @@ test('results from Onelife logged as the gym are refiled once, as corrections', 
   store.takeIn([r('b', 26), r('n', 28)]); // the old one stays withdrawn; one only the Mac had is refiled too
   assert.deepEqual(store.loadEvents().map((e) => e.place), ['gym', 'onelife', 'home', 'onelife', 'onelife']);
 });
+
+test('stars travel with a backup: the latest tap wins, and other settings stay', () => {
+  mem.clear();
+  store.saveSettings({ place: 'home', gyms: true, places: {}, stars: { a: { on: false, at: '2026-12-30T00:00:00Z' }, b: { on: true, at: '2026-12-29T00:00:00Z' } } });
+  const from = { place: 'onelife', stars: { a: { on: true, at: '2026-12-29T00:00:00Z' }, b: { on: false, at: '2026-12-31T00:00:00Z' }, c: { on: true, at: '2026-12-29T00:00:00Z' } } };
+  assert.equal(store.adoptSettings(from), false);
+  const s = store.loadSettings();
+  assert.deepEqual([s.place, s.stars.a.on, s.stars.b.on, s.stars.c.on], ['home', false, false, true]);
+  assert.equal(store.adoptSettings({ place: 'onelife' }, { replace: true }), true);
+  assert.deepEqual([store.loadSettings().place, store.loadSettings().stars.c.on], ['onelife', true]);
+  store.setStar('c', false);
+  assert.equal(store.loadSettings().stars.c.on, false);
+});

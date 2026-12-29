@@ -162,10 +162,20 @@ export const historySettled = () => Boolean(localStorage.getItem(HISTORY));
 export const settleHistory = () => localStorage.setItem(HISTORY, 'yes');
 
 // Settings from a backup, only when this phone has none of its own; replace: over the ones here.
+// Stars come along either way: for each exercise the latest tap wins, whichever copy it was on.
 export function adoptSettings(settings, { replace = false } = {}) {
-  if ((!replace && localStorage.getItem(SETTINGS)) || !settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
-  saveSettings(settings);
-  return true;
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
+  const keep = !replace && localStorage.getItem(SETTINGS), mine = read(SETTINGS, {});
+  const stars = { ...(mine.stars ?? {}) };
+  for (const [id, s] of Object.entries(settings.stars ?? {})) if (typeof s?.at === 'string' && !(stars[id]?.at >= s.at)) stars[id] = { on: Boolean(s.on), at: s.at };
+  if (keep && !Object.keys(stars).length) return false;
+  saveSettings({ ...(keep ? mine : settings), ...(Object.keys(stars).length ? { stars } : {}) });
+  return !keep;
+}
+
+export function setStar(id, on) {
+  const s = loadSettings();
+  saveSettings({ ...s, stars: { ...s.stars, [id]: { on, at: new Date().toISOString() } } });
 }
 
 export function saveSettings(settings) {

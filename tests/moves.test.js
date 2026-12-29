@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, TESTS, testById } from '../src/catalog.js';
-import { FULL_SESSION, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
+import { FULL_SESSION, inRotation, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, movesFor, muscleSets, suggest, trimSets } from '../src/moves.js';
 import { GROUPS, targets } from '../src/muscles.js';
 import { prescribe } from '../src/prescribe.js';
 import { isFree, isWorkout, labelOf, workoutEvent } from '../src/workouts.js';
@@ -112,7 +112,7 @@ test('over 6 weeks of test days every muscle a move targets gets its turn, calve
     assert.equal(new Set(got.map((m) => m.system)).size, 3);
     log = [...log, ...got.map((m) => workoutEvent({ kinds: [m.id], place: 'onelife', at: day, details: { sets: m.sets, reps: 10, weight_lb: 30 } }))];
   }
-  for (const m of MOVES.filter((x) => !x.light && !x.onRequest)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 1, m.id);
+  for (const m of MOVES.filter((x) => !x.light && !x.onRequest && !x.more)) assert.ok(log.filter((w) => w.kinds[0] === m.id).length >= 1, m.id);
 });
 
 test('moves are whole workout events, but swings never soften a deadlift cut', () => {
@@ -225,4 +225,40 @@ test('GHD sit-ups come every other time abs come up, and the machine crunch only
 test('a light move taken to its limit drops to reps that leave 4', () => {
   const s = suggest(MOVES.find((m) => m.id === 'cable_external_rotation'), { at: new Date(now - 3 * 864e5).toISOString(), sets: 2, reps: 12, weight_lb: 5, reps_in_reserve: 0 }, now);
   assert.deepEqual([s.sets, s.reps, s.weight], [2, 8, 5]);
+});
+
+const star = (...ids) => ({ stars: Object.fromEntries(ids.map((id) => [id, { on: true, at: '2026-12-29T00:00:00Z' }])) });
+test('the long list is only recommended from once an exercise is starred', () => {
+  const many = (settings) => movesFor({ moves: MOVES, workouts: [], settings, place: 'onelife', tests: [], count: 12, now });
+  assert.ok(MOVES.filter((m) => m.more).length > 100);
+  assert.ok(many({}).every((m) => !m.more && !m.onRequest));
+  assert.ok(many(star('one_arm_db_row')).some((m) => m.id === 'one_arm_db_row'));
+  assert.ok(!inRotation(move('plank'), { stars: { plank: { on: false, at: 'x' } } }) && inRotation(move('plank'), star('plank')));
+});
+
+test('a star wins between moves for the same muscle, never over a tired one, and never leaves a main muscle out', () => {
+  const go = (ids, settings, log = []) => movesFor({ moves: MOVES.filter((m) => ids.includes(m.id)), workouts: log, settings, place: 'onelife', tests: [], now }).map((m) => m.id);
+  // GHD sit-ups every time once starred, even right after the last ones, as long as abs have recovered.
+  assert.deepEqual(go(['ghd_situp', 'cable_crunch'], star('ghd_situp'), [did('ghd_situp', 5)]), ['ghd_situp']);
+  assert.deepEqual(go(['ghd_situp', 'cable_crunch'], star('ghd_situp'), [{ ...did('ghd_situp', 0), at: new Date(now - 24 * 36e5).toISOString(), sets: 6, reps_in_reserve: 0 }]), []);
+  // A hip thrust is for the glutes alone, so it can't stand in for the reverse hyper's lower back.
+  assert.equal(go(['reverse_hyper', 'hip_thrust'], star('hip_thrust')).includes('reverse_hyper'), true);
+  assert.deepEqual(go(['db_shrug', 'tbar_shrug'], star('db_shrug')), ['db_shrug']);
+});
+
+test('over 6 weeks with a dozen stars, every main muscle still gets work', () => {
+  const settings = star('ghd_situp', 'hip_thrust', 'leg_extension', 'db_bench', 'one_arm_db_row', 'db_curl', 'machine_crunch', 'dip', 'plank', 'pullup', 'hack_squat', 'lat_pullover');
+  let log = [];
+  for (let d = 42; d > 0; d -= 2) {
+    const day = new Date(now - d * 864e5);
+    log = [...log, ...[...movesFor({ moves: MOVES, workouts: log, settings, place: 'onelife', tests: [], now: day }), ...lightFor({ moves: MOVES, workouts: log, settings, place: 'onelife', now: day })].map((m) => workoutEvent({ kinds: [m.id], place: 'onelife', at: day, details: { sets: m.sets, reps: 10, reps_in_reserve: 3 } }))];
+  }
+  const worked = new Set(log.flatMap((w) => mainMuscles(MOVES.find((m) => m.id === w.kinds[0]))));
+  for (const g of Object.keys(GROUPS)) assert.ok(worked.has(g), g);
+});
+
+test('holds are logged in seconds and climb 5 at a time', () => {
+  const next = (seconds, seconds_in_reserve, weight_lb) => { const s = suggest(move('plank'), { at: new Date(now - 3 * 864e5).toISOString(), sets: 3, seconds, seconds_in_reserve, weight_lb }, now); return [s.reps, s.weight]; };
+  assert.deepEqual([next(30, 20), next(30, 10), next(30, 0), next(60, 20)], [[35, 0], [30, 0], [20, 0], [60, 0]]);
+  assert.deepEqual(next(30, 15, 40), [35, 40]);
 });

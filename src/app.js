@@ -5,7 +5,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, setGoal, startPause } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, movesFor, muscleSets, suggest, trimSets } from './moves.js';
+import { freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, starred, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { hasWarmups, muscleStrain, strainOf } from './strain.js';
@@ -38,6 +38,7 @@ function h(tag, attrs = {}, ...kids) {
 const ICONS = {
   chevron: '<path d="m9 18 6-6-6-6"/>',
   pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>',
+  star: '<path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
 };
 function icon(name) {
@@ -250,20 +251,70 @@ function movesSection(place, settings, today) {
     const s = store.loadSettings(); s.recommendDay = day; store.saveSettings(s);
     render({ keepScroll: true });
   } }, today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
-  const areas = AREAS.map(([name, muscles]) => [name, others.filter((m) => areaOf(m) === muscles)]).filter(([, list]) => list.length);
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for cold muscles first, and never for one that’s tapped out, plus a light one for the rotator cuff. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
+  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? 'Picked for cold muscles first, and never for one that’s tapped out, plus a light one for the rotator cuff. Your stars win when they work the same muscle. The weight is a suggestion, and nothing here is scored.' : 'The app suggests a weight, and you can change it. Never scored.'),
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m))),
-    ask, others.length ? h('p', { class: 'note' }, 'Or add one yourself:') : '',
-    ...areas.map(([name, list]) => h('div', { class: 'add-moves', role: 'group', 'aria-label': `Add a move: ${name}` }, h('span', { class: 'area' }, name), list.map((m) => h('button', { class: 'chip', onclick: () => {
-      moveAdded.ids.push(m.id);
-      render({ keepScroll: true });
-    } }, m.name))))];
+    ask, others.length ? exerciseList(others, settings) : ''];
 }
 
-// The add buttons, grouped by a move's first main muscle.
-const AREAS = [['Abs', ['abs']], ['Legs', ['quads', 'glutes', 'hamstrings', 'gastrocnemius', 'soleus']], ['Back', ['lats', 'upperBack', 'lowerBack']],
-  ['Chest and shoulders', ['chestUpper', 'chestLower', 'frontDelts', 'sideDelts', 'rearDelts', 'rotatorCuff']], ['Arms', ['bicepsLong', 'bicepsShort', 'tricepsLong', 'tricepsLateral', 'forearms']]];
-const areaOf = (m) => AREAS.find(([, muscles]) => muscles.includes(mainMuscles(m)[0]))?.[1];
+// Every other exercise for this place: search, stars, and groups that open on a tap. Kept between redraws, so adding one or
+// logging a set doesn't close what he had open.
+const listState = { q: '', stars: false, open: new Set() };
+const plain = (t) => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function exerciseList(moves, settings) {
+  const rows = moves.map((m) => ({ m, area: areaOf(m), text: plain([m.name, m.aka ?? '', areaOf(m), ...mainMuscles(m).map((g) => GROUPS[g])].join(' ')), el: h('li', {},
+    h('button', { class: 'pick', onclick: () => {
+      moveAdded.ids.push(m.id);
+      render({ keepScroll: true });
+      document.getElementById(`move-${m.id}`)?.scrollIntoView({ block: 'center' });
+    } }, m.name), starButton(m, settings, () => filter())) }));
+  const groups = AREAS.map(([name]) => {
+    const mine = rows.filter((r) => r.area === name).sort((a, b) => a.m.name.localeCompare(b.m.name)), count = h('small', {});
+    const el = h('details', { class: 'how group-of' }, h('summary', { onclick: () => {
+      // While searching, groups open by themselves; that isn't his choice to remember.
+      if (!listState.q && !listState.stars) listState.open[el.open ? 'delete' : 'add'](name);
+    } }, icon('chevron'), h('span', {}, name), count), h('ul', {}, mine.map((r) => r.el)));
+    return { name, mine, count, el };
+  }).filter((g) => g.mine.length);
+  const none = h('p', { class: 'note', role: 'status' });
+  const search = h('input', { type: 'search', placeholder: `Search ${moves.length} exercises`, 'aria-label': 'Search exercises', autocomplete: 'off', value: listState.q, oninput: (e) => { listState.q = e.target.value; filter(); } });
+  const only = h('button', { type: 'button', class: 'chip only-stars', onclick: () => { listState.stars = !listState.stars; filter(); } }, icon('star'), 'Favorites');
+  function filter() {
+    const words = plain(listState.q).split(' ').filter(Boolean), now = store.loadSettings();
+    let found = 0;
+    for (const g of groups) {
+      let n = 0;
+      for (const r of g.mine) {
+        const on = words.every((w) => r.text.includes(w)) && (!listState.stars || starred(now, r.m.id));
+        r.el.hidden = !on; n += on;
+      }
+      g.el.hidden = !n; g.count.textContent = String(n); found += n;
+      g.el.open = Boolean(words.length || listState.stars) || listState.open.has(g.name);
+    }
+    only.setAttribute('aria-pressed', String(listState.stars));
+    none.textContent = found ? '' : listState.stars && !words.length ? 'No favorites here yet. Tap a star next to an exercise, and the app will pick it more often.' : 'Nothing by that name. You can still log it under “Log a lift with weights” below.';
+  }
+  filter();
+  return h('div', { class: 'all-moves' }, h('h3', {}, 'All exercises'), h('div', { class: 'find' }, search, only), none, ...groups.map((g) => g.el));
+}
+
+function starButton(m, settings, after) {
+  const b = h('button', { type: 'button', class: 'star', onclick: () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    store.setStar(m.id, on);
+    b.setAttribute('aria-pressed', String(on));
+    haptic('success');
+    after?.();
+  }, 'aria-label': `Favorite: ${m.name}` }, icon('star'));
+  b.setAttribute('aria-pressed', String(starred(settings, m.id)));
+  return b;
+}
+
+// The groups in the list. A move goes by its first main muscle; carries and whole-body ones by what they are.
+const WHOLE_BODY = 'Carries and whole body';
+const AREAS = [['Abs', ['abs']], ['Chest', ['chestUpper', 'chestLower']], ['Back', ['lats', 'upperBack']], ['Shoulders', ['frontDelts', 'sideDelts', 'rearDelts', 'rotatorCuff']],
+  ['Biceps and forearms', ['bicepsLong', 'bicepsShort', 'forearms']], ['Triceps', ['tricepsLong', 'tricepsLateral']], ['Quads', ['quads']],
+  ['Glutes, hamstrings and lower back', ['glutes', 'hamstrings', 'lowerBack']], ['Calves', ['gastrocnemius', 'soleus']], [WHOLE_BODY, []]];
+const areaOf = (m) => (['carry', 'wholebody'].includes(m.system) ? WHOLE_BODY : AREAS.find(([, muscles]) => muscles.includes(mainMuscles(m)[0]))?.[0]);
 
 // The position and bench angle to use, always in view: the same lift from another angle is another lift.
 const stanceLine = (x) => (x.stance ? h('div', { class: 'stance' }, x.stance) : '');
@@ -281,7 +332,7 @@ function setupLines(move, workouts) {
 
 // A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
 function moveCard(move, place, workouts, logged, onClose = null) {
-  const card = h('section', { class: 'card workout' }, h('div', { class: 'test-name' }, move.name));
+  const card = h('section', { class: 'card workout', id: `move-${move.id}` }, h('div', { class: 'test-name' }, move.name, move.lift ? '' : starButton(move, store.loadSettings())));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
   card.append(setupLines(move, workouts));
   const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
@@ -289,17 +340,17 @@ function moveCard(move, place, workouts, logged, onClose = null) {
   const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
   const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
     numberInput('sets', 'Sets', { value: String(f.sets), inputmode: 'numeric', step: '1' }),
-    numberInput('reps', 'Reps each', { value: String(f.reps), inputmode: 'numeric', step: '1' }),
-    numberInput('weight', move.bodyweight ? 'Added lb, if any' : move.perHand ? 'Each hand (lb)' : 'Weight (lb)', { value: String(f.weight) })),
-  repsLeft(f.rir, 'Reps you had left on the last set'));
+    numberInput('reps', move.hold ? 'Seconds each' : 'Reps each', { value: String(f.reps), inputmode: 'numeric', step: '1' }),
+    numberInput('weight', move.bodyweight ? 'Added lb, if any' : move.perHand ? 'Each hand (lb)' : move.bar ? 'With the bar (lb)' : 'Weight (lb)', { value: String(f.weight) })),
+  move.hold ? repsLeft(f.rir, 'Seconds you had left on the last one', ['None', '5', '10', '15', '20+']) : repsLeft(f.rir, 'Reps you had left on the last set'));
   const btn = h('button', { class: 'primary', type: 'submit' }, 'Log it');
   form.append(btn);
   const values = () => Object.fromEntries(new FormData(form));
-  const refresh = () => { btn.disabled = !liftDetails(values(), move.bodyweight); };
+  const refresh = () => { btn.disabled = !liftDetails(values(), move); };
   form.addEventListener('input', () => { store.saveDraft(key, day, values()); refresh(); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const details = liftDetails(values(), move.bodyweight);
+    const details = liftDetails(values(), move);
     if (!details) return;
     if (trim && details.sets === trim.sets) details.usual_sets = trim.usual; // so next time starts from the usual sets
     const open = liftOpen;
@@ -309,25 +360,25 @@ function moveCard(move, place, workouts, logged, onClose = null) {
   });
   refresh();
   card.append(try_ ? h('div', { class: 'rx' },
-    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${sets} × ${try_.reps}`), ...(try_.weight ? [h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')] : [h('small', {}, 'body weight')])),
+    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${sets} × ${try_.reps}${move.hold ? ' s' : ''}`), ...(try_.weight ? [h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')] : [h('small', {}, 'body weight')])),
     h('div', { class: 'rx-why' }, `${try_.why}. Change anything you like.`),
     h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`)) : '',
   trim ? h('div', { class: 'rx-why' }, `${trim.why}.`) : '',
   h('div', { class: 'target' }, move.aim),
   try_ ? '' : h('div', { class: 'rx-why' }, elsewhere
     ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'another gym'} you did ${detailOf(elsewhere)}. Start lighter.`
-    : 'First time, so start lighter than you think. After this the app suggests a weight.'),
+    : move.bodyweight ? 'First time, so do less than you think you can. After this the app suggests how much.' : 'First time, so start lighter than you think. After this the app suggests a weight.'),
   move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how), h('p', {}, 'Did it another way, seated instead of standing or at another bench angle? Log it under “Log a lift with weights”, so each keeps its own numbers.')) : '', form,
   onClose ? h('div', { class: 'links' }, h('span'), h('button', { onclick: onClose }, 'Cancel')) : '');
   return card;
 }
 
 // What the form's fields say was done, or null while they don't add up.
-function liftDetails(v, bodyweight = false) {
+function liftDetails(v, { bodyweight = false, hold = false } = {}) {
   const sets = Number(v.sets), reps = Number(v.reps), weight = Number(v.weight);
   const whole = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
-  return whole(sets, 20) && whole(reps, 100) && (weight > 0 || (bodyweight && weight === 0)) && weight <= 2000 && v.rir
-    ? { sets, reps, ...(weight ? { weight_lb: weight } : {}), reps_in_reserve: Number(v.rir) } : null;
+  return whole(sets, 20) && whole(reps, hold ? 600 : 100) && (weight > 0 || (bodyweight && weight === 0)) && weight <= 2000 && v.rir
+    ? { sets, ...(hold ? { seconds: reps } : { reps }), ...(weight ? { weight_lb: weight } : {}), ...(hold ? { seconds_in_reserve: Number(v.rir) * 5 } : { reps_in_reserve: Number(v.rir) }) } : null;
 }
 
 // Free lifts: pick one done before, or name a new one. liftOpen: the lift whose card is up, 'new' while naming, or null.
@@ -356,7 +407,7 @@ function liftSection(place, workouts) {
 
 // "3 × 10 at 30 lb each hand", "6 of 6 rounds, 1 min hard and 1 min easy", or '' for a free workout.
 function detailOf(w) {
-  if (w.sets) return `${w.sets} × ${w.reps}${w.weight_lb ? ` at ${w.weight_lb} lb` : ''}${MOVES.find((m) => w.kinds.includes(m.id))?.perHand && w.weight_lb ? ' each hand' : ''}${w.reps_in_reserve === undefined ? '' : `, ${w.reps_in_reserve >= 4 ? '4+' : w.reps_in_reserve || 'none'} left`}`;
+  if (w.sets) return `${w.sets} × ${w.seconds ? `${w.seconds} s` : w.reps}${w.weight_lb ? ` at ${w.weight_lb} lb` : ''}${MOVES.find((m) => w.kinds.includes(m.id))?.perHand && w.weight_lb ? ' each hand' : ''}${w.seconds_in_reserve === undefined ? '' : `, ${w.seconds_in_reserve >= 20 ? '20+' : w.seconds_in_reserve || 'no'} s left`}${w.reps_in_reserve === undefined ? '' : `, ${w.reps_in_reserve >= 4 ? '4+' : w.reps_in_reserve || 'none'} left`}`;
   const t = (s) => (s % 60 ? `${s} s` : `${s / 60} min`);
   if (isIntervals(w) && w.rounds) return `${w.rounds} of ${w.planned} rounds, ${t(w.work_s)} hard and ${t(w.easy_s)} easy`;
   return '';
@@ -600,9 +651,9 @@ const NO_ROOM = 'This phone has no room to save it. Free some storage, then try 
 const RESULT_LABEL = (test) => ({ reps: 'Reps', seconds: 'Seconds', hold: 'Seconds', meters: 'Meters',
   number: { in: 'Inches', mi: 'Miles', kg: 'Kilograms' }[test.unit] ?? test.unit })[test.kind];
 
-function repsLeft(value, label = 'Reps you had left') {
+function repsLeft(value, label = 'Reps you had left', names = ['None', '1', '2', '3', '4+']) {
   return h('fieldset', { class: 'rir' }, h('legend', {}, label),
-    [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']].map(([v, l]) =>
+    names.map((l, i) => [String(i), l]).map(([v, l]) =>
       h('label', {}, h('input', { type: 'radio', name: 'rir', value: v, checked: String(value) === v }), h('span', {}, l))));
 }
 
@@ -839,10 +890,10 @@ function renderMuscle() {
     const last = events.filter((e) => e.test === t.id).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     return h('li', {}, h('span', {}, t.name, h('span', { class: 'role' }, role[t.muscles[focus]])),
       last ? h('span', { class: 'dim' }, `${formatValue(t, last.value, last.unit)} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not tested yet'));
-  }), ...MOVES.filter((m) => m.muscles[focus]).map((m) => {
+  }), ...MOVES.filter((m) => m.muscles[focus] && (inRotation(m, store.loadSettings()) || lastOf(m, workouts))).map((m) => {
     const last = lastOf(m, workouts);
     return h('li', {}, h('span', {}, m.name, h('span', { class: 'role' }, 'practice')),
-      last ? h('span', { class: 'dim' }, `${last.weight_lb ? `${last.weight_lb} lb` : `${last.reps} reps`} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not done yet'));
+      last ? h('span', { class: 'dim' }, `${last.weight_lb ? `${last.weight_lb} lb` : last.seconds ? `${last.seconds} s` : `${last.reps} reps`} · ${shortDate(last.at)}`) : h('span', { class: 'dim untested' }, 'Not done yet'));
   })]));
 }
 
@@ -999,7 +1050,7 @@ function renderSettings() {
   out.push(h('h2', {}, 'Where each one can be done'));
   const where = h('div', { class: 'group' });
   out.push(where);
-  for (const test of [...TESTS, ...MOVES]) {
+  for (const test of [...TESTS, ...MOVES.filter((m) => inRotation(m, settings))]) {
     where.append(h('div', { class: 'set' }, h('div', { class: 'name' }, test.name),
       h('div', { class: 'checks' }, Object.entries(PLACES).map(([pid, plabel]) => h('label', { class: 'chip' },
         h('input', { type: 'checkbox', checked: placesFor(test, settings).includes(pid), onchange: (e) => {
