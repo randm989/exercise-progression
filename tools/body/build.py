@@ -1,6 +1,6 @@
 """Builds src/models/body.glb: a skeleton with every muscle as its own solid piece, from BodyParts3D.
 
-  pip install numpy trimesh fast-simplification
+  pip install numpy scipy trimesh fast-simplification
   git clone --depth 1 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D   (1.3 GB)
   python3 build.py <BodyParts3D>/assets/BodyParts3D_data ../../src/models/body.glb
 
@@ -10,6 +10,7 @@ Positions are int16 (KHR_mesh_quantization), no normals: src/body.js works them 
 """
 import json, os, re, struct, sys
 import numpy as np, trimesh, fast_simplification
+from scipy.spatial import cKDTree
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 HEIGHT = 1.8
@@ -94,9 +95,40 @@ total = {}
 for p in parts: total[kind(p['group'])] = total.get(kind(p['group']), 0) + weight(p)
 for p in parts:
     want = max(40, int(BUDGET[kind(p['group'])] * weight(p) / total[kind(p['group'])]))
-    v, f = p['v'], p['f']
-    if len(f) > want: v, f = fast_simplification.simplify(v.astype(np.float32), f, target_count=want, agg=7)
-    p['v'], p['f'] = place(np.asarray(v, float)), np.asarray(f)
+    if len(p['f']) > want:
+        v, f = fast_simplification.simplify(p['v'].astype(np.float32), p['f'], target_count=want, agg=7)
+        p['v'], p['f'] = np.asarray(v, float), np.asarray(f)
+
+# The scanned man is lean (about 5'5" and slight). Josh's target is a fit 6'4" at about 215 lb, which at the same
+# height means limbs about a sixth bigger around. So muscle is pushed out from the bone under it: nothing where it
+# attaches, more the further a point sits from bone, up to BULK_MAX. One smooth field for all muscles keeps layers in order.
+BULK, BULK_MAX = 0.5, 15.0  # share of the distance to bone, and the most, in the scan's millimetres
+GAIN = {'abs': 0.3, 'lowerBack': 0.6, 'quads': 0.85, 'hamstrings': 0.85}  # a waist should not grow like an arm
+# Untracked muscles grow like the tracked ones they lie under or beside, or they would poke through.
+CORE, THIGH = r'internal oblique|linea alba|psoas|iliacus|intercostal', r'adductor (brevis|longus|magnus|minimus)|gracilis|sartorius|pectineus'
+cloud = np.vstack([p['v'] for p in parts if p['group'] == 'bone'])
+tree = cKDTree(cloud)
+def bulk(v, gain):
+    dist, _ = tree.query(v)
+    out = v.copy()
+    for i, near in enumerate(tree.query_ball_point(v, dist + 30)):
+        away = v[i] - cloud[near].mean(0)
+        out[i] += away / (np.linalg.norm(away) or 1) * gain * min(BULK * dist[i], BULK_MAX)
+    return out
+for p in parts:
+    under = 'abs' if re.search(CORE, p['name']) else 'quads' if re.search(THIGH, p['name']) else p['group']
+    if p['group'] != 'bone': p['v'] = bulk(p['v'], GAIN.get(under, 1))
+if '--measure' in sys.argv:
+    from scipy.spatial import ConvexHull
+    def girth(rx, bone, frac):
+        b = next(p for p in parts if p['name'] == bone)['v']; z = b[:, 2].min() + frac * np.ptp(b[:, 2])
+        pts = np.vstack([p['v'] for p in parts if re.search(rx, p['name']) and 'right' in p['name']] + [b])
+        return ConvexHull(pts[np.abs(pts[:, 2] - z) < 8][:, :2]).area
+    print('upper arm', round(girth(r'biceps brachii|brachialis|triceps', 'right humerus', 0.45)),
+          'thigh', round(girth(r'femoris|vastus|semi|adductor|gracilis|sartorius', 'right femur', 0.5)),
+          'calf', round(girth(r'gastrocnemius|soleus|tibialis|fibularis', 'right tibia', 0.7)))
+for p in parts:
+    p['v'] = place(p['v'])
     p['side'] = 0 if p['group'] in ('bone', 'other') else (1 if p['v'][:, 0].mean() > 0 else -1)
 
 pieces = {}
