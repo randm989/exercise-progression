@@ -41,7 +41,8 @@ GROUPS = [
 BONE = (r'vertebra$|^(atlas|axis|sacrum|mandible|manubrium|maxilla|vomer|ethmoid|hyoid bone|xiphoid process|body of sternum)$|'
         r' bone$| bone of foot$|rib$|costal cartilage$|phalanx|intervertebral disk|tooth$|^(clavicle|scapula|humerus|radius|ulna|'
         r'femur|tibia|fibula|patella|calcaneus|talus|capitate|hamate|lunate|scaphoid|pisiform|trapezium|trapezoid|triquetral|'
-        r'inferior nasal concha|thyroid cartilage|set of nasal cartilages)$')
+        r'inferior nasal concha|thyroid cartilage)$')
+# The nose's cartilage is left out: a bare skull has an opening there, with only the short nasal bones at the bridge.
 # Skeletal muscle and tendon the app doesn't track: drawn, not coloured. Face and pelvic floor are left out.
 OTHER = (r'^(brachialis|coracobrachialis|serratus anterior|sternocleidomastoid|levator scapulae|pectoralis minor|subclavius|'
          r'adductor (brevis|longus|magnus|minimus)|gracilis|sartorius|pectineus|tensor fasciae latae|iliotibial tract|'

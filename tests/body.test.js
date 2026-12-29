@@ -24,3 +24,8 @@ test('the model stays light enough for a phone and carries its credit', () => {
   assert.ok(buf.length < 1.5e6, `${buf.length} bytes`);
   assert.match(gltf.asset.copyright, /BodyParts3D/);
 });
+
+test('the skull is bare bone: the nose cartilage is not in it', () => {
+  const bone = parts.find((p) => p.group === 'bone').parts;
+  assert.ok(bone.includes('nasal bone') && !bone.some((n) => /nasal cartilage/.test(n)));
+});
