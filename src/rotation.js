@@ -21,6 +21,8 @@
 //   null for an extra one. Extras, and anything logged on a rest day (inputs.extra), don't move the test days,
 //   but an exhausting one still counts for rest.
 
+import { gymsFor } from './gyms.js';
+
 export const DEFAULTS = { testsPerDay: 3, testDayGapDays: 2, maxGapWeeks: 5 };
 export const REST_DAYS_BEFORE_MAX = 2;
 export const SAME_SYSTEM_MAX_DAYS = 7;
@@ -50,7 +52,7 @@ function dayDiff(a, b) {
 }
 
 export function placesFor(test, settings) {
-  return settings.places?.[test.id] ?? test.places;
+  return settings.places?.[test.id] ?? gymsFor(test, settings) ?? test.places;
 }
 
 // 'gym' was once any gym, then Life Time, which Josh never joined. Settings that still name it move to Onelife. Before `gyms`

@@ -5,3 +5,8 @@ ios/*.xcodeproj/
 ios/build/
 xcuserdata/
 ios/local/
+# The cloud copy (cloud/): built pages, wrangler's local data and secrets.
+cloud/public/
+cloud/.wrangler/
+cloud/.dev.vars
+cloud/wrangler.deploy.jsonc

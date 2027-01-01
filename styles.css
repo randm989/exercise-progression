@@ -275,3 +275,15 @@ form.edit input[type=date] { -webkit-appearance: none; appearance: none; text-al
 .set:has(.checks) { flex-wrap: wrap; }
 .set .checks .chip { white-space: nowrap; }
 .set:has(.checks) .name { flex-basis: 100%; }
+
+/* The cloud copy: sign-in and gyms */
+nav#tabs[hidden] { display: none; }
+.hidden-file { display: none; }
+.welcome ol { margin: 8px 0 16px; padding-left: 20px; display: grid; gap: 8px; }
+.welcome .code { white-space: nowrap; user-select: all; -webkit-user-select: all; }
+.gym-card .secondary { margin-top: 12px; }
+.gym-card .kinds { padding: 4px 0 16px; }
+.chip.maybe { border-color: var(--accent); color: var(--accent); }
+.set button.link { display: inline-flex; align-items: center; gap: 4px; }
+.group + button.secondary, .group + form.card, .gym-card + button.secondary { margin-top: 12px; }
+.set .links { margin: 0; gap: 16px; } .set .name small { color: var(--muted); }

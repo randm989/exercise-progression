@@ -1,0 +1,18 @@
+{
+  // The exercise app for other people (docs/cloud.md). Nothing here reaches the Mac, the house or Josh's own app.
+  "name": "exercise",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // deploy.mjs fills in the real id.
+  "d1_databases": [{ "binding": "DB", "database_name": "exercise", "database_id": "local" }],
+  "vars": {
+    "PICKS_A_DAY": "5",
+    "PHOTOS_A_DAY": "20",
+    "DOLLARS_A_MONTH": "10"
+  },
+  "observability": { "enabled": true }
+}
