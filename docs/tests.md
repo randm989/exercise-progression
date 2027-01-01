@@ -145,6 +145,12 @@ Josh, 2026-12-29: list every exercise, with a star to mark favorites, and count 
 - `hold`: logged in seconds. Climbs 5 seconds at a time with 15 or more to spare. For strain, 4 seconds count as a rep.
 - `bar`: the weight includes the bar. On Smith and plate-loaded machines only the plates are logged.
 - `heavy`: barbell, trap bar and Zercher deadlifts. At least 4 days apart from each other and from the trap bar test, and never in the 2 days before it.
+- The day before a test, nothing mainly for the muscles it is about. Before the trap bar test that includes what only helps there: upper
+  traps, lower back, hamstrings and inner thighs (2027-01-01: the list had T-bar shrugs the day before it). If fewer than 3 kinds of
+  exercise are left, they come back, last.
+- **Asking Claude** ("Recommend exercises for today" in the iPhone app, `src/ask.js`): the app's own list shows at once, and Claude's takes its
+  place when the Mac answers, with a reason. It may say rest or keep it easy. It can only choose from what the app allows, never heavier than the
+  app suggests. No answer: the app's list stays.
 - He can ask Claude to set a star: `exercise.star` in the store. A later tap in the app wins.
 
 ## Stance, bench angle and muscle heads
