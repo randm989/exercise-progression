@@ -24,6 +24,6 @@ Josh, 2026-12-29: he uses a GHD, ab rollers and a crunch machine; none is in the
 He also sent the Arsenal Strength lat pullover: weight stack, belt, foot lever, pads for the upper arms.
 
 Not seen: SkiErg, grip dynamometer. The full list also has a few common machines nobody has confirmed here: hip abduction, lying leg curl,
-lateral raise and reverse fly machines.
+lateral raise and the fly machine, either way round.
 
 Life Time was a place here until 2026-12-29. Josh isn't a member, so it was removed. Old results marked `gym` are kept.
