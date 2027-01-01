@@ -15,11 +15,19 @@ import { appVersion, askToRemind, checkForUpdate, goBack, haptic, hasNative, kee
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, fetchTold, planEvent, statusEvent, sendEvent } from './shared.js';
 import { PICK, latestPick } from './picks.js';
 import { ask, question } from './ask.js';
+import { askCloud, deleteMe, inCloud, me, pull, sendSettings, signOut } from './cloud.js';
+import { gymCard } from './gymcard.js';
+import { placesOf, withGym, withoutGym } from './gyms.js';
+import { welcome } from './welcome.js';
 import { ANGLES, GROUPS, STATES, WHOLE, strainText, targets } from './muscles.js';
 import { HITS, HOLDS, MOST, PLANS, TARGET, checklist, daysLeft, extraFor, lastWeek, liftingDays, mergeDays, mergeStars, muscleDays, planOf, reasonFor, strengthScore, toldStars, weakDay, weakLine, weekLine } from './trainer.js';
 
 const view = document.getElementById('view');
 let tab = 'next';
+// The cloud copy for other people (docs/cloud.md): their own gyms, results on the server, and the tests only for those who turn them on.
+const cloud = inCloud();
+const placeNames = () => placesOf(store.loadSettings(), PLACES);
+const testsOn = (settings) => (settings.noTests ? [] : TESTS);
 let lastSaved = {};
 // Test id -> machine name picked on this visit (NEW_MACHINE for a new baseline). Default: the last one used.
 const machinePick = {};
@@ -87,15 +95,16 @@ function relDay(d) {
 
 function renderNext() {
   const settings = store.loadSettings();
+  if (cloud && !settings.myGyms?.length) return [h('h1', {}, 'Where do you train?'), h('p', { class: 'note' }, 'The app only suggests what you can do there. You can add more places later, in Settings.'), gymCard(h, { onSave: saveGym })];
   const events = store.loadEvents();
   const place = settings.place;
   const seg = h('div', { class: 'seg' },
-    Object.entries(PLACES).map(([id, label]) =>
+    Object.entries(placeNames()).map(([id, label]) =>
       h('button', { class: id === place ? 'on' : '', onclick: () => {
         const s = store.loadSettings(); s.place = id; s.placePickedAt = new Date().toISOString(); store.saveSettings(s);
         render({ keepScroll: true });
       } }, label)));
-  const plan = planSchedule({ tests: TESTS, events, settings, now: new Date(), place, workouts: store.loadWorkouts() });
+  const plan = planSchedule({ tests: testsOn(settings), events, settings, now: new Date(), place, workouts: store.loadWorkouts() });
   const [today, ...ahead] = plan;
   if (historyMissing() && nothingLogged()) return [h('h1', {}, "Today's tests"), historyCard()];
   const out = [];
@@ -118,14 +127,14 @@ function renderNext() {
   if (historyMissing()) out.unshift(historyCard());
   if (updateReady) out.unshift(h('div', { class: 'links extra' }, h('span', { class: 'note' }, 'A new version is ready'), h('button', { onclick: useUpdate }, 'Use it now')));
   const said = pickToday_(settings);
-  if (said && said.verdict !== 'train') out.push(h('p', { class: 'note weak', role: 'status' }, said.verdict === 'rest' ? 'Claude says rest today. The reason is under Practice moves.' : 'Claude says keep it easy today. The reason is under Practice moves.'));
-  out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
+  if (said && said.verdict !== 'train') out.push(h('p', { class: 'note weak', role: 'status' }, said.verdict === 'rest' ? `Claude says rest today. The reason is under ${movesTitle(settings)}.` : `Claude says keep it easy today. The reason is under ${movesTitle(settings)}.`));
+  out.push(h('h1', {}, settings.noTests ? 'Today' : "Today's tests"), !cloud || settings.myGyms.length > 1 ? seg : '', ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
   const elsewhere = [...today.tests.filter((p) => !here.includes(p)), ...today.elsewhere];
   if (today.returning && here.some((p) => p.status !== 'done')) out.push(h('p', { class: 'note' }, 'First day back in a while, so nothing all-out today.'));
   if (!here.length && elsewhere.length) out.push(h('p', { class: 'empty' }, `Nothing due at ${placeText(place)} today.`));
-  if (!today.tests.length && !elsewhere.length) {
+  if (!settings.noTests && !today.tests.length && !elsewhere.length) {
     const next = ahead.length ? `Next tests ${relDay(ahead[0].date).replace('Tomorrow', 'tomorrow')}.` : '';
     out.push(h('p', { class: 'empty' }, today.isTestDay ? 'Nothing left today.' : 'Rest day.', ' ', next));
     if (!today.isTestDay) out.push(h('button', { class: 'secondary', onclick: () => {
@@ -138,7 +147,7 @@ function renderNext() {
     out.push(h('p', { class: 'note' }, `Due elsewhere: ${elsewhere.map((p) => p.test.name).join(', ')}.`));
   }
   const skipped = Object.entries(settings.skips ?? {}).filter(([id, d]) => d === localDay(new Date()) && testById(id)).map(([id]) => id);
-  out.push(h('div', { class: 'links extra' },
+  if (!settings.noTests) out.push(h('div', { class: 'links extra' },
     testPicker('Do another test', TESTS.filter((t) => !inPlan.has(t.id) && placesFor(t, settings).includes(place)), events, (id) => pickToday(id, null)),
     skipped.length ? h('button', { onclick: () => {
       const s = store.loadSettings(); for (const id of skipped) delete s.skips[id]; store.saveSettings(s);
@@ -146,7 +155,8 @@ function renderNext() {
     } }, `Bring back ${skipped.length === 1 ? testById(skipped[0]).name : `${skipped.length} skipped`}`) : null));
   const restFor = nextMax && nextMax.status !== 'done' ? daysUntil(nextMax.date) : null;
   out.push(...movesSection(place, settings, today, ahead), ...workoutSection(place), ...enduranceSection(place, settings, events, here, restFor));
-  if (ahead.length) {
+  if (settings.noTests) out.push(h('h2', {}, 'Coming up'), dayStrip(settings), h('p', { class: 'note' }, 'Tap a day you can’t lift, and the plan moves around it'));
+  else if (ahead.length) {
     out.push(h('h2', {}, 'Coming up'), dayStrip(settings), h('div', { class: 'list' }, h('ul', { class: 'plan' }, ahead.slice(0, 8).map((d) => {
       const n = daysUntil(d.date);
       return h('li', {},
@@ -174,7 +184,7 @@ function dayStrip(settings) {
 }
 
 // The web version can't see the iPhone app's results, and without them every muscle looks unworked and every pick is wrong.
-const historyMissing = () => !hasNative() && !store.historySettled();
+const historyMissing = () => !cloud && !hasNative() && !store.historySettled();
 const nothingLogged = () => !store.loadEvents().length && !store.loadWorkouts().length;
 function historyCard() {
   const msg = h('p', { class: 'note', role: 'status' });
@@ -229,16 +239,16 @@ function arrivalNote({ place, arrivedAt, placePickedAt }) {
   if (!arrivedAt || Date.now() - Date.parse(arrivedAt) > ARRIVAL_HOURS * 3600e3) return [];
   if (placePickedAt && Date.parse(placePickedAt) >= Date.parse(arrivedAt)) return [];
   const time = new Date(arrivedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return [h('p', { class: 'note' }, `Set to ${PLACES[place]} from your drive, ${time}`)];
+  return [h('p', { class: 'note' }, `Set to ${placeNames()[place]} from your drive, ${time}`)];
 }
 
-const placeText = (id) => (id === 'home' ? 'home' : PLACES[id]);
+const placeText = (id) => (id === 'home' ? 'home' : placeNames()[id]);
 
 // Where a planned day can be done: the places that have every test.
 function whereFor(picks, settings) {
-  const all = Object.keys(PLACES).filter((id) => picks.every((p) => placesFor(p.test, settings).includes(id)));
+  const names = placeNames(), all = Object.keys(names).filter((id) => picks.every((p) => placesFor(p.test, settings).includes(id)));
   if (!all.length) return 'More than one place';
-  return all.length === Object.keys(PLACES).length ? 'Anywhere' : all.map((id) => PLACES[id]).join(' or ');
+  return all.length === Object.keys(names).length ? 'Anywhere' : all.map((id) => names[id]).join(' or ');
 }
 
 // Saves a workout-type event and redraws, or says on the button that there's no room.
@@ -249,6 +259,8 @@ function logWorkout(button, fields, place) {
   render({ keepScroll: true });
   return true;
 }
+
+const movesTitle = (settings) => (settings.noTests ? 'Exercises' : 'Practice moves');
 
 // Practice moves: on test days the app picks up to two; on any day you can add another. Logged, never scored.
 let moveAdded = { day: '', ids: [] };
@@ -284,22 +296,23 @@ function movesSection(place, settings, today, ahead) {
     render({ keepScroll: true });
     const body = question({ events, workouts, settings: s, place, plan: [today, ...ahead], tests: TESTS, own: [...picks, ...lightFor({ ...own, picks, between: 2 })], soon, heavySoon,
       strength: strengthNow(events)?.score, endurance: scoreNow(events)?.score, lifted: liftingDays(events, workouts).filter((d) => d >= weekOf(day)) });
-    const got = await ask(window.EP_SYNC_URL, body);
-    asking = got ? null : { day, state: 'failed' };
+    const answer = cloud ? await askCloud(body) : { pick: await ask(window.EP_SYNC_URL, body) }, got = answer.pick;
+    asking = got ? null : { day, state: 'failed', why: answer.error };
     if (got) store.savePicks([got]);
     if (tab !== 'next') return;
     // Not while he's typing in a card: it shows at the next redraw.
     if (document.activeElement?.matches('input, select')) document.activeElement.addEventListener('blur', () => setTimeout(() => tab === 'next' && !document.activeElement?.matches('input, select') && render({ keepScroll: true }), 300), { once: true });
     else render({ keepScroll: true });
   };
-  const mac = Boolean(window.EP_SYNC_URL), wait = asking?.day === day ? asking.state : null;
+  const mac = cloud || Boolean(window.EP_SYNC_URL), wait = asking?.day === day ? asking.state : null;
   const recommend = wait === 'asking' || (pick && !wait) || (full && !mac) ? '' : h('button', { class: 'secondary recommend', onclick: mac ? askClaude : () => {
     const s = store.loadSettings(); s.recommendDay = day; store.saveSettings(s);
     render({ keepScroll: true });
-  } }, wait === 'failed' ? 'Ask Claude again' : full ? 'Ask Claude for today’s list' : today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
+  } }, wait === 'failed' ? 'Ask Claude again' : full ? 'Ask Claude for today’s list' : cloud ? 'Ask Claude what to do today' : today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
   const waiting = wait === 'asking' ? h('p', { class: 'note asking', role: 'status' }, pick ? 'Claude is looking at your history again. This can take a minute.' : 'Claude is looking at your history. This can take a minute, and here is the app’s own list meanwhile.')
+    : wait === 'failed' && cloud ? h('p', { class: 'note asking', role: 'status' }, `${asking.why} ${pick ? 'This is the earlier list.' : 'This is the app’s own list.'}`)
     : wait === 'failed' ? h('p', { class: 'note asking', role: 'status' }, pick ? 'No new answer from Claude on the Mac, so this is the earlier list.' : 'No answer from Claude on the Mac (is Tailscale on?), so this is the app’s own list.') : '';
-  return [h('h2', {}, 'Practice moves'), waiting, pick ? pickCard(pick, mac && !wait ? askClaude : null) : h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
+  return [h('h2', {}, movesTitle(settings)), waiting, pick ? pickCard(pick, mac && !wait ? askClaude : null) : h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
     weak ? h('p', { class: 'note weak', role: 'status' }, weakLine(weak), today.tests.some((p) => p.test.effort === 'max' && p.status !== 'done') ? ' Leave the all-out test for another day.' : '') : '',
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { set: pick?.moves.find((x) => x.id === m.id), why: pick ? '' : planned.includes(m) || (m.between && light.includes(m)) ? why(m) : '', weak })),
     recommend, others.length ? exerciseList(others, settings) : ''];
@@ -434,7 +447,7 @@ function moveCard(move, place, workouts, logged, onClose = null, { why = '', wea
   h('div', { class: 'target' }, move.aim),
   move.weightOn && !try_?.weight ? h('div', { class: 'rx-why' }, `To add weight later: ${move.weightOn}.`) : '',
   last || (try_ && !elsewhere) ? '' : h('div', { class: 'rx-why' }, elsewhere
-    ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'another gym'} you did ${detailOf(elsewhere)}. Start lighter.`
+    ? `First time at ${placeNames()[place]}, where the same number can feel different. At ${placeNames()[elsewhere.place] ?? 'another gym'} you did ${detailOf(elsewhere)}. Start lighter.`
     : move.bodyweight ? 'First time, so do less than you think you can. After this the app suggests how much.' : 'First time, so start lighter than you think. After this the app suggests a weight.'),
   move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how), h('p', {}, 'Did it another way, seated instead of standing or at another bench angle? Log it under “Log a lift with weights”, so each keeps its own numbers.')) : '', form,
   onClose ? h('div', { class: 'links' }, h('span'), h('button', { onclick: onClose }, 'Cancel')) : '');
@@ -486,7 +499,8 @@ function detailOf(w) {
 let machineNow = null, intervalsAnyway = '';
 function enduranceSection(place, settings, events, here, restDays) {
   const day = localDay(new Date()), workouts = store.loadWorkouts();
-  const usable = MACHINES.filter((m) => m.places.includes(place));
+  const usable = MACHINES.filter((m) => placesFor(m, settings).includes(place));
+  if (!usable.length) return [];
   const machine = usable.find((m) => m.id === (machineNow ?? settings.machine)) ?? usable[0];
   const format = formatFor(workouts, machine.id);
   const logged = workouts.filter((w) => isIntervals(w) && localDay(w.at) === day);
@@ -571,7 +585,7 @@ function workoutSection(place) {
   } }, 'Log workout');
   const note = h('input', { type: 'text', value: workoutNote, maxlength: '500', placeholder: 'Note, if you want one', 'aria-label': 'Workout note', oninput: (e) => { workoutNote = e.target.value; } });
   const more = h('div', { class: 'workout-more', hidden: !chosen.size }, note, log);
-  return [h('h2', {}, 'Free workout'), h('p', { class: 'note' }, 'Your choice, and not all-out: finish each set with 2 or 3 reps left. Only tests push.'), h('section', { class: 'card workout' },
+  return [h('h2', {}, 'Free workout'), h('p', { class: 'note' }, 'Your choice, and not all-out: finish each set with 2 or 3 reps left.' + (store.loadSettings().noTests ? '' : ' Only tests push.')), h('section', { class: 'card workout' },
     today.length ? h('ul', {}, today.map(workoutLine)) : null,
     h('div', { class: 'kinds' }, KINDS.map((k) => h('label', { class: 'chip' }, h('input', { type: 'checkbox', checked: chosen.has(k.id), onchange: (e) => {
       if (e.target.checked) chosen.add(k.id); else chosen.delete(k.id);
@@ -1069,7 +1083,7 @@ function whatWasDone(e) {
   const i = e.inputs ?? {}, w = i.weight_lb ?? i.weight;
   if (i.reps && w) return `${i.reps} × ${w} ${i.weight_unit ?? 'lb'}, ${i.reps_in_reserve >= 4 ? '4+' : i.reps_in_reserve || 'none'} left`;
   if (w) return `${w} lb each hand`;
-  return PLACES[e.place] ?? (e.place === 'gym' ? 'Another gym' : e.place ?? '');
+  return placeNames()[e.place] ?? (e.place === 'gym' ? 'Another gym' : e.place ?? '');
 }
 
 // The best result as a monitor-style figure, its unit set smaller beside it.
@@ -1114,29 +1128,30 @@ function renderSettings() {
       values.map((v) => h('option', { value: v, selected: (settings[key] ?? def) === v }, fmt(v)))));
   const goals = settings.enduranceGoals ?? {};
   const goalNow = goals[Object.keys(goals).sort().at(-1)] ?? DEFAULT_GOAL;
-  const out = [h('h1', {}, 'Settings'), h('h2', {}, 'Schedule'),
+  const out = cloud ? [h('h1', {}, 'Settings'), ...gymsSection(settings), h('h2', {}, 'Tests'), h('div', { class: 'group' }, h('label', { class: 'set' }, h('span', { class: 'name' }, 'Strength and rowing tests'),
+    h('select', { onchange: (e) => { settings.noTests = e.target.value === 'off'; save(); render({ keepScroll: true }); } }, h('option', { value: 'off' }, 'Off'), h('option', { value: 'on', selected: !settings.noTests }, 'On')))),
+  h('p', { class: 'note' }, 'Repeatable tests, such as a hard set of 5 or a 2k row, that show whether you’re getting stronger. Some are all-out, so get used to training first.')] : [h('h1', {}, 'Settings')];
+  if (!settings.noTests) out.push(h('h2', {}, 'Schedule'),
     h('div', { class: 'group' },
       choice('Tests per test day', 'testsPerDay', DEFAULTS.testsPerDay, [1, 2, 3], (v) => String(v)),
       choice('Days between test days', 'testDayGapDays', DEFAULTS.testDayGapDays, [1, 2, 3, 4, 5, 7], (v) => (v === 7 ? '7, weekly' : String(v))),
       choice('Weeks between repeats of an all-out test', 'maxGapWeeks', DEFAULTS.maxGapWeeks, [4, 5, 6, 8], (v) => String(v))),
-    h('p', { class: 'note' }, 'Every other test is low-fatigue and comes round about weekly.'),
-    h('h2', {}, 'Endurance'),
+    h('p', { class: 'note' }, 'Every other test is low-fatigue and comes round about weekly.'));
+  out.push(h('h2', {}, 'Endurance'),
     h('div', { class: 'group' }, h('label', { class: 'set' }, h('span', { class: 'name' }, 'Sessions a week'),
       h('select', { onchange: (e) => {
         settings.enduranceGoals = setGoal(settings.enduranceGoals, Number(e.target.value), enduranceDays(store.loadEvents(), store.loadWorkouts()));
         save();
       } }, GOALS.map((n) => h('option', { value: n, selected: n === goalNow }, String(n)))))),
-    h('p', { class: 'note' }, 'Intervals, a stamina test of 2k or longer, or a free row or run each count, one a day. A new goal starts Monday.'),
-    h('h2', {}, 'Pinned test')];
-  out.push(h('div', { class: 'group' }, Object.entries(AXES).map(([axis, label]) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
+    h('p', { class: 'note' }, 'Intervals, a stamina test of 2k or longer, or a free row or run each count, one a day. A new goal starts Monday.'));
+  if (!settings.noTests) out.push(h('h2', {}, 'Pinned test'), h('div', { class: 'group' }, Object.entries(AXES).map(([axis, label]) => h('label', { class: 'set' }, h('span', { class: 'name' }, label),
     h('select', { onchange: (e) => { settings.pins = { ...settings.pins, [axis]: e.target.value || undefined }; save(); } },
       h('option', { value: '' }, 'Rotation'),
       TESTS.filter((t) => t.axis === axis).map((t) => h('option', { value: t.id, selected: settings.pins?.[axis] === t.id }, t.name)))))),
   h('p', { class: 'note' }, 'A pinned test stays front and center until you unpin it.'));
-  out.push(h('h2', {}, 'Where each one can be done'));
   const where = h('div', { class: 'group' });
-  out.push(where);
-  for (const test of [...TESTS, ...MOVES.filter((m) => inRotation(m, settings))]) {
+  if (!cloud) out.push(h('h2', {}, 'Where each one can be done'), where);
+  for (const test of cloud ? [] : [...TESTS, ...MOVES.filter((m) => inRotation(m, settings))]) {
     where.append(h('div', { class: 'set' }, h('div', { class: 'name' }, test.name),
       h('div', { class: 'checks' }, Object.entries(PLACES).map(([pid, plabel]) => h('label', { class: 'chip' },
         h('input', { type: 'checkbox', checked: placesFor(test, settings).includes(pid), onchange: (e) => {
@@ -1163,7 +1178,33 @@ function renderSettings() {
         'Import', h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: importData }))),
     h('p', { class: 'note', id: 'backup-msg' }));
   if (hasNative()) out.push(versionSection());
+  if (cloud) out.push(...accountSection());
   return out;
+}
+
+// Your gyms, one line each, and a card to add or change one.
+let gymOpen = null; // the id of the one being changed, or 'new'
+const saveGym = (gym) => { store.saveSettings(withGym(store.loadSettings(), gym)); gymOpen = null; render(); };
+function gymsSection(settings) {
+  const open = (id) => { gymOpen = id; render({ keepScroll: true }); }, mine = settings.myGyms ?? [];
+  const card = (gym) => gymCard(h, { gym, onSave: saveGym, onCancel: () => open(null), onRemove: gym ? () => { store.saveSettings(withoutGym(store.loadSettings(), gym.id)); open(null); } : null });
+  return [h('h2', {}, 'Where you train'), mine.length ? h('div', { class: 'group' }, mine.filter((g) => g.id !== gymOpen).map((g) => h('div', { class: 'set' }, h('span', { class: 'name' }, g.name),
+    h('button', { class: 'link', onclick: () => open(g.id) }, g.has.length ? `${g.has.length} kinds of equipment` : 'No equipment', icon('chevron'))))) : '',
+  gymOpen ? card(mine.find((g) => g.id === gymOpen) ?? null) : h('button', { class: 'secondary', onclick: () => open('new') }, 'Add a place')];
+}
+
+function accountSection() {
+  const msg = h('p', { class: 'note', role: 'status' });
+  let sure = false;
+  const remove = h('button', { onclick: async () => {
+    if (!sure) { sure = true; remove.textContent = 'Tap again to delete everything'; return; }
+    if (await deleteMe()) location.reload(); else msg.textContent = 'That didn’t work. Try again with a better signal.';
+  } }, 'Delete my account');
+  return [h('h2', {}, 'Account'), h('p', { class: 'note' }, `Signed in as ${me()?.name ?? ''}. What you log and your settings are kept in this app’s own database. When you ask for a list, your last two weeks of training go to Claude. Your notes never do.`),
+    h('div', { class: 'links' }, h('button', { onclick: async () => {
+      msg.textContent = 'Saving';
+      if (await signOut()) location.reload(); else msg.textContent = 'Not signed out, because what’s here couldn’t be saved first. Try again with a better signal.';
+    } }, 'Sign out'), remove), msg];
 }
 
 // The iPhone app's version, and moving it on or back. Empty in a build of the app from before updates.
@@ -1220,7 +1261,7 @@ async function importData(e) {
 function updateReminders() {
   if (!hasNative()) return;
   const settings = store.loadSettings();
-  setReminders(settings.reminders ? remindersFor(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() })) : []);
+  setReminders(settings.reminders ? remindersFor(planSchedule({ tests: testsOn(settings), events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() })) : []);
 }
 
 // Tells the iPhone app this version works: every tab draws. Without that it goes back to the version before. Then puts back
@@ -1247,9 +1288,11 @@ function offerUpdate() {
 // The iPhone app sets EP_SYNC_URL (the Mac's event store over Tailscale); in a browser there is no sync.
 function syncNow() {
   if (keeping) keepResults(store.snapshot());
+  const sent = (url) => store.sync(url).then(() => { if (tab === 'settings') document.querySelector('#sync-note')?.replaceChildren(syncNote()); });
+  if (cloud) { if (me()) sent('/api/events'); return; }
   if (!window.EP_SYNC_URL) return;
   const settings = store.loadSettings();
-  const plan = planEvent(planSchedule({ tests: TESTS, events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() }), settings);
+  const plan = planEvent(planSchedule({ tests: testsOn(settings), events: store.loadEvents(), settings, now: new Date(), workouts: store.loadWorkouts() }), settings);
   if (plan) sendEvent(window.EP_SYNC_URL, plan);
   const events = store.loadEvents(), workouts = store.loadWorkouts(), strength = strengthNow(events), endurance = scoreNow(events);
   if (events.length || workouts.length) {
@@ -1258,7 +1301,7 @@ function syncNow() {
       weak: weakDay(events, workouts)?.low ?? [] });
     if (status) sendEvent(window.EP_SYNC_URL, status);
   }
-  store.sync(window.EP_SYNC_URL).then(() => { if (tab === 'settings') document.querySelector('#sync-note')?.replaceChildren(syncNote()); });
+  sent(window.EP_SYNC_URL);
 }
 
 // Game Nav knows when a drive ended at the gym or at home, so the tests for that place are already up.
@@ -1275,8 +1318,8 @@ async function checkArrival() {
 
 // Days off and stars he told Claude instead of tapping here. His latest tap wins over anything older.
 async function checkTold() {
-  if (!window.EP_SYNC_URL) return;
-  const [told, stars_, picks] = await Promise.all(['exercise.day', 'exercise.star', PICK].map((t) => fetchTold(window.EP_SYNC_URL, t)));
+  if (!cloud && !window.EP_SYNC_URL) return;
+  const [told, stars_, picks] = await Promise.all(cloud ? [[], [], fetchTold('/api/events', PICK)] : ['exercise.day', 'exercise.star', PICK].map((t) => fetchTold(window.EP_SYNC_URL, t)));
   const s = store.loadSettings(), days = mergeDays(s.days, told), stars = mergeStars(s.stars, toldStars(stars_));
   const pick = latestPick([...picks, ...store.loadPicks()], localDay(new Date())), newPick = pick && pick.id !== latestPick(store.loadPicks(), localDay(new Date()))?.id;
   if (newPick) store.savePicks([...picks, ...store.loadPicks()].filter((e) => e.id === pick.id).slice(0, 1));
@@ -1286,6 +1329,10 @@ async function checkTold() {
 }
 
 function syncNote() {
+  if (cloud) {
+    const s = store.syncStatus();
+    return s?.ok === false ? 'Not everything is saved online yet. It’s safe here and goes up when there’s a signal.' : 'Everything you log is saved online, and is on any device you sign in to.';
+  }
   const s = window.EP_SYNC_URL && store.syncStatus();
   if (!window.EP_SYNC_URL) return 'Results live only on this phone. Export a backup now and then.';
   if (!s) return 'Results are sent to the Mac over Tailscale.';
@@ -1294,17 +1341,49 @@ function syncNote() {
     : `Couldn't reach the Mac at ${time} (is Tailscale on?). Results are safe here and go next time.`;
 }
 
-try { store.refileGyms(); } catch { /* no room: try again next time */ }
-render();
-reportStarted();
-syncNow();
-checkArrival();
-checkTold();
-checkBackup();
+if (!cloud) try { store.refileGyms(); } catch { /* no room: try again next time */ }
+
+// The cloud copy: show what's here at once, then bring in what other devices did. Not signed in: only the sign-in page.
+const tabs = document.getElementById('tabs');
+function showWelcome() {
+  tabs.hidden = true;
+  view.replaceChildren(welcome(h, () => { tab = 'next'; startCloud(); }));
+}
+async function startCloud() {
+  if (!me()) { showWelcome(); return; }
+  tabs.hidden = false;
+  const s = store.loadSettings();
+  if (!s.myGyms) store.saveSettings({ ...s, place: undefined, myGyms: [], noTests: true }); // a new person
+  if (!view.childElementCount || view.querySelector('.welcome')) render();
+  await freshen();
+}
+async function freshen() {
+  const got = await pull();
+  if (got === 'out') { showWelcome(); return; }
+  syncNow();
+  sendSettings();
+  checkTold();
+  // Not over something being typed or a gym being filled in: it shows at the next redraw.
+  if (got === true && !document.activeElement?.matches('input, select') && !document.querySelector('.gym-card')) render({ keepScroll: true });
+}
+let sending = 0;
+if (cloud) addEventListener('settings-saved', () => { clearTimeout(sending); sending = setTimeout(sendSettings, 1000); });
+
+if (cloud) startCloud();
+else {
+  render();
+  reportStarted();
+  syncNow();
+  checkArrival();
+  checkTold();
+  checkBackup();
+}
 // Coming back to the app: send what's new, and on a new day show that day's tests (iOS keeps the page for days).
 document.addEventListener('visibilitychange', () => {
+  if (cloud && (document.hidden || !me())) { if (me()) sendSettings(); return; }
   if (document.hidden) return;
   if (shownDay !== localDay(new Date())) { lastSaved = {}; render(); }
+  if (cloud) { freshen(); return; }
   syncNow();
   checkArrival();
   checkTold();

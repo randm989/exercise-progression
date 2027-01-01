@@ -1,7 +1,7 @@
 // Practice moves in the rotation: curls, triceps presses, calf raises and so on (moves in catalog.json). Josh likes them, but form is too easy to
 // cheat to grade, so they're logged and never scored. Free lifts are any others he logs with a weight, by name. The app
 // suggests sets, reps and a weight for both, and he can change all of it (his choice, 2026-12-27). Pure, so tests/moves.test.js can drive it. A logged one is an exercise.workout.
-import { HEADS, testById } from './catalog.js';
+import { HEADS, MOVES, testById } from './catalog.js';
 import { e1rm } from './measure.js';
 import { LAYOFF, NO_INCREASE_AFTER_DAYS } from './prescribe.js';
 import { localDay, placesFor } from './rotation.js';
@@ -19,7 +19,11 @@ export const FULL_SESSION = 6; // when he asks for a whole workout, on any day
 export const starred = (settings, id) => Boolean(settings.stars?.[id]?.on);
 // What the app may recommend: its own regulars, plus anything starred. more: the rest of the list, there to search and add.
 // homePick: only recommended at home, since the gym has a version that's easier to load.
-export const inRotation = (m, settings, place = null) => (!(m.more || m.onRequest) && !(m.homePick && place && place !== 'home')) || starred(settings, m.id);
+// At someone's own gym (settings.myGyms) the rest of the list stands in where it has none of the regulars for that kind of lift,
+// so a gym with only a barbell still gets a full session. Heavy pulls and the ones that leave you very sore stay out.
+const regular = (m) => !(m.more || m.onRequest);
+export const inRotation = (m, settings, place = null) => (regular(m) && !(m.homePick && place && place !== 'home' && !settings.myGyms)) || starred(settings, m.id)
+  || Boolean(settings.myGyms && place && !m.onRequest && !m.heavy && !m.gentle && !MOVES.some((x) => x.system === m.system && regular(x) && placesFor(x, settings).includes(place)));
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const done = (move, workouts) => workouts.filter((w) => (move.lift ? w.lift && same(w.lift, move.lift) : w.kinds.includes(move.id)));

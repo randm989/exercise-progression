@@ -94,6 +94,14 @@ export function refileGyms() {
   return old.length;
 }
 
+// Removes what was deleted on another device (src/cloud.js). Returns how many were here.
+export function dropGone(ids) {
+  const events = loadEvents(), workouts = loadWorkouts(), stay = (e) => !ids.has(e.id);
+  const n = [...events, ...workouts].filter((e) => !stay(e)).length;
+  if (n) { saveEvents(events.filter(stay)); localStorage.setItem(WORKOUTS, JSON.stringify(workouts.filter(stay))); }
+  return n;
+}
+
 // Which of the Mac's results this phone lacks, leaving out ones deleted or turned down here.
 export function missingHere(results) {
   const skip = new Set([...loadEvents().map((e) => e.id), ...loadWorkouts().map((e) => e.id), ...retractedIds(), ...read(IGNORED, [])]);
@@ -181,6 +189,7 @@ export function setStar(id, on) {
 
 export function saveSettings(settings) {
   localStorage.setItem(SETTINGS, JSON.stringify(settings));
+  globalThis.dispatchEvent?.(new Event('settings-saved')); // the cloud copy sends them on (src/app.js)
 }
 
 // What's typed but not logged yet, by card, for one day. Kept so a re-render, or iOS dropping the page while you're

@@ -1,0 +1,32 @@
+# Puts the cloud copy for other people online after a merge (docs/cloud.md). Does nothing until the secrets are set.
+name: Cloud
+on:
+  push:
+    branches: [main]
+    paths: ['cloud/**', 'src/**', 'index.html', 'styles.css', 'sw.js', 'icons/**', 'manifest.webmanifest', '.github/workflows/cloud.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloud
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.ANTHROPIC_API_KEY != '' && secrets.ADMIN_CODE != '' }}
+    steps:
+      - if: env.READY != 'true'
+        run: echo "::notice::Not online yet. Set the four secrets in docs/cloud.md first."
+      - if: env.READY == 'true'
+        run: git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY" .
+      - if: env.READY == 'true'
+        run: npm ci --prefix cloud && npm test
+      - if: env.READY == 'true'
+        run: node cloud/deploy.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ADMIN_CODE: ${{ secrets.ADMIN_CODE }}
+          WRANGLER_SEND_METRICS: 'false'
