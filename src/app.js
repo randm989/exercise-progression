@@ -5,7 +5,7 @@ import { DEFAULTS, localDay, placesFor, planSchedule, restUntil } from './rotati
 import { editFields, editedEvent } from './edit.js';
 import { addDays, CLIMB, DEFAULT_GOAL, DROP, GOALS, MACHINES, PAUSE_DAYS, PAUSE_WINDOW, consistency, describe, endPause, enduranceDays, formatFor, isIntervals, isLong, minutesOf, pauseLeft, ran, setGoal, startPause, weekOf } from './endurance.js';
 import { benchmarkEvent } from './events.js';
-import { HEAVY_TEST, MOVES_PER_DAY, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, starred, suggest, trimSets } from './moves.js';
+import { HEAVY_TEST, MOVES_PER_DAY, freeLift, lastHere, lastOf, lightFor, liftsUsed, mainMuscles, FULL_SESSION, inRotation, movesFor, muscleSets, soonFor, starred, suggest, trimSets } from './moves.js';
 import { prescribe } from './prescribe.js';
 import * as store from './store.js';
 import { hasWarmups, muscleStrain, strainOf } from './strain.js';
@@ -14,6 +14,7 @@ import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { appVersion, askToRemind, checkForUpdate, goBack, haptic, hasNative, keepResults, pageStarted, remindersFor, setReminders, shareFile, useUpdate } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, fetchTold, planEvent, statusEvent, sendEvent } from './shared.js';
 import { PICK, latestPick } from './picks.js';
+import { ask, question } from './ask.js';
 import { ANGLES, GROUPS, STATES, WHOLE, strainText, targets } from './muscles.js';
 import { HITS, HOLDS, MOST, PLANS, TARGET, checklist, daysLeft, extraFor, lastWeek, liftingDays, mergeDays, mergeStars, muscleDays, planOf, reasonFor, strengthScore, toldStars, weakDay, weakLine, weekLine } from './trainer.js';
 
@@ -116,6 +117,8 @@ function renderNext() {
   if (backup.length) out.unshift(restoreCard());
   if (historyMissing()) out.unshift(historyCard());
   if (updateReady) out.unshift(h('div', { class: 'links extra' }, h('span', { class: 'note' }, 'A new version is ready'), h('button', { onclick: useUpdate }, 'Use it now')));
+  const said = pickToday_(settings);
+  if (said && said.verdict !== 'train') out.push(h('p', { class: 'note weak', role: 'status' }, said.verdict === 'rest' ? 'Claude says rest today. The reason is under Practice moves.' : 'Claude says keep it easy today. The reason is under Practice moves.'));
   out.push(h('h1', {}, "Today's tests"), seg, ...arrivalNote(settings));
   const inPlan = new Set(today.tests.map((p) => p.test.id));
   const here = today.tests.filter((p) => p.status === 'done' || placesFor(p.test, settings).includes(place));
@@ -257,7 +260,7 @@ function movesSection(place, settings, today, ahead) {
   const full = settings.recommendDay === day, events = store.loadEvents();
   const before = liftingDays(events, workouts).filter((d) => d >= weekOf(day) && d < day).length, left = daysLeft(settings), weak = weakDay(events, workouts);
   // Muscles tomorrow's tests need fresh.
-  const soon = ahead.filter((d) => daysUntil(d.date) === 1).flatMap((d) => d.tests).flatMap((p) => Object.keys(p.test.muscles ?? {}).filter((g) => p.test.muscles[g] === 3));
+  const soon = soonFor(ahead.filter((d) => daysUntil(d.date) === 1).flatMap((d) => d.tests).map((p) => p.test));
   const heavySoon = ahead.some((d) => daysUntil(d.date) <= 2 && d.tests.some((p) => p.test.id === HEAVY_TEST));
   const week = lastWeek(events, workouts);
   const why = (m) => reasonFor(targets(mainMuscles(m), week).map((t) => ({ name: t.name, days: t.sets })), { starred: starred(settings, m.id) });
@@ -272,24 +275,47 @@ function movesSection(place, settings, today, ahead) {
   const show = pick ? [...theirs, ...MOVES.filter((m) => !theirs.includes(m) && (moveAdded.ids.includes(m.id) || doneToday(m).length))] : MOVES.filter((m) => ((planned.includes(m) || light.includes(m)) && fresh(m)) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  const ask = full || pick ? '' : h('button', { class: 'secondary recommend', onclick: () => {
+  // The app's own list shows at once, and Claude's takes its place when the Mac answers.
+  const askClaude = async () => {
+    asking = { day, state: 'asking' };
+    const s = store.loadSettings(); s.recommendDay = day; store.saveSettings(s);
+    const own = { moves: MOVES, workouts, events, settings: s, place, tests: today.tests.map((p) => p.test), soon };
+    const picks = movesFor({ ...own, heavySoon, count: FULL_SESSION + extraFor(before, left) });
+    render({ keepScroll: true });
+    const body = question({ events, workouts, settings: s, place, plan: [today, ...ahead], tests: TESTS, own: [...picks, ...lightFor({ ...own, picks, between: 2 })], soon, heavySoon,
+      strength: strengthNow(events)?.score, endurance: scoreNow(events)?.score, lifted: liftingDays(events, workouts).filter((d) => d >= weekOf(day)) });
+    const got = await ask(window.EP_SYNC_URL, body);
+    asking = got ? null : { day, state: 'failed' };
+    if (got) store.savePicks([got]);
+    if (tab !== 'next') return;
+    // Not while he's typing in a card: it shows at the next redraw.
+    if (document.activeElement?.matches('input, select')) document.activeElement.addEventListener('blur', () => setTimeout(() => tab === 'next' && !document.activeElement?.matches('input, select') && render({ keepScroll: true }), 300), { once: true });
+    else render({ keepScroll: true });
+  };
+  const mac = Boolean(window.EP_SYNC_URL), wait = asking?.day === day ? asking.state : null;
+  const recommend = wait === 'asking' || (pick && !wait) || (full && !mac) ? '' : h('button', { class: 'secondary recommend', onclick: mac ? askClaude : () => {
     const s = store.loadSettings(); s.recommendDay = day; store.saveSettings(s);
     render({ keepScroll: true });
-  } }, today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
-  return [h('h2', {}, 'Practice moves'), pick ? pickCard(pick) : h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
+  } }, wait === 'failed' ? 'Ask Claude again' : full ? 'Ask Claude for today’s list' : today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
+  const waiting = wait === 'asking' ? h('p', { class: 'note asking', role: 'status' }, pick ? 'Claude is looking at your history again. This can take a minute.' : 'Claude is looking at your history. This can take a minute, and here is the app’s own list meanwhile.')
+    : wait === 'failed' ? h('p', { class: 'note asking', role: 'status' }, pick ? 'No new answer from Claude on the Mac, so this is the earlier list.' : 'No answer from Claude on the Mac (is Tailscale on?), so this is the app’s own list.') : '';
+  return [h('h2', {}, 'Practice moves'), waiting, pick ? pickCard(pick, mac && !wait ? askClaude : null) : h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
     weak ? h('p', { class: 'note weak', role: 'status' }, weakLine(weak), today.tests.some((p) => p.test.effort === 'max' && p.status !== 'done') ? ' Leave the all-out test for another day.' : '') : '',
     ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { set: pick?.moves.find((x) => x.id === m.id), why: pick ? '' : planned.includes(m) || (m.between && light.includes(m)) ? why(m) : '', weak })),
-    ask, others.length ? exerciseList(others, settings) : ''];
+    recommend, others.length ? exerciseList(others, settings) : ''];
 }
 
 // Claude's pick for today (src/picks.js), unless he went back to the app's own list.
 const pickToday_ = (settings) => { const p = latestPick(store.loadPicks(), localDay(new Date())); return p && settings.pickOff !== p.id ? p : null; };
-function pickCard(pick) {
+// Waiting for Claude on the Mac, or it didn't answer: { day, state: 'asking' | 'failed' }.
+let asking = null;
+function pickCard(pick, again) {
   const time = new Date(pick.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return h('section', { class: 'card pick-card' },
     h('div', { class: 'test-name' }, { train: 'Claude’s list for today', easy: 'Keep it easy today', rest: 'Rest today' }[pick.verdict]),
     h('p', { class: 'rx-why' }, pick.say), pick.skip ? h('p', { class: 'rx-why' }, h('b', {}, 'Skip: '), pick.skip) : '',
-    h('div', { class: 'links' }, h('span', {}, `Picked at ${time}`), h('button', { onclick: () => {
+    h('p', { class: 'note' }, `Picked at ${time}`),
+    h('div', { class: 'links' }, again ? h('button', { onclick: again }, 'Ask again') : h('span'), h('button', { onclick: () => {
       const s = store.loadSettings(); s.pickOff = pick.id; store.saveSettings(s);
       render({ keepScroll: true });
     } }, 'Use the app’s own list')));

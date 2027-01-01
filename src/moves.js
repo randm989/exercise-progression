@@ -12,6 +12,7 @@ import { musclesOf } from './workouts.js';
 export const MOVES_PER_DAY = 3;
 export const HEAVY_TEST = 'trapbar_5';
 const HEAVY_GAP = 4; // days
+const FEWEST_RESTED = 3; // kinds of move: with fewer than this left, the ones tomorrow's tests need come back, last
 export const FULL_SESSION = 6; // when he asks for a whole workout, on any day
 
 // The ones he starred: settings.stars { id: { on, at } }, at being when he last tapped it.
@@ -50,9 +51,18 @@ export const WINDOW_DAYS = 7;
 const EVEN = 3; // sets: closer than about one move's worth is a tie, or muscles the tests half cover would never get a move
 const WAIT_DAYS = 14, MOST_WAIT = 2; // each two weeks a move waits beats one step of sets, or the ones for well-worked muscles would never come up
 
+// Heavy pulls (heavy, and the trap bar test) stay HEAVY_GAP days apart, and none in the 2 days before that test (heavySoon).
+export const pulledLately = ({ moves, events, workouts, tests = [], heavySoon = false, now = new Date() }) => heavySoon || tests.some((t) => t.id === HEAVY_TEST)
+  || [...events, ...workouts].some((x) => (x.test ? x.test === HEAVY_TEST : moves.some((m) => m.heavy && x.kinds.includes(m.id)))
+    && Date.parse(`${localDay(now)}T12:00`) - Date.parse(`${localDay(x.at)}T12:00`) < (HEAVY_GAP - 0.5) * 864e5);
+
+// The muscles tomorrow's tests need fresh: what each is mainly about, and for the trap bar also what helps (upper traps, lower back,
+// hamstrings, inner thighs), since a tired one of those costs pounds on the heaviest lift there is.
+export const soonFor = (tests) => [...new Set(tests.flatMap((t) => Object.keys(t.muscles ?? {}).filter((g) => t.muscles[g] >= (t.id === HEAVY_TEST ? 2 : 3))))];
+
 // Today's moves: none for a tired muscle, recovering ones last, cold ones first, then the ones whose main muscles have had the fewest sets in the last week (in steps of EVEN, less one for every WAIT_DAYS the move has waited), then the
 // ones not done for longest. Between cold and sets: the muscles furthest behind two days of work in the last 7 (src/trainer.js).
-// soon: muscles tomorrow's tests need, so moves for those come after the rest. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
+// soon: muscles tomorrow's tests need (soonFor), so moves for those are left out, or come last when little else is left. Each pick counts before the next, so two don't land on one muscle. Skips any that repeat what one of today's
 // tests works. tests: today's planned or logged tests. Workouts count from the days before, and today's tests by
 // what they'd usually take, so logging something doesn't reshuffle the cards.
 export function movesFor({ moves, workouts, events = [], settings, place, tests, soon = [], heavySoon = false, count = MOVES_PER_DAY, now = new Date() }) {
@@ -70,14 +80,14 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   const strain = muscleStrain(before(events), past, now), is = (m, state) => mainMuscles(m).some((g) => strainOf(strain, g).state === state);
   // Today's tests will turn their own main muscles red, so nothing for those either.
   const used = new Set(tests.filter(tires).flatMap((t) => Object.keys(t.muscles).filter((g) => t.muscles[g] === 3)));
-  // Heavy pulls (heavy, and the trap bar test) stay HEAVY_GAP days apart, and none in the 2 days before that test (heavySoon).
-  const pulled = heavySoon || tests.some((t) => t.id === HEAVY_TEST) || [...before(events), ...past].some((x) => (x.test ? x.test === HEAVY_TEST : moves.some((m) => m.heavy && x.kinds.includes(m.id)))
-    && Date.parse(`${localDay(now)}T12:00`) - Date.parse(`${localDay(x.at)}T12:00`) < (HEAVY_GAP - 0.5) * 864e5);
-  const left = moves.filter((m) => !m.light && !(m.heavy && pulled) && inRotation(m, settings, place) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
+  const pulled = pulledLately({ moves, events: before(events), workouts: past, tests, heavySoon, now });
+  const all = moves.filter((m) => !m.light && !(m.heavy && pulled) && inRotation(m, settings, place) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
+  // Nothing for what tomorrow's tests need, unless that leaves too little to do.
+  const saved = (m) => mainMuscles(m).some((g) => soon.includes(g)), rested = all.filter((m) => !saved(m));
+  const left = new Set(rested.map((m) => m.system)).size >= Math.min(count, FEWEST_RESTED) ? rested : all;
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   // Days of work each main muscle is short of its two, today's tests and picks included.
   const days = lastWeek(events, workouts, now), short = (m) => mean(mainMuscles(m).map((g) => Math.max(0, HITS - (days[g] ?? 0) - ((planned[g] ?? 0) >= 1 ? 1 : 0))));
-  const saved = (m) => mainMuscles(m).some((g) => soon.includes(g));
   const liked = (m) => starred(settings, m.id), at = (m) => lastOf(m, past)?.at ?? '';
   const out = [];
   while (out.length < count) {
@@ -126,8 +136,7 @@ export function lightFor({ moves, workouts, events = [], settings, place, tests 
   for (const t of tests) add(planned, t.muscles, 1);
   for (const m of picks) add(planned, m.muscles, m.sets);
   const short = (m) => Math.max(...mainMuscles(m).map((g) => HITS - (days[g] ?? 0) - ((planned[g] ?? 0) >= 1 ? 1 : 0)));
-  const saved = (m) => mainMuscles(m).some((g) => soon.includes(g));
-  const small = all.filter((m) => m.between && short(m) > 0).sort((a, b) => saved(a) - saved(b) || short(b) - short(a) || byTurn(a, b));
+  const small = all.filter((m) => m.between && short(m) > 0 && !mainMuscles(m).some((g) => soon.includes(g))).sort((a, b) => short(b) - short(a) || byTurn(a, b));
   const out = all.filter((m) => !m.between).sort(byTurn).slice(0, 1);
   for (const m of small) if (out.filter((x) => x.between).length < between && !out.some((x) => x.system === m.system)) out.push(m);
   return out;
