@@ -128,7 +128,7 @@ as activity, but don't soften a time-away cut: a light kettlebell doesn't keep a
 
 Josh, 2026-12-29: three a day now, and "Recommend exercises for today" builds a six-move workout on any day, rest days
 included (`FULL_SESSION`, by the same rules). GHD sit-ups, ab roller, machine crunch and 13 more joined the list. Moves marked `bodyweight` are
-logged without a weight, or with what he added, and climb in reps only. GHD sit-ups and the roller start at 2 sets, since they can
+logged without a weight, or with what he added, and climb in reps, then in added weight (below). GHD sit-ups and the roller start at 2 sets, since they can
 leave the abs very sore.
 
 Josh, 2026-12-29: he prefers GHD sit-ups to the machine crunch, whose range of motion was small. So GHD sit-ups are `favored` (every
@@ -138,7 +138,7 @@ other abs pick) and `gentle` (one rep at a time, only with 4 or more left), and 
 
 Josh, 2026-12-29: list every exercise, with a star to mark favorites, and count the stars when planning workouts.
 
-- `more` in the catalog: 120 exercises to search, add and log, never recommended until starred. The rest are the regulars the app picks from.
+- `more` in the catalog: about 140 exercises to search, add and log, never recommended until starred. The rest are the regulars the app picks from.
 - A star puts an exercise in the rotation. It takes a pick's place only when it works all the same main muscles, so no muscle is left out, and
   it wins ties. It never overrides the strain colors. Several stars for one muscle take turns.
 - Stars live in the settings (`stars: { id: { on, at } }`) and travel with Export and Import. For each exercise the latest tap wins.
@@ -146,7 +146,6 @@ Josh, 2026-12-29: list every exercise, with a star to mark favorites, and count 
 - `bar`: the weight includes the bar. On Smith and plate-loaded machines only the plates are logged.
 - `heavy`: barbell, trap bar and Zercher deadlifts. At least 4 days apart from each other and from the trap bar test, and never in the 2 days before it.
 - He can ask Claude to set a star: `exercise.star` in the store. A later tap in the app wins.
-- Left out: hip adduction (the body has no inner thigh to color yet).
 
 ## Stance, bench angle and muscle heads
 
@@ -161,7 +160,7 @@ Josh, 2026-12-28: one muscle can be hit from different angles, so the app has to
 - The suggested move is picked for the head that needs it (Josh, 2026-12-28). Moves with the same `ways` are ways of doing one lift. When
   that lift's turn comes, the app picks the way whose main head had the fewest sets. The card names the head, its
   sets in the last 7 days, the setup, and `apart`: what in the setup makes it different from the other ways.
-- Quads, hamstrings and the back stay whole.
+- Quads and hamstrings stay whole. The neck is split into front and back.
 - The angle shifts the emphasis; it doesn't isolate a head. The 3, 2 and 1 are our estimates.
 
 | Choice | Based on |
@@ -207,11 +206,32 @@ Josh, 2026-12-28: include rotator cuff work, since it doesn't tire him out. Cabl
 take turns as one extra each test day, on top of the two moves (`lightFor` in `src/moves.js`).
 
 - 2 sets of 15 to 20, with 4 or more left, after pressing: these muscles steady the shoulder, so tiring them first makes presses worse.
-- The app adds reps but never weight. Fewer than 2 left counts as too heavy.
+- Fewer than 2 left counts as too heavy. Weight goes up 2.5 lb at the top of the range, and only if that should still leave 4 at 8 reps or more. Until then reps climb, up to 10 past the range.
 - The rotator cuff is its own area in the set counts and on the 3D body, drawn on the shoulder blade.
 - [Ha 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3655748), 30 healthy students, 1 kg: standing external rotation worked the
   infraspinatus at about 26% of its maximum, lying on the side about 43%. Standing at a cable is our pick for being quick
   to set up. Lying on the side with a small dumbbell is the stronger option if it ever needs more. Face pulls: no study checked.
+
+## Small muscles, between sets
+
+Josh, 2026-12-31: track the serratus, abductors, adductors, obliques, tibialis anterior, hip flexors and neck, and count the upper and lower traps apart,
+since they move the shoulder blade in opposite directions. `upperBack` is now the middle traps and rhomboids. Obliques share the abs slot. Old workouts count, because muscles are looked up by exercise.
+
+- **Every tracked muscle needs an exercise mainly for it, and one the app picks by itself** (Josh's rule, kept by `tests/moves.test.js`).
+- **Every exercise should be able to get heavier** (Josh's rule). Body weight moves with `weightOn` take a step of weight at the top of their range and drop back to
+  the bottom. The few without it (bands, ab roller, hand holds) get a harder version instead. Small muscles step by 2.5 lb.
+- So workouts stay as long as they were, moves marked `between` never take a slot. He does them while resting from another exercise, 2 sets, 4 or more left: 2 on a full workout, 1
+  on a test day (`lightFor`). The muscle furthest behind goes first, and one that today's lifts already work or that had two days waits.
+- `homePick`: only recommended at home, because the gym has a version that loads better.
+- Neck work is slow, far from the limit, and climbs one rep at a time with 4 or more left. No neck study was checked.
+- No twisting under load on the GHD (agreed with Josh): the side raise goes heavy, the cable woodchop covers the twist.
+
+| Choice | Based on |
+|---|---|
+| Squats help the adductors | [Kubo 2019](https://link.springer.com/doi/10.1007/s00421-019-04181-y), 17 men, 10 weeks: adductors grew 6.2% with full squats, 2.7% with half squats |
+| Copenhagen plank for the adductors | [Ishøi 2016](https://pubmed.ncbi.nlm.nih.gov/26589483/), 24 players, 8 weeks: lowering strength up 36%. That was the moving version with a partner, ours is a hold |
+| Side-lying leg raise for the abductors, and one-leg work helps | [Boren 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3201064): gluteus medius at 63% of its maximum, step-ups 55 to 60%, one-leg squat 82% |
+| Traps, serratus, obliques, hip flexors, shins, neck | Anatomy and judgment, no study read |
 
 ## Gyms
 
@@ -290,7 +310,8 @@ for planning than for show. There is no nervous-system fatigue score: studies fi
 - Weak day: two or more of today's lifts, and over half of those compared, at least 6% under the last estimate (about 3 reps), or 15% for body weight. Then the rest
   gets a set less. A set stopped with 4 or more left is never called weak.
 
-In 6 simulated weeks of 3 days with 6 picks, about three quarters of the muscles got work twice a week.
+In 6 simulated weeks of 3 days with 6 picks and 2 small extras, every muscle averaged at least one day of work a week, most of them nearly two, and the
+neck, shins and upper calves about one. The big lifts came up about as often as without the extras.
 
 ## Planned
 

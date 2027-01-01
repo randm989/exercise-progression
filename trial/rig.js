@@ -53,13 +53,16 @@ const MUSCLE = {
   chestLower: (x, y) => mix(torso(y), { upper: 1 }, step(0.1, 0.19, x)),
   lats: (x, y) => mix(torso(y), { upper: 1 }, step(0.11, 0.17, x) * step(1.24, 1.38, y)),
   upperBack: (x, y) => mix(torso(y), { scap: 1 }, step(0.05, 0.13, x) * step(1.2, 1.32, y)),
-  lowerBack: (x, y) => torso(y), abs: (x, y) => torso(y),
+  lowerBack: (x, y) => torso(y), abs: (x, y) => torso(y), obliques: (x, y) => torso(y), neckFront: (x, y) => torso(y), neckBack: (x, y) => torso(y),
+  serratus: (x, y) => mix(torso(y), { scap: 1 }, 0.4),
+  adductors: (x, y) => mix(leg(y), { pelvis: 1 }, step(0.82, 0.93, y)), shins: (x, y) => leg(y),
   glutes: (x, y) => mix({ pelvis: 1 }, { thigh: 1 }, step(0.97, 0.8, y) * step(0.02, 0.09, x)),
   quads: (x, y) => mix(leg(y), { pelvis: 1 }, step(0.88, 0.96, y)),
   hamstrings: (x, y) => mix(leg(y), { pelvis: 1 }, step(0.79, 0.86, y)),
   gastrocnemius: (x, y) => leg(y), soleus: (x, y) => leg(y),
 };
 MUSCLE.bicepsShort = MUSCLE.bicepsLong; MUSCLE.rearDelts = MUSCLE.frontDelts; MUSCLE.chestUpper = MUSCLE.chestLower;
+MUSCLE.trapsUpper = MUSCLE.trapsLower = MUSCLE.upperBack; MUSCLE.abductors = MUSCLE.hipFlexors = MUSCLE.glutes;
 
 // A bone moves whole, by where its middle is. c: that middle, x already on the left side.
 function boneWeights(c, lo) {
