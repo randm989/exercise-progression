@@ -4,7 +4,7 @@ import { MOVES, TESTS, testById } from '../src/catalog.js';
 import { ran } from '../src/endurance.js';
 import { extraFor, checklist, daysLeft, liftingDays, mergeDays, mergeStars, muscleDays, reasonFor, strengthScore, toldStars, weakDay, weekLine } from '../src/trainer.js';
 import { GROUPS, WHOLE } from '../src/muscles.js';
-import { movesFor } from '../src/moves.js';
+import { lightFor, movesFor } from '../src/moves.js';
 import { localDay, planSchedule } from '../src/rotation.js';
 import { statusEvent } from '../src/shared.js';
 import { workoutEvent } from '../src/workouts.js';
@@ -94,16 +94,22 @@ test('the status for the trainer goes out only when it changed', () => {
   assert.ok(statusEvent({ favorites: [] }, at(1), storage));
 });
 
-test('3 days a week for 6 weeks reaches nearly every muscle twice a week', () => {
+test('3 days a week for 6 weeks reaches most muscles twice a week and every one weekly on average', () => {
+  const days = {};
   let log = [], hit = 0, all = 0;
   for (let w = 0; w < 6; w++) {
     for (const d of [0, 2, 4]) {
       const now = at(w * 7 + d);
-      log = [...log, ...movesFor({ moves: MOVES, workouts: log, settings: {}, place: 'onelife', tests: [], count: 6, now }).map((m) => did(m.id, w * 7 + d))];
+      const all = { moves: MOVES, workouts: log, settings: {}, place: 'onelife', now }, picks = movesFor({ ...all, tests: [], count: 6 });
+      log = [...log, ...[...picks, ...lightFor({ ...all, picks, between: 2 })].map((m) => did(m.id, w * 7 + d))];
     }
-    if (w) for (const g of Object.keys(GROUPS)) if (g !== 'rotatorCuff') { all++; hit += (muscleDays([], log, day(w * 7), day(w * 7 + 6))[g] ?? 0) >= 2; }
+    if (w) for (const g of Object.keys(GROUPS)) if (g !== 'rotatorCuff') {
+      const n = muscleDays([], log, day(w * 7), day(w * 7 + 6))[g] ?? 0;
+      all++; hit += n >= 2; days[g] = (days[g] ?? 0) + n;
+    }
   }
-  assert.ok(hit / all > 0.6, `${hit} of ${all}`);
+  assert.ok(hit / all > 0.5, `${hit} of ${all}`);
+  for (const [g, n] of Object.entries(days)) assert.ok(n >= 5, `${g} ${n} days in 5 weeks`);
 });
 
 test('a star set through the Mac arrives, and his own later tap wins', () => {

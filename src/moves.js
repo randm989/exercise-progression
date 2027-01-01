@@ -17,7 +17,8 @@ export const FULL_SESSION = 6; // when he asks for a whole workout, on any day
 // The ones he starred: settings.stars { id: { on, at } }, at being when he last tapped it.
 export const starred = (settings, id) => Boolean(settings.stars?.[id]?.on);
 // What the app may recommend: its own regulars, plus anything starred. more: the rest of the list, there to search and add.
-export const inRotation = (m, settings) => !(m.more || m.onRequest) || starred(settings, m.id);
+// homePick: only recommended at home, since the gym has a version that's easier to load.
+export const inRotation = (m, settings, place = null) => (!(m.more || m.onRequest) && !(m.homePick && place && place !== 'home')) || starred(settings, m.id);
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const done = (move, workouts) => workouts.filter((w) => (move.lift ? w.lift && same(w.lift, move.lift) : w.kinds.includes(move.id)));
@@ -72,7 +73,7 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
   // Heavy pulls (heavy, and the trap bar test) stay HEAVY_GAP days apart, and none in the 2 days before that test (heavySoon).
   const pulled = heavySoon || tests.some((t) => t.id === HEAVY_TEST) || [...before(events), ...past].some((x) => (x.test ? x.test === HEAVY_TEST : moves.some((m) => m.heavy && x.kinds.includes(m.id)))
     && Date.parse(`${localDay(now)}T12:00`) - Date.parse(`${localDay(x.at)}T12:00`) < (HEAVY_GAP - 0.5) * 864e5);
-  const left = moves.filter((m) => !m.light && !(m.heavy && pulled) && inRotation(m, settings) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
+  const left = moves.filter((m) => !m.light && !(m.heavy && pulled) && inRotation(m, settings, place) && placesFor(m, settings).includes(place) && !is(m, 'tired') && !mainMuscles(m).some((g) => used.has(g)));
   const cold = (m) => mean(mainMuscles(m).map((g) => (strainOf(strain, g).work + (planned[g] ?? 0) < 1 ? 1 : 0)));
   // Days of work each main muscle is short of its two, today's tests and picks included.
   const days = lastWeek(events, workouts, now), short = (m) => mean(mainMuscles(m).map((g) => Math.max(0, HITS - (days[g] ?? 0) - ((planned[g] ?? 0) >= 1 ? 1 : 0))));
@@ -105,19 +106,31 @@ export function movesFor({ moves, workouts, events = [], settings, place, tests,
 // Josh's favorite for a system (favored) comes every other time: whenever the last move of that kind was a different one.
 // onRequest moves he likes less: never picked, still there to add.
 function favored(m, left, moves, past) {
-  const fav = left.find((x) => x.favored && x.system === m.system);
+  const fav = left.find((x) => x.favored && x.system === m.system && mainMuscles(m).every((g) => mainMuscles(x).includes(g)));
   if (!fav) return m;
   const at = (x) => lastOf(x, past)?.at ?? '', done = at(fav);
   if (!done || moves.some((x) => x.system === m.system && at(x) > done)) return fav;
   return left.filter((x) => x.system === m.system && x !== fav).sort((a, b) => at(a).localeCompare(at(b)))[0] ?? fav;
 }
 
-// The day's small extra on top of the two moves: rotator cuff work, light enough not to need a slot (move.light). The one
-// done longest ago, by the days before today, so logging it doesn't bring up the other.
-export function lightFor({ moves, workouts, events = [], settings, place, now = new Date() }) {
+// The day's small extras on top of the moves (move.light), which never use a slot. One for the rotator cuff, done longest ago by the
+// days before today, so logging it doesn't bring up the other. Then up to `between` for the small muscles big lifts leave out
+// (move.between: shins, hip flexors, outer hips, inner thighs, serratus, lower traps, neck), done while he rests from something else: furthest behind
+// two days of work in the last 7 first, counting what today's tests and picks already do for them.
+export function lightFor({ moves, workouts, events = [], settings, place, tests = [], picks = [], soon = [], between = 0, now = new Date() }) {
   const past = workouts.filter((w) => localDay(w.at) < localDay(now)), at = (m) => lastOf(m, past)?.at ?? '';
   const strain = muscleStrain(events.filter((e) => localDay(e.at) < localDay(now)), past, now);
-  return moves.filter((m) => m.light && inRotation(m, settings) && placesFor(m, settings).includes(place) && !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired')).sort((a, b) => starred(settings, b.id) - starred(settings, a.id) || at(a).localeCompare(at(b))).slice(0, 1);
+  const all = moves.filter((m) => m.light && inRotation(m, settings, place) && placesFor(m, settings).includes(place) && !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired'));
+  const byTurn = (a, b) => starred(settings, b.id) - starred(settings, a.id) || at(a).localeCompare(at(b));
+  const planned = {}, days = lastWeek(events, workouts, now);
+  for (const t of tests) add(planned, t.muscles, 1);
+  for (const m of picks) add(planned, m.muscles, m.sets);
+  const short = (m) => Math.max(...mainMuscles(m).map((g) => HITS - (days[g] ?? 0) - ((planned[g] ?? 0) >= 1 ? 1 : 0)));
+  const saved = (m) => mainMuscles(m).some((g) => soon.includes(g));
+  const small = all.filter((m) => m.between && short(m) > 0).sort((a, b) => saved(a) - saved(b) || short(b) - short(a) || byTurn(a, b));
+  const out = all.filter((m) => !m.between).sort(byTurn).slice(0, 1);
+  for (const m of small) if (out.filter((x) => x.between).length < between && !out.some((x) => x.system === m.system)) out.push(m);
+  return out;
 }
 
 const waited = (at, now) => (at ? Math.min(MOST_WAIT, Math.floor((now - Date.parse(at)) / (WAIT_DAYS * 864e5))) : MOST_WAIT);
@@ -172,42 +185,52 @@ export function suggest(move, last, now = new Date()) {
   return out(weight, more, `${left >= MOST_LEFT ? '4 or more' : left} left last time, so ${more - reps === 1 ? 'one more rep' : 'two more reps'}`);
 }
 
-// Holds and carries climb 5 seconds at a time, and only with 15 or more to spare. The weight stays what it was.
+// Josh, 2026-12-31: every exercise should be able to get heavier. At the top of its range a body weight move takes its first added
+// weight, or a step more, and the reps or seconds drop back to the bottom. weightOn: where that weight goes. Without one (bands, an
+// ab roller) only a harder version is left.
+const heavier = (move, weight) => `Top of the range, so ${weight ? 'heavier' : 'time to add weight'}: ${weight + move.step} lb, ${move.weightOn}`;
+
+// Holds and carries climb 5 seconds at a time, and only with 15 or more to spare.
 function suggestHold(move, last, now) {
   const { seconds, seconds_in_reserve: left = 10, weight_lb: weight = 0 } = last, [low, high] = move.range;
-  const out = (s, why) => ({ sets: last.usual_sets ?? last.sets, reps: s, weight, why });
+  const out = (s, why, w = weight) => ({ sets: last.usual_sets ?? last.sets, reps: s, weight: w, why });
   const away = Math.floor((now - Date.parse(last.at)) / 864e5);
   if (LAYOFF.some(([days]) => away > days)) return out(Math.min(seconds, low), `${away} days since last time, so ease back in`);
   if (left === 0) return out(Math.max(5, seconds - 10), 'Nothing left last time, so shorter');
   if (left < 15 || away > NO_INCREASE_AFTER_DAYS) return out(seconds, 'The same again');
-  if (seconds >= high) return out(seconds, `Long enough. ${weight ? 'Add a little weight' : 'Try a harder version'} when you like`);
+  if (seconds >= high && move.weightOn) return out(low, heavier(move, weight), weight + move.step);
+  if (seconds >= high) return weight ? out(low, 'Long enough, so heavier', weight + move.step) : out(seconds, 'Long enough. Try a harder version when you like');
   return out(Math.min(high, seconds + 5), 'Plenty left last time, so 5 seconds more');
 }
 
-// Body weight moves climb in reps. Added weight, if he used any, stays what it was.
+// Body weight moves climb in reps, then in added weight.
 function suggestBodyweight(move, last, now) {
   const { reps, reps_in_reserve: left = 1, weight_lb: weight = 0 } = last, [low, high] = move.range;
-  const out = (r, why) => ({ sets: last.usual_sets ?? last.sets, reps: r, weight, why });
+  const out = (r, why, w = weight) => ({ sets: last.usual_sets ?? last.sets, reps: r, weight: w, why });
   const away = Math.floor((now - Date.parse(last.at)) / 864e5);
   if (LAYOFF.some(([days]) => away > days)) return out(Math.min(reps, low), `${away} days since last time, so ease back in`);
-  if (left === 0) return out(Math.max(1, reps - LEAVE), 'Nothing left last time, so fewer reps');
+  if (left === 0) return weight >= move.step ? out(reps, 'Nothing left last time, so lighter', weight - move.step) : out(Math.max(1, reps - LEAVE), 'Nothing left last time, so fewer reps');
   if (left === 1 || away > NO_INCREASE_AFTER_DAYS) return out(reps, 'The same again');
   // Moves that leave you very sore (gentle) climb a rep at a time, and only with plenty left.
-  if (move.gentle && left < MOST_LEFT) return out(reps, 'The same again until you have 4 or more left');
-  if (reps >= high) return out(reps, 'Top of the range. Add a little weight, or a harder version, when you like');
-  return out(Math.min(high, reps + (left >= MOST_LEFT && !move.gentle ? 2 : 1)), `${left >= MOST_LEFT ? '4 or more' : left} left last time, so a little more`);
+  if ((move.gentle || move.light) && left < MOST_LEFT) return out(reps, 'The same again until you have 4 or more left');
+  if (reps >= high) return move.weightOn ? out(low, heavier(move, weight), weight + move.step) : out(reps, 'Top of the range. Try a harder version when you like');
+  return out(Math.min(high, reps + (left >= MOST_LEFT && !move.gentle && !move.light ? 2 : 1)), `${left >= MOST_LEFT ? '4 or more' : left} left last time, so a little more`);
 }
 
-// Light moves stay light: fewer than 2 left is too heavy, 2 or 3 is the same again, and 4 or more adds a rep. The weight
-// never goes up by itself, since one step on a cable is a big jump for a small muscle.
+// Light moves stay light: fewer than 2 left is too heavy, 2 or 3 is the same again, and 4 or more adds a rep. The weight goes up a
+// small step once the top of the range still leaves 4, as long as that should leave 4 again at LIGHT_FEWEST reps or more. Until it
+// does, reps go on climbing, up to LIGHT_PAST beyond the range, since one step is a big jump for a small muscle.
+const LIGHT_FEWEST = 8, LIGHT_PAST = 10;
 function suggestLight(move, { reps, weight, left, high, away }, out) {
   if (left < 2) {
-    return weight - move.step >= move.min ? out(weight - move.step, reps, 'That was too heavy for light work, so lighter')
+    return weight - move.step >= move.min ? out(Math.max(move.min, weight - (left ? 1 : 2) * move.step), reps, 'That was too heavy for light work, so lighter')
       : out(weight, Math.max(1, reps - (MOST_LEFT - left)), 'That was too heavy for light work, so fewer reps');
   }
   if (left < MOST_LEFT || away > NO_INCREASE_AFTER_DAYS) return out(weight, reps, 'The same again, to keep it light');
-  if (reps < high) return out(weight, reps + 1, '4 or more left last time, so one more rep');
-  return out(weight, reps, 'The same again. Go up only if this feels like nothing');
+  const next = weight + move.step, fits = Math.floor(30 * (e1rm(weight, reps, left) / next - 1) + 1e-9) - MOST_LEFT;
+  if (reps >= high && fits >= LIGHT_FEWEST) return out(next, Math.min(fits, move.range[0]), 'Top of the range with 4 or more left, so a small step heavier');
+  if (reps < high + LIGHT_PAST) return out(weight, reps + 1, '4 or more left last time, so one more rep');
+  return out(weight, reps, 'The next step is a big jump for a small muscle. Go up if you find a smaller one');
 }
 
 const USUAL_WARMUPS = 3;

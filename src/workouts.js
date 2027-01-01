@@ -8,12 +8,12 @@ export const WORKOUT = 'exercise.workout';
 
 // muscles: 3 primary, 2 secondary, as in catalog.json.
 export const KINDS = [
-  { id: 'legs', label: 'Legs', muscles: { quads: 3, glutes: 3, hamstrings: 3, calves: 2 } },
-  { id: 'push', label: 'Push', muscles: { chest: 3, frontDelts: 3, triceps: 3, sideDelts: 2 } },
-  { id: 'pull', label: 'Pull', muscles: { lats: 3, upperBack: 3, biceps: 3, rearDelts: 2, forearms: 2 } },
-  { id: 'core', label: 'Core', muscles: { abs: 3, lowerBack: 2 } },
+  { id: 'legs', label: 'Legs', muscles: { quads: 3, glutes: 3, hamstrings: 3, calves: 2, adductors: 2, abductors: 1 } },
+  { id: 'push', label: 'Push', muscles: { chest: 3, frontDelts: 3, triceps: 3, sideDelts: 2, trapsUpper: 1, serratus: 1 } },
+  { id: 'pull', label: 'Pull', muscles: { lats: 3, upperBack: 3, biceps: 3, rearDelts: 2, forearms: 2, trapsLower: 2, trapsUpper: 1 } },
+  { id: 'core', label: 'Core', muscles: { abs: 3, obliques: 2, hipFlexors: 1, lowerBack: 2 } },
   { id: 'row', label: 'Row', muscles: { quads: 2, glutes: 2, lats: 2, upperBack: 2 } },
-  { id: 'run', label: 'Run', muscles: { quads: 2, glutes: 2, calves: 3, hamstrings: 2 } },
+  { id: 'run', label: 'Run', muscles: { quads: 2, glutes: 2, calves: 3, hamstrings: 2, abductors: 2, hipFlexors: 2, shins: 2 } },
   { id: 'other', label: 'Other', muscles: {} },
 ].map((k) => ({ ...k, muscles: byHead(k.muscles) }));
 // Logged from their own cards, not the chips: a move (src/moves.js), or intervals plus the machine they were done on.

@@ -261,7 +261,7 @@ function movesSection(place, settings, today, ahead) {
   const week = lastWeek(events, workouts);
   const why = (m) => reasonFor(targets(mainMuscles(m), week).map((t) => ({ name: t.name, days: t.sets })), { starred: starred(settings, m.id) });
   const planned = full || today.isTestDay ? movesFor({ moves: MOVES, workouts, events, settings, place, tests: today.tests.map((p) => p.test), soon, heavySoon, count: (full ? FULL_SESSION : MOVES_PER_DAY) + extraFor(before, left) }) : [];
-  const light = full || today.isTestDay ? lightFor({ moves: MOVES, workouts, events: store.loadEvents(), settings, place }) : [];
+  const light = full || today.isTestDay ? lightFor({ moves: MOVES, workouts, events, settings, place, tests: today.tests.map((p) => p.test), picks: planned, soon, between: full ? 2 : 1 }) : [];
   // Today's own work can tap a muscle out too, and then its suggestion goes. One he adds himself stays, with a warning.
   const fromToday = (list) => list.filter((e) => localDay(e.at) === day);
   const strain = muscleStrain(store.loadEvents(), workouts), sinceMorning = muscleStrain(fromToday(store.loadEvents()), fromToday(workouts));
@@ -275,7 +275,7 @@ function movesSection(place, settings, today, ahead) {
   } }, today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
   return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
     weak ? h('p', { class: 'note weak', role: 'status' }, weakLine(weak), today.tests.some((p) => p.test.effort === 'max' && p.status !== 'done') ? ' Leave the all-out test for another day.' : '') : '',
-    ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { why: planned.includes(m) ? why(m) : '', weak })),
+    ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { why: planned.includes(m) || (m.between && light.includes(m)) ? why(m) : '', weak })),
     ask, others.length ? exerciseList(others, settings) : ''];
 }
 
@@ -334,9 +334,9 @@ function starButton(m, settings, after) {
 
 // The groups in the list. A move goes by its first main muscle; carries and whole-body ones by what they are.
 const WHOLE_BODY = 'Carries and whole body';
-const AREAS = [['Abs', ['abs']], ['Chest', ['chestUpper', 'chestLower']], ['Back', ['lats', 'upperBack']], ['Shoulders', ['frontDelts', 'sideDelts', 'rearDelts', 'rotatorCuff']],
+const AREAS = [['Abs and obliques', ['abs', 'obliques']], ['Chest', ['chestUpper', 'chestLower']], ['Back', ['lats', 'upperBack', 'trapsUpper', 'trapsLower']], ['Shoulders', ['frontDelts', 'sideDelts', 'rearDelts', 'rotatorCuff', 'serratus']],
   ['Biceps and forearms', ['bicepsLong', 'bicepsShort', 'forearms']], ['Triceps', ['tricepsLong', 'tricepsLateral']], ['Quads', ['quads']],
-  ['Glutes, hamstrings and lower back', ['glutes', 'hamstrings', 'lowerBack']], ['Calves', ['gastrocnemius', 'soleus']], [WHOLE_BODY, []]];
+  ['Glutes, hamstrings and lower back', ['glutes', 'hamstrings', 'lowerBack']], ['Hips and inner thighs', ['hipFlexors', 'abductors', 'adductors']], ['Calves and shins', ['gastrocnemius', 'soleus', 'shins']], ['Neck', ['neckFront', 'neckBack']], [WHOLE_BODY, []]];
 const areaOf = (m) => (['carry', 'wholebody'].includes(m.system) ? WHOLE_BODY : AREAS.find(([, muscles]) => muscles.includes(mainMuscles(m)[0]))?.[0]);
 
 // The position and bench angle to use, always in view: the same lift from another angle is another lift.
@@ -389,6 +389,7 @@ function moveCard(move, place, workouts, logged, onClose = null, { why = '', wea
     h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`)) : '',
   trim ? h('div', { class: 'rx-why' }, `${trim.why}.`) : '',
   h('div', { class: 'target' }, move.aim),
+  move.weightOn && !try_?.weight ? h('div', { class: 'rx-why' }, `To add weight later: ${move.weightOn}.`) : '',
   try_ ? '' : h('div', { class: 'rx-why' }, elsewhere
     ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'another gym'} you did ${detailOf(elsewhere)}. Start lighter.`
     : move.bodyweight ? 'First time, so do less than you think you can. After this the app suggests how much.' : 'First time, so start lighter than you think. After this the app suggests a weight.'),

@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 HEIGHT = 1.8
-BUDGET = {'muscle': 62000, 'bone': 44000, 'other': 24000}  # triangles
+BUDGET = {'muscle': 72000, 'bone': 44000, 'other': 14000}  # triangles
 
 # First match wins. Names are BodyParts3D's, with "left"/"right" taken out.
 GROUPS = [
@@ -23,20 +23,25 @@ GROUPS = [
     ('frontDelts', r'^clavicular part of deltoid'), ('sideDelts', r'^acromial part of deltoid'),
     ('rearDelts', r'^spinal part of deltoid'),
     ('rotatorCuff', r'^(infraspinatus muscle|supraspinatus|teres minor|subscapularis)$'),
-    ('upperBack', r'part of trapezius$|^rhomboid'),
+    ('trapsUpper', r'^descending part of trapezius$'), ('trapsLower', r'^ascending part of trapezius$'),
+    ('upperBack', r'^transverse part of trapezius$|^rhomboid'),
     ('lats', r'^(latissimus dorsi|teres major)$'),
     ('lowerBack', r'^(iliocostalis (lumborum|thoracis)|longissimus thoracis|spinalis thoracis|multifidus|quadratus lumborum)$'),
-    ('abs', r'^(rectus abdominis|external oblique|pyramidalis)$'),
+    ('abs', r'^(rectus abdominis|pyramidalis)$'), ('obliques', r'^(external|internal) oblique$'), ('serratus', r'^serratus anterior$'),
     ('bicepsLong', r'^long head of biceps brachii'), ('bicepsShort', r'^short head of biceps brachii'),
     ('tricepsLong', r'^long head of triceps'), ('tricepsLateral', r'^(lateral|medial) head of triceps'),
     ('forearms', r'^(brachioradialis|anconeus|supinator|palmaris longus|pronator quadratus)$|carpi|pronator teres|'
                  r'^(extensor|flexor) (digitorum|digiti minimi|indicis|pollicis longus|pollicis brevis)$|'
                  r'^flexor digitorum (profundus|superficialis)|head of flexor digitorum superficialis|^abductor pollicis longus$|'
                  r'^extensor pollicis'),
-    ('glutes', r'^gluteus'),
+    ('abductors', r'^(gluteus (medius|minimus)|tensor fasciae latae)$'), ('glutes', r'^gluteus'),
+    ('hipFlexors', r'^(iliacus|psoas major)$'), ('adductors', r'^(adductor (brevis|longus|magnus|minimus)|gracilis|pectineus)$'),
     ('quads', r'^(rectus femoris|vastus \w+)$'),
     ('hamstrings', r'biceps femoris|^semitendinosus$|^semimembranosus$'),
     ('gastrocnemius', r'head of gastrocnemius'), ('soleus', r'^soleus$'),
+    ('shins', r'^tibialis anterior$'),
+    ('neckFront', r'^(sternocleidomastoid|scalenus \w+)$'),
+    ('neckBack', r'^(splenius \w+|semispinalis (capitis|cervicis)|longissimus (cervicis|capitis)|iliocostalis cervicis|levator scapulae)$'),
 ]
 BONE = (r'vertebra$|^(atlas|axis|sacrum|mandible|manubrium|maxilla|vomer|ethmoid|hyoid bone|xiphoid process|body of sternum)$|'
         r' bone$| bone of foot$|rib$|costal cartilage$|phalanx|intervertebral disk|tooth$|^(clavicle|scapula|humerus|radius|ulna|'
@@ -44,23 +49,24 @@ BONE = (r'vertebra$|^(atlas|axis|sacrum|mandible|manubrium|maxilla|vomer|ethmoid
         r'inferior nasal concha|thyroid cartilage)$')
 # The nose's cartilage is left out: a bare skull has an opening there, with only the short nasal bones at the bridge.
 # Skeletal muscle and tendon the app doesn't track: drawn, not coloured. Face and pelvic floor are left out.
-OTHER = (r'^(brachialis|coracobrachialis|serratus anterior|sternocleidomastoid|levator scapulae|pectoralis minor|subclavius|'
-         r'adductor (brevis|longus|magnus|minimus)|gracilis|sartorius|pectineus|tensor fasciae latae|iliotibial tract|'
-         r'iliacus|psoas major|piriformis|tibialis (anterior|posterior)|fibularis \w+|popliteus|plantaris|calcaneal tendon|'
+OTHER = (r'^(brachialis|coracobrachialis|pectoralis minor|subclavius|'
+         r'sartorius|iliotibial tract|'
+         r'piriformis|tibialis posterior|fibularis \w+|popliteus|plantaris|calcaneal tendon|'
          r'extensor (digitorum|hallucis) (longus|brevis)|flexor (digitorum|hallucis) longus|flexor digitorum brevis|'
-         r'abductor hallucis|internal oblique|splenius \w+|semispinalis \w+|scalenus \w+|'
+         r'abductor hallucis|semispinalis \w+|'
          r'external intercostal muscle|omohyoid|sternohyoid|linea alba|'
          r'abductor pollicis brevis|opponens pollicis|set of dorsal interossei of (hand|foot)|set of lumbricals of hand|'
          r'abductor digiti minimi of (hand|foot)|.*head of flexor pollicis brevis|.*head of adductor pollicis|'
-         r'flexor digiti minimi brevis of hand|iliocostalis cervicis|longissimus (cervicis|capitis)|temporalis|'
+         r'flexor digiti minimi brevis of hand|temporalis|'
          r'superficial part of masseter)$')
 # The way each group lifts off the bones, for the body's left side (x is mirrored for the right): +x out to the side, +z forward.
 LIFT = {
     'chestUpper': (0.25, 0.1, 1), 'chestLower': (0.25, 0, 1), 'frontDelts': (0.5, 0.15, 0.85), 'sideDelts': (1, 0.15, 0),
-    'rearDelts': (0.5, 0.15, -0.85), 'rotatorCuff': (0.3, 0, -1), 'upperBack': (0.1, 0, -1), 'lats': (0.6, 0, -0.8),
-    'lowerBack': (0.05, 0, -1), 'abs': (0.1, 0, 1), 'bicepsLong': (0.6, 0, 0.8), 'bicepsShort': (0.1, 0, 1),
-    'tricepsLong': (0.1, 0, -1), 'tricepsLateral': (0.8, 0, -0.6), 'forearms': (1, 0, 0), 'glutes': (0.25, 0, -1),
-    'quads': (0.25, 0, 1), 'hamstrings': (0.15, 0, -1), 'gastrocnemius': (0.1, 0, -1), 'soleus': (0.1, 0, -1),
+    'rearDelts': (0.5, 0.15, -0.85), 'rotatorCuff': (0.3, 0, -1), 'upperBack': (0.1, 0, -1), 'trapsUpper': (0.25, 0.5, -0.8), 'trapsLower': (0.1, 0, -1), 'lats': (0.6, 0, -0.8),
+    'lowerBack': (0.05, 0, -1), 'abs': (0.1, 0, 1), 'obliques': (1, 0, 0.5), 'serratus': (0.5, 0, 1), 'bicepsLong': (0.6, 0, 0.8), 'bicepsShort': (0.1, 0, 1),
+    'tricepsLong': (0.1, 0, -1), 'tricepsLateral': (0.8, 0, -0.6), 'forearms': (1, 0, 0), 'glutes': (0.25, 0, -1), 'abductors': (0.7, 0.45, -0.7), 'adductors': (0.2, 0, 1), 'hipFlexors': (0.25, 0, 1),
+    'quads': (0.25, 0, 1), 'hamstrings': (0.15, 0, -1), 'gastrocnemius': (0.1, 0, -1), 'soleus': (0.1, 0, -1), 'shins': (0.35, 0, 1),
+    'neckFront': (0.5, 0, 1), 'neckBack': (0.5, 0, -1),
 }
 
 def classify(name):
@@ -104,7 +110,7 @@ for p in parts:
 # height means limbs about a sixth bigger around. So muscle is pushed out from the bone under it: nothing where it
 # attaches, more the further a point sits from bone, up to BULK_MAX. One smooth field for all muscles keeps layers in order.
 BULK, BULK_MAX = 0.5, 15.0  # share of the distance to bone, and the most, in the scan's millimetres
-GAIN = {'abs': 0.3, 'lowerBack': 0.6, 'quads': 0.85, 'hamstrings': 0.85}  # a waist should not grow like an arm
+GAIN = {'abs': 0.3, 'hipFlexors': 0.3, 'obliques': 0.3, 'lowerBack': 0.6, 'quads': 0.85, 'hamstrings': 0.85}  # a waist should not grow like an arm
 # Untracked muscles grow like the tracked ones they lie under or beside, or they would poke through.
 CORE, THIGH = r'internal oblique|linea alba|psoas|iliacus|intercostal', r'adductor (brevis|longus|magnus|minimus)|gracilis|sartorius|pectineus'
 cloud = np.vstack([p['v'] for p in parts if p['group'] == 'bone'])

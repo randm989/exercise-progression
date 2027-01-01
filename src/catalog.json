@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 22,
   "axes": {
     "strength": "Strength",
     "stamina": "Stamina"
@@ -29,7 +29,9 @@
         "upperBack": 2,
         "biceps": 2,
         "forearms": 1,
-        "abs": 1
+        "abs": 1,
+        "trapsLower": 2,
+        "obliques": 1
       }
     },
     {
@@ -51,7 +53,8 @@
         "biceps": 3,
         "upperBack": 2,
         "rearDelts": 2,
-        "forearms": 1
+        "forearms": 1,
+        "trapsLower": 2
       }
     },
     {
@@ -74,7 +77,10 @@
         "hamstrings": 2,
         "lowerBack": 2,
         "upperBack": 1,
-        "forearms": 1
+        "forearms": 1,
+        "trapsUpper": 2,
+        "adductors": 2,
+        "abductors": 1
       },
       "load": {
         "step": 5,
@@ -106,7 +112,8 @@
         "chestUpper": 2,
         "frontDelts": 2,
         "triceps": 2,
-        "tricepsLong": 1
+        "tricepsLong": 1,
+        "serratus": 1
       }
     },
     {
@@ -168,7 +175,9 @@
         "lats": 3,
         "rearDelts": 2,
         "biceps": 2,
-        "forearms": 1
+        "forearms": 1,
+        "trapsLower": 2,
+        "trapsUpper": 1
       }
     },
     {
@@ -188,7 +197,7 @@
       "muscles": {
         "forearms": 3,
         "lats": 2,
-        "upperBack": 1
+        "trapsLower": 1
       }
     },
     {
@@ -209,7 +218,8 @@
         "biceps": 3,
         "lats": 3,
         "forearms": 2,
-        "upperBack": 2
+        "upperBack": 2,
+        "trapsLower": 2
       }
     },
     {
@@ -228,9 +238,12 @@
       "how": "Stand holding one dumbbell in each hand, arms straight, shoulders back. Time until either dumbbell touches the floor or your thigh. The app keeps the weight from your first hold so results compare.",
       "muscles": {
         "forearms": 3,
-        "upperBack": 2,
+        "upperBack": 1,
         "abs": 1,
-        "lowerBack": 1
+        "lowerBack": 1,
+        "trapsUpper": 2,
+        "obliques": 1,
+        "abductors": 1
       }
     },
     {
@@ -251,7 +264,9 @@
         "glutes": 3,
         "quads": 3,
         "hamstrings": 2,
-        "calves": 2
+        "calves": 2,
+        "adductors": 1,
+        "abductors": 1
       }
     },
     {
@@ -295,7 +310,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "meters": 500
     },
@@ -323,7 +343,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "seconds": 60
     },
@@ -351,7 +376,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "seconds": 1200
     },
@@ -380,7 +410,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "meters": 2000
     },
@@ -409,7 +444,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "meters": 1000
     },
@@ -438,7 +478,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "meters": 5000
     },
@@ -466,7 +511,12 @@
         "lowerBack": 2,
         "biceps": 1,
         "abs": 1,
-        "calves": 1
+        "calves": 1,
+        "trapsLower": 1,
+        "trapsUpper": 1,
+        "adductors": 1,
+        "shins": 1,
+        "hipFlexors": 1
       },
       "seconds": 1800
     },
@@ -488,7 +538,11 @@
         "calves": 3,
         "quads": 3,
         "glutes": 2,
-        "hamstrings": 2
+        "hamstrings": 2,
+        "abductors": 2,
+        "shins": 2,
+        "adductors": 1,
+        "hipFlexors": 2
       },
       "minutes": 12
     }
@@ -568,7 +622,9 @@
         "sideDelts": 2,
         "triceps": 2,
         "tricepsLong": 1,
-        "upperBack": 1
+        "trapsUpper": 2,
+        "trapsLower": 1,
+        "serratus": 2
       }
     },
     {
@@ -593,7 +649,9 @@
         "hamstrings": 3,
         "lowerBack": 2,
         "abs": 1,
-        "forearms": 1
+        "forearms": 1,
+        "trapsUpper": 1,
+        "adductors": 1
       }
     },
     {
@@ -617,7 +675,9 @@
       "muscles": {
         "lats": 3,
         "triceps": 1,
-        "abs": 1
+        "abs": 1,
+        "trapsLower": 1,
+        "obliques": 1
       },
       "perGym": true
     },
@@ -640,9 +700,10 @@
       "apart": "Your arms stay straight and only the shoulder blades move. In a row the elbows bend and the biceps help.",
       "how": "Also called a Kelso shrug. Set up as for a T-bar row, on the chest pad if there is one. Keep your arms straight and squeeze your shoulder blades together, pause for a second, then let them spread. The movement is only a couple of inches, so start light. Log the plates, not the bar.",
       "muscles": {
-        "upperBack": 3,
+        "upperBack": 2,
         "rearDelts": 1,
-        "forearms": 1
+        "forearms": 1,
+        "trapsUpper": 3
       },
       "perGym": true
     },
@@ -738,7 +799,8 @@
       "stance": "Kneeling, facing the pulley",
       "how": "Kneel facing a high pulley and hold the rope beside your head. Keep your hips still and curl your ribs toward your hips, then rise again for about 2 seconds. If your arms pull or your hips rock back, the weight is too heavy.",
       "muscles": {
-        "abs": 3
+        "abs": 3,
+        "obliques": 1
       }
     },
     {
@@ -817,7 +879,8 @@
         "chestLower": 2,
         "frontDelts": 2,
         "triceps": 2,
-        "tricepsLong": 1
+        "tricepsLong": 1,
+        "serratus": 1
       }
     },
     {
@@ -842,7 +905,8 @@
       "muscles": {
         "sideDelts": 3,
         "frontDelts": 1,
-        "upperBack": 1
+        "trapsUpper": 2,
+        "serratus": 1
       }
     },
     {
@@ -859,8 +923,8 @@
         15,
         20
       ],
-      "step": 5,
-      "min": 5,
+      "step": 2.5,
+      "min": 2.5,
       "aim": "Stop each set with 4 or more reps left. Do it after your presses, not before",
       "stance": "Standing side-on to a pulley at elbow height, working the arm farther from it, elbow bent at 90° with a rolled towel between it and your side",
       "apart": "Only your forearm swings, like a door on a hinge, so the rotator cuff does it. If your elbow leaves the towel, the shoulder takes over.",
@@ -884,8 +948,8 @@
         15,
         20
       ],
-      "step": 5,
-      "min": 5,
+      "step": 2.5,
+      "min": 2.5,
       "aim": "Stop each set with 4 or more reps left. Do it after your presses, not before",
       "stance": "Standing, facing a rope on a pulley at face height, one foot back",
       "apart": "Your elbows stay high and your hands finish beside your ears, which adds the rotator cuff to the rear shoulders. In a row the elbows stay low and the back does the work.",
@@ -893,7 +957,8 @@
       "muscles": {
         "rearDelts": 3,
         "rotatorCuff": 3,
-        "upperBack": 2
+        "upperBack": 2,
+        "trapsLower": 2
       }
     },
     {
@@ -916,7 +981,8 @@
       "stance": "Seated, the pad or handles at chest height, lower back against the seat",
       "how": "Set the seat so the machine bends where your waist does. Curl your ribs toward your hips, pause, then rise for about 2 seconds. Pull with your stomach, not your arms.",
       "muscles": {
-        "abs": 3
+        "abs": 3,
+        "obliques": 1
       }
     },
     {
@@ -940,9 +1006,12 @@
       "stance": "Face up on the GHD, feet locked in, hips just past the edge of the pad",
       "apart": "Your hips are free, so your stomach works from a long stretch. Going below level is much harder on it and on your lower back.",
       "how": "Lower only until your body is level with the floor, then sit up by curling your ribs toward your hips. Go lower only once that feels easy. Start with 2 short sets even if it feels like nothing: this one can leave your stomach extremely sore. Stop if your lower back hurts.",
+      "weightOn": "a plate at your chest",
       "muscles": {
         "abs": 3,
-        "quads": 1
+        "quads": 1,
+        "obliques": 1,
+        "hipFlexors": 2
       }
     },
     {
@@ -966,7 +1035,10 @@
       "how": "Tuck your hips under and squeeze your glutes. Roll out only as far as your lower back stays flat, then pull back with your stomach. A wall in front of you can stop the wheel at the right spot. If your back sags, shorten the roll.",
       "muscles": {
         "abs": 3,
-        "lats": 1
+        "lats": 1,
+        "obliques": 2,
+        "serratus": 1,
+        "hipFlexors": 1
       }
     },
     {
@@ -988,9 +1060,12 @@
       "stance": "Back against the pad, forearms on the rests, legs hanging",
       "apart": "Your legs come to you instead of your chest going down. Lifting only the knees works the hips, so finish by curling the hips up.",
       "how": "Bring your knees up and curl your hips toward your ribs at the top. Lower for about 2 seconds without swinging. Straighten your legs when 15 gets easy.",
+      "weightOn": "a dumbbell between your feet",
       "muscles": {
         "abs": 3,
-        "forearms": 1
+        "forearms": 1,
+        "obliques": 2,
+        "hipFlexors": 3
       }
     },
     {
@@ -1012,6 +1087,7 @@
       "stance": "Face down on the back extension, hips at the edge of the pad",
       "apart": "Your legs stay still and your body moves. On the reverse hyper it’s the other way around.",
       "how": "Lower with a flat back, then rise by squeezing your glutes until your body is straight, no higher. Hold a plate to your chest when 15 gets easy. Stop if your lower back hurts.",
+      "weightOn": "a plate at your chest",
       "muscles": {
         "lowerBack": 3,
         "glutes": 3,
@@ -1040,7 +1116,8 @@
       "muscles": {
         "quads": 3,
         "glutes": 3,
-        "hamstrings": 1
+        "hamstrings": 1,
+        "adductors": 2
       }
     },
     {
@@ -1065,7 +1142,9 @@
         "quads": 3,
         "glutes": 3,
         "abs": 1,
-        "upperBack": 1
+        "upperBack": 1,
+        "adductors": 2,
+        "abductors": 1
       }
     },
     {
@@ -1090,7 +1169,9 @@
       "muscles": {
         "quads": 3,
         "glutes": 3,
-        "hamstrings": 1
+        "hamstrings": 1,
+        "adductors": 2,
+        "abductors": 2
       }
     },
     {
@@ -1116,7 +1197,9 @@
         "hamstrings": 3,
         "glutes": 3,
         "lowerBack": 2,
-        "forearms": 1
+        "forearms": 1,
+        "adductors": 1,
+        "trapsUpper": 1
       }
     },
     {
@@ -1142,7 +1225,8 @@
         "lats": 3,
         "biceps": 2,
         "upperBack": 2,
-        "forearms": 1
+        "forearms": 1,
+        "trapsLower": 2
       }
     },
     {
@@ -1190,8 +1274,9 @@
       "apart": "Your shoulders go up, which works the top of the traps. The T-bar shrug squeezes them back instead.",
       "how": "Lift your shoulders straight up toward your ears, pause for a second, then lower for about 2 seconds. Don’t roll them.",
       "muscles": {
-        "upperBack": 3,
-        "forearms": 2
+        "upperBack": 1,
+        "forearms": 2,
+        "trapsUpper": 3
       }
     },
     {
@@ -1216,7 +1301,8 @@
       "muscles": {
         "rearDelts": 3,
         "upperBack": 2,
-        "rotatorCuff": 1
+        "rotatorCuff": 1,
+        "trapsLower": 1
       }
     },
     {
@@ -1263,13 +1349,16 @@
       "stance": "Hands a little wider than your shoulders, body straight from head to heels",
       "apart": "Hands on a bench makes it easier. Feet on a bench makes it harder and moves it to the upper chest.",
       "how": "Lower until your chest nearly touches the floor, then press up. Keep your hips in line. Raise your hands on a bench if you can’t reach 8.",
+      "weightOn": "a plate on your upper back, or a weight vest",
       "muscles": {
         "chest": 3,
         "chestUpper": 2,
         "frontDelts": 2,
         "triceps": 2,
         "tricepsLong": 1,
-        "abs": 1
+        "abs": 1,
+        "serratus": 2,
+        "obliques": 1
       }
     },
     {
@@ -1321,90 +1410,90 @@
         "biceps": 2
       }
     },
-    {"id": "db_bench", "name": "Dumbbell bench press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, feet flat", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Lower the dumbbells to the sides of your chest, elbows about 45° from your body, then press up.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1}},
-    {"id": "bb_bench", "name": "Barbell bench press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, hands a little wider than your shoulders", "how": "Lower the bar to your lower chest, then press up. Use a rack with safety bars set just above your chest, or have a spotter.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1}},
-    {"id": "incline_bb_bench", "name": "Incline barbell press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a 30° bench, hands a little wider than your shoulders", "how": "Lower the bar to your upper chest, then press up. Set the safety bars first, or have a spotter.", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 3, "triceps": 2, "tricepsLong": 1}},
+    {"id": "db_bench", "name": "Dumbbell bench press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, feet flat", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Lower the dumbbells to the sides of your chest, elbows about 45° from your body, then press up.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1, "serratus": 1}},
+    {"id": "bb_bench", "name": "Barbell bench press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, hands a little wider than your shoulders", "how": "Lower the bar to your lower chest, then press up. Use a rack with safety bars set just above your chest, or have a spotter.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1, "serratus": 1}},
+    {"id": "incline_bb_bench", "name": "Incline barbell press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a 30° bench, hands a little wider than your shoulders", "how": "Lower the bar to your upper chest, then press up. Set the safety bars first, or have a spotter.", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 3, "triceps": 2, "tricepsLong": 1, "serratus": 1}},
     {"id": "decline_db_press", "name": "Decline dumbbell press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a decline bench, legs hooked in", "how": "Lower the dumbbells to the sides of your lower chest, then press up. Sit up slowly afterward.", "muscles": {"chest": 3, "chestUpper": 1, "triceps": 2, "tricepsLong": 1, "frontDelts": 1}},
     {"id": "smith_bench", "name": "Smith machine bench press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a flat bench under the bar, bar over your lower chest", "how": "Unhook the bar, lower it to your chest and press. Set the stoppers just above your chest first. Log the plates only.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1}},
     {"id": "smith_incline", "name": "Smith machine incline press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a 30° bench under the bar, bar over your upper chest", "how": "Lower the bar to your upper chest and press. Set the stoppers first. Log the plates only.", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1}},
-    {"id": "machine_chest_press", "name": "Machine chest press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, handles at mid-chest height, back on the pad", "how": "Press until your arms are nearly straight, then return for about 2 seconds without letting the weights touch.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1}},
-    {"id": "cable_press", "name": "Standing cable press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing between two pulleys at chest height, one foot forward", "how": "Press both handles forward and together, then return until your hands are beside your chest.", "muscles": {"chest": 3, "frontDelts": 2, "triceps": 2, "tricepsLong": 1, "abs": 1}},
+    {"id": "machine_chest_press", "name": "Machine chest press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, handles at mid-chest height, back on the pad", "how": "Press until your arms are nearly straight, then return for about 2 seconds without letting the weights touch.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 2, "triceps": 2, "tricepsLong": 1, "serratus": 1}},
+    {"id": "cable_press", "name": "Standing cable press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing between two pulleys at chest height, one foot forward", "how": "Press both handles forward and together, then return until your hands are beside your chest.", "muscles": {"chest": 3, "frontDelts": 2, "triceps": 2, "tricepsLong": 1, "abs": 1, "serratus": 2, "obliques": 1}},
     {"id": "machine_fly", "aka": "pec deck butterfly", "name": "Chest fly machine", "system": "fly", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, back flat on the pad, handles at mid-chest height", "apart": "Your back is on the pad, so this works your chest. Facing the pad is the reverse fly, for your rear shoulders.", "how": "Set the seat so your hands are level with the middle of your chest, and the arms so they start only as far back as feels comfortable. Bring the handles together in front of you with your elbows slightly bent, squeeze for a second, then open for about 2 seconds without letting the weights touch.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 1}},
     {"id": "db_fly", "name": "Dumbbell fly", "system": "fly", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, elbows slightly bent", "how": "Open your arms wide until you feel a stretch, then bring them together as if hugging a barrel. Use light weights.", "muscles": {"chest": 3, "chestUpper": 2, "frontDelts": 1}},
     {"id": "incline_db_fly", "name": "Incline dumbbell fly", "system": "fly", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a 30° bench, elbows slightly bent", "how": "Open your arms wide until you feel a stretch, then bring them together over your upper chest.", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 2}},
     {"id": "low_cable_fly", "name": "Low-to-high cable fly", "system": "fly", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing between two low pulleys, one foot forward", "how": "Sweep both hands up and together to eye height with your elbows slightly bent, then return slowly.", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 2}},
     {"id": "high_cable_fly", "name": "High-to-low cable fly", "system": "fly", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing between two high pulleys, leaning forward a little", "how": "Sweep both hands down and together in front of your hips with your elbows slightly bent, then return slowly.", "muscles": {"chest": 3, "chestUpper": 1, "frontDelts": 1}},
-    {"id": "incline_pushup", "name": "Hands-raised push-up", "system": "press", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 25], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on a bench or counter, body straight", "how": "Lower your chest to the edge, then push away. The higher your hands, the easier it is.", "muscles": {"chest": 3, "chestUpper": 1, "frontDelts": 1, "triceps": 2, "tricepsLong": 1, "abs": 1}},
-    {"id": "decline_pushup", "name": "Feet-raised push-up", "system": "press", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on the floor, feet on a bench or chair", "how": "Lower your chest almost to the floor and push up. Keep your hips from sagging.", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 3, "triceps": 2, "tricepsLong": 1, "abs": 1}},
-    {"id": "dip", "name": "Dips", "system": "press", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [5, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On parallel bars, leaning forward a little", "how": "Lower until your upper arms are level with the floor, no deeper, then push up. Stop if the front of your shoulder hurts.", "muscles": {"chest": 3, "chestUpper": 1, "triceps": 3, "tricepsLong": 2, "frontDelts": 2}},
-    {"id": "standing_db_press", "name": "Standing dumbbell press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, feet hip width, stomach and glutes tight", "how": "Press from your shoulders to overhead without leaning back. You will use less weight than seated.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1, "upperBack": 1, "abs": 1}},
-    {"id": "bb_overhead_press", "aka": "OHP military press", "name": "Barbell overhead press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar on your front shoulders, hands just outside them", "how": "Press the bar straight up, moving your head back a little so it can pass, then lower it to your shoulders.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1, "upperBack": 1, "abs": 1}},
-    {"id": "machine_shoulder_press", "name": "Machine shoulder press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, handles at shoulder height, back on the pad", "how": "Press up until your arms are nearly straight, then lower for about 2 seconds.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1}},
-    {"id": "arnold_press", "name": "Arnold press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated upright, palms facing you at your shoulders", "how": "Turn your palms forward as you press up, then turn them back as you lower.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1}},
-    {"id": "landmine_press", "name": "Landmine press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing or half kneeling, one end of the bar at your shoulder", "how": "Press the bar end up and forward with one arm. Do both sides for each set. Log the plates only.", "muscles": {"frontDelts": 3, "chestUpper": 2, "triceps": 2, "tricepsLong": 1, "abs": 1}},
-    {"id": "cable_lateral_raise", "name": "Cable lateral raise", "system": "raise", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a low pulley, handle in the far hand", "how": "Raise your arm out to the side to shoulder height with your elbow slightly bent. Do both sides for each set.", "muscles": {"sideDelts": 3, "upperBack": 1}},
-    {"id": "machine_lateral_raise", "name": "Machine lateral raise", "system": "raise", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, arms against the pads", "how": "Raise your elbows to shoulder height, then lower slowly.", "muscles": {"sideDelts": 3, "upperBack": 1}},
-    {"id": "front_raise", "name": "Dumbbell front raise", "system": "frontraise", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, dumbbells in front of your thighs", "how": "Raise your arms in front to shoulder height without swinging, then lower slowly.", "muscles": {"frontDelts": 3, "sideDelts": 1}},
-    {"id": "upright_row", "name": "Cable upright row", "system": "raise", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing at a low pulley, hands shoulder width on the bar", "how": "Pull your elbows up and out, no higher than your shoulders. Stop if your shoulder pinches.", "muscles": {"sideDelts": 3, "upperBack": 2, "frontDelts": 1, "biceps": 1}},
-    {"id": "reverse_pec_deck", "aka": "rear delt pec deck", "name": "Reverse fly machine", "system": "reardelt", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated facing the pad, handles at shoulder height", "apart": "You face the pad, so this works your rear shoulders. With your back on the pad it’s the chest fly.", "how": "Open your arms out and back until they line up with your shoulders, then return slowly.", "muscles": {"rearDelts": 3, "upperBack": 2, "rotatorCuff": 1}},
-    {"id": "cable_rear_fly", "aka": "rear delt", "name": "Cable rear shoulder fly", "system": "reardelt", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing between two high pulleys, holding the opposite cable in each hand", "how": "Pull your hands out and back with nearly straight arms, then return slowly.", "muscles": {"rearDelts": 3, "upperBack": 2, "rotatorCuff": 1}},
-    {"id": "band_pull_apart", "name": "Band pull-apart", "system": "cuff", "more": true, "places": ["home", "onelife"], "bodyweight": true, "light": true, "sets": 2, "range": [15, 25], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "Standing, band held in front at shoulder height", "how": "Pull the band apart until it touches your chest, then return slowly. Needs a light band.", "muscles": {"rearDelts": 3, "rotatorCuff": 2, "upperBack": 2}},
-    {"id": "side_external_rotation", "name": "Side-lying external rotation", "system": "cuff", "more": true, "places": ["onelife"], "perHand": true, "light": true, "sets": 2, "range": [15, 20], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "On your side, top elbow bent at 90° on a towel against your ribs", "how": "Turn your forearm up until it is level or a little higher, then lower for about 2 seconds. Use a very light dumbbell. Do both arms for each set.", "muscles": {"rotatorCuff": 3, "rearDelts": 1}},
-    {"id": "cable_internal_rotation", "name": "Cable internal rotation", "system": "cuff", "more": true, "places": ["onelife"], "perGym": true, "light": true, "sets": 2, "range": [15, 20], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "Standing side-on to a pulley at elbow height, using the arm nearer to it, elbow at your side", "how": "Turn your forearm in toward your stomach, then return slowly. Do both arms for each set.", "muscles": {"rotatorCuff": 3, "chest": 1}},
-    {"id": "scaption", "name": "Scaption raise", "system": "cuff", "more": true, "places": ["onelife"], "perHand": true, "light": true, "sets": 2, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "Standing, arms 30° forward of straight out to the side, thumbs up", "how": "Raise to shoulder height and lower slowly. Use light weights.", "muscles": {"rotatorCuff": 3, "sideDelts": 2, "frontDelts": 2}},
-    {"id": "wall_slide", "name": "Wall slide", "system": "cuff", "more": true, "places": ["home", "onelife"], "bodyweight": true, "light": true, "sets": 2, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "Back or forearms against a wall, elbows bent at 90°", "how": "Slide your arms up the wall as far as they go comfortably, then back down. Keep your ribs down.", "muscles": {"rotatorCuff": 3, "upperBack": 2}},
-    {"id": "pullup", "name": "Pull-ups, not to the limit", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [3, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging, palms away, hands a little wider than your shoulders", "apart": "Practice only. An all-out set is logged under its test.", "how": "Pull until your chin passes the bar, then lower all the way. Stop well short of your most.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 2, "abs": 1}},
-    {"id": "chinup", "name": "Chin-ups, not to the limit", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [3, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging, palms toward you, hands shoulder width", "apart": "Practice only. An all-out set is logged under its test.", "how": "Pull until your chin passes the bar, then lower all the way. Stop well short of your most.", "muscles": {"lats": 3, "biceps": 3, "upperBack": 2, "forearms": 2, "abs": 1}},
-    {"id": "neutral_pullup", "name": "Neutral-grip pull-ups", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [3, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging from parallel handles, palms facing each other", "how": "Pull until your chin passes your hands, then lower all the way.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 3, "abs": 1}},
-    {"id": "negative_pullup", "name": "Slow-lowering pull-ups", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 2, "range": [3, 6], "step": 5, "min": 5, "gentle": true, "aim": "Stop each set with 2 or 3 reps left", "stance": "Start at the top, chin over the bar, using a step", "how": "Lower yourself for 4 or 5 seconds, then step back up. It can leave you sore, so begin with 2 sets.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 2}},
-    {"id": "close_pulldown", "name": "Close-grip pulldown", "system": "pulldown", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, thighs under the pad, hands close with palms facing", "how": "Pull the handle to your upper chest with your elbows close to your sides, then let it rise slowly.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 1}},
-    {"id": "underhand_pulldown", "name": "Underhand pulldown", "system": "pulldown", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, thighs under the pad, palms toward you, hands shoulder width", "how": "Pull the bar to your upper chest, then let it rise slowly until your arms are straight.", "muscles": {"lats": 3, "biceps": 3, "upperBack": 2, "forearms": 1}},
-    {"id": "single_arm_pulldown", "name": "One-arm cable pulldown", "system": "pulldown", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Kneeling or seated under a high pulley, one handle", "how": "Pull your elbow down to your side, then let it rise. Do both arms for each set and log the weight for one.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 1, "abs": 1}},
-    {"id": "seated_cable_row", "name": "Seated cable row", "system": "row_lift", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated tall, knees slightly bent, feet on the plate", "how": "Pull the handle to your stomach and squeeze your shoulder blades together. Don’t rock back.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "forearms": 1, "lowerBack": 1}},
-    {"id": "machine_row", "name": "Machine row, chest supported", "system": "row_lift", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Chest on the pad, handles at arm’s length", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Pull your elbows back past your body, pause, then return slowly.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "forearms": 1}},
-    {"id": "one_arm_db_row", "name": "One-arm dumbbell row", "system": "row_lift", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "One hand and knee on a bench, back flat", "how": "Pull the dumbbell to your hip, then lower until your arm is straight. Do both arms for each set.", "muscles": {"lats": 3, "upperBack": 3, "biceps": 2, "rearDelts": 2, "forearms": 1}},
-    {"id": "chest_supported_db_row", "name": "Chest-supported dumbbell row", "system": "row_lift", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Face down on a 30° to 45° bench", "how": "Pull the dumbbells up beside your ribs, squeeze, then lower slowly.", "muscles": {"upperBack": 3, "lats": 2, "rearDelts": 2, "biceps": 2, "forearms": 1}},
-    {"id": "bb_row", "name": "Barbell bent-over row", "system": "row_lift", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, hips back, back flat and leaning well forward", "how": "Pull the bar to your stomach without jerking your body, then lower. Skip it when your lower back is tired.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "lowerBack": 2, "hamstrings": 1, "forearms": 2}},
-    {"id": "tbar_row", "aka": "t bar", "name": "T-bar row", "system": "row_lift", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Straddling the bar, hips back, back flat, or chest on the pad if there is one", "how": "Pull the handle to your chest, then lower until your arms are straight. Log the plates only.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "lowerBack": 1, "forearms": 2}},
-    {"id": "inverted_row", "name": "Inverted row", "system": "row_lift", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [6, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging under a bar at waist height, body straight, heels on the floor", "how": "Pull your chest to the bar and lower slowly. Bend your knees to make it easier.", "muscles": {"upperBack": 3, "lats": 2, "biceps": 2, "rearDelts": 2, "abs": 1, "forearms": 1}},
-    {"id": "bb_shrug", "name": "Barbell shrug", "system": "scapular", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, bar at arm’s length in front of your thighs", "how": "Raise your shoulders straight up, pause, then lower slowly. Don’t roll them.", "muscles": {"upperBack": 3, "forearms": 2}},
-    {"id": "db_pullover", "name": "Dumbbell pullover", "system": "pulldown", "more": true, "places": ["onelife"], "sets": 3, "range": [10, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, one dumbbell held over your chest with both hands", "how": "Lower the dumbbell behind your head with your elbows slightly bent until you feel a stretch, then bring it back over your chest.", "muscles": {"lats": 3, "chest": 2, "tricepsLong": 1, "abs": 1}},
-    {"id": "prone_y_raise", "name": "Prone Y raise", "system": "scapular", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Face down on an incline bench or the floor, arms in a Y, thumbs up", "how": "Raise your arms by squeezing your shoulder blades down and back, then lower. Body weight is plenty at first.", "muscles": {"upperBack": 3, "rearDelts": 2, "rotatorCuff": 2}},
-    {"id": "scap_pullup", "name": "Shoulder-blade pull-ups", "system": "scapular", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging from a bar, arms straight", "how": "Pull your shoulder blades down without bending your elbows, so your body rises an inch or two, then relax.", "muscles": {"upperBack": 3, "lats": 2, "forearms": 1}},
-    {"id": "trapbar_deadlift", "heavy": true, "name": "Trap bar deadlift", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing inside the bar, hips back, back flat", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Push the floor away and stand tall, then lower under control. Count the bar’s weight.", "muscles": {"glutes": 3, "quads": 3, "hamstrings": 2, "lowerBack": 2, "upperBack": 2, "forearms": 2}},
-    {"id": "bb_deadlift", "heavy": true, "name": "Barbell deadlift", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [4, 6], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar over the middle of your feet, hands just outside your legs", "how": "Tighten your stomach, keep your back flat and stand up with the bar close to your legs. Lower it the same way. End the set if your back rounds.", "muscles": {"glutes": 3, "hamstrings": 3, "lowerBack": 3, "upperBack": 2, "quads": 2, "forearms": 2}},
-    {"id": "bb_rdl", "aka": "RDL", "name": "Barbell Romanian deadlift", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, knees slightly bent, bar against your thighs", "how": "Push your hips back and slide the bar down your legs until your hamstrings stop you, then stand. Keep your back flat.", "muscles": {"hamstrings": 3, "glutes": 3, "lowerBack": 2, "forearms": 2}},
-    {"id": "single_leg_rdl", "name": "One-leg Romanian deadlift", "system": "hinge", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing on one leg, knee slightly bent", "how": "Tip forward with your free leg going back, until your body is nearly level, then stand. Do both legs for each set.", "muscles": {"hamstrings": 3, "glutes": 3, "lowerBack": 1, "abs": 1}},
-    {"id": "zercher_deadlift", "name": "Zercher deadlift", "system": "hinge", "heavy": true, "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing close to the bar, feet a little wider than your shoulders, bar in the crooks of your elbows", "apart": "The bar starts on the floor and sits in your elbows, so your back works harder than in other deadlifts. Use far less weight than on the trap bar. A Zercher squat starts from the rack instead.", "how": "Squat down with your knees out until you can hook your elbows under the bar, and hold your hands together in front of your chest. Tighten your stomach, lift your chest and stand up with the bar close to you, then lower it the same way. Begin with a light bar, raised on blocks or low rack pins if you can’t reach it with your back flat, and use a pad for your elbows. End the set if your back rounds or your elbows hurt.", "muscles": {"glutes": 3, "lowerBack": 3, "quads": 2, "hamstrings": 2, "upperBack": 2, "abs": 2, "biceps": 1}},
-    {"id": "good_morning", "name": "Good morning", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, bar across your upper back, knees slightly bent", "how": "Push your hips back until you feel your hamstrings, then stand. Use a light weight and keep your back flat.", "muscles": {"hamstrings": 3, "lowerBack": 3, "glutes": 2}},
-    {"id": "cable_pull_through", "name": "Cable pull-through", "system": "hinge", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, facing away from a low pulley, rope between your legs", "how": "Push your hips back, then stand tall by squeezing your glutes. Your arms only hold the rope.", "muscles": {"glutes": 3, "hamstrings": 2, "lowerBack": 1}},
-    {"id": "hip_thrust", "name": "Barbell hip thrust", "system": "glute", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Upper back on a bench, padded bar over your hips, feet flat", "how": "Raise your hips until your body is level, squeeze for a second, then lower. Tuck your chin.", "muscles": {"glutes": 3, "hamstrings": 2, "quads": 1}},
-    {"id": "glute_bridge", "name": "Glute bridge", "system": "glute", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [12, 25], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, knees bent, feet flat", "how": "Raise your hips until your body is straight from shoulders to knees, squeeze, then lower.", "muscles": {"glutes": 3, "hamstrings": 2}},
-    {"id": "single_leg_bridge", "name": "One-leg glute bridge", "system": "glute", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, one foot flat, the other leg straight", "how": "Raise your hips with one leg, squeeze, then lower. Do both legs for each set.", "muscles": {"glutes": 3, "hamstrings": 2, "abs": 1}},
-    {"id": "cable_kickback", "name": "Cable glute kickback", "system": "glute", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, facing a low pulley, cuff on one ankle", "how": "Sweep your leg back without arching your back, then return slowly. Do both legs for each set.", "muscles": {"glutes": 3, "hamstrings": 1}},
-    {"id": "hip_abduction", "aka": "abductor", "name": "Hip abduction machine", "system": "glute", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, pads against the outside of your knees", "how": "Push your knees apart, pause, then return slowly. This is the outer glute.", "muscles": {"glutes": 3}},
+    {"id": "incline_pushup", "name": "Hands-raised push-up", "system": "press", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 25], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on a bench or counter, body straight", "how": "Lower your chest to the edge, then push away. The higher your hands, the easier it is.", "weightOn": "a weight vest", "muscles": {"chest": 3, "chestUpper": 1, "frontDelts": 1, "triceps": 2, "tricepsLong": 1, "abs": 1, "serratus": 2}},
+    {"id": "decline_pushup", "name": "Feet-raised push-up", "system": "press", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on the floor, feet on a bench or chair", "how": "Lower your chest almost to the floor and push up. Keep your hips from sagging.", "weightOn": "a weight vest", "muscles": {"chest": 3, "chestLower": 2, "frontDelts": 3, "triceps": 2, "tricepsLong": 1, "abs": 1, "serratus": 2, "obliques": 1}},
+    {"id": "dip", "name": "Dips", "system": "press", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [5, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On parallel bars, leaning forward a little", "how": "Lower until your upper arms are level with the floor, no deeper, then push up. Stop if the front of your shoulder hurts.", "weightOn": "a belt with a plate", "muscles": {"chest": 3, "chestUpper": 1, "triceps": 3, "tricepsLong": 2, "frontDelts": 2, "trapsLower": 1}},
+    {"id": "standing_db_press", "name": "Standing dumbbell press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, feet hip width, stomach and glutes tight", "how": "Press from your shoulders to overhead without leaning back. You will use less weight than seated.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1, "abs": 1, "trapsUpper": 2, "trapsLower": 1, "serratus": 2, "obliques": 1}},
+    {"id": "bb_overhead_press", "aka": "OHP military press", "name": "Barbell overhead press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar on your front shoulders, hands just outside them", "how": "Press the bar straight up, moving your head back a little so it can pass, then lower it to your shoulders.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1, "abs": 1, "trapsUpper": 2, "trapsLower": 1, "serratus": 2, "obliques": 1}},
+    {"id": "machine_shoulder_press", "name": "Machine shoulder press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, handles at shoulder height, back on the pad", "how": "Press up until your arms are nearly straight, then lower for about 2 seconds.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1, "trapsUpper": 2, "serratus": 2}},
+    {"id": "arnold_press", "name": "Arnold press", "system": "press", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated upright, palms facing you at your shoulders", "how": "Turn your palms forward as you press up, then turn them back as you lower.", "muscles": {"frontDelts": 3, "sideDelts": 2, "triceps": 2, "tricepsLong": 1, "trapsUpper": 2, "serratus": 2}},
+    {"id": "landmine_press", "name": "Landmine press", "system": "press", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing or half kneeling, one end of the bar at your shoulder", "how": "Press the bar end up and forward with one arm. Do both sides for each set. Log the plates only.", "muscles": {"frontDelts": 3, "chestUpper": 2, "triceps": 2, "tricepsLong": 1, "abs": 1, "serratus": 2, "trapsUpper": 1, "obliques": 1}},
+    {"id": "cable_lateral_raise", "name": "Cable lateral raise", "system": "raise", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a low pulley, handle in the far hand", "how": "Raise your arm out to the side to shoulder height with your elbow slightly bent. Do both sides for each set.", "muscles": {"sideDelts": 3, "trapsUpper": 2, "serratus": 1}},
+    {"id": "machine_lateral_raise", "name": "Machine lateral raise", "system": "raise", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, arms against the pads", "how": "Raise your elbows to shoulder height, then lower slowly.", "muscles": {"sideDelts": 3, "trapsUpper": 1}},
+    {"id": "front_raise", "name": "Dumbbell front raise", "system": "frontraise", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, dumbbells in front of your thighs", "how": "Raise your arms in front to shoulder height without swinging, then lower slowly.", "muscles": {"frontDelts": 3, "sideDelts": 1, "serratus": 1, "trapsUpper": 1}},
+    {"id": "upright_row", "name": "Cable upright row", "system": "raise", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing at a low pulley, hands shoulder width on the bar", "how": "Pull your elbows up and out, no higher than your shoulders. Stop if your shoulder pinches.", "muscles": {"sideDelts": 3, "upperBack": 1, "frontDelts": 1, "biceps": 1, "trapsUpper": 3}},
+    {"id": "reverse_pec_deck", "aka": "rear delt pec deck", "name": "Reverse fly machine", "system": "reardelt", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated facing the pad, handles at shoulder height", "apart": "You face the pad, so this works your rear shoulders. With your back on the pad it’s the chest fly.", "how": "Open your arms out and back until they line up with your shoulders, then return slowly.", "muscles": {"rearDelts": 3, "upperBack": 2, "rotatorCuff": 1, "trapsLower": 1}},
+    {"id": "cable_rear_fly", "aka": "rear delt", "name": "Cable rear shoulder fly", "system": "reardelt", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing between two high pulleys, holding the opposite cable in each hand", "how": "Pull your hands out and back with nearly straight arms, then return slowly.", "muscles": {"rearDelts": 3, "upperBack": 2, "rotatorCuff": 1, "trapsLower": 1}},
+    {"id": "band_pull_apart", "name": "Band pull-apart", "system": "cuff", "more": true, "places": ["home", "onelife"], "bodyweight": true, "light": true, "sets": 2, "range": [15, 25], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "Standing, band held in front at shoulder height", "how": "Pull the band apart until it touches your chest, then return slowly. Needs a light band.", "muscles": {"rearDelts": 3, "rotatorCuff": 2, "upperBack": 2, "trapsLower": 1}},
+    {"id": "side_external_rotation", "name": "Side-lying external rotation", "system": "cuff", "more": true, "places": ["onelife"], "perHand": true, "light": true, "sets": 2, "range": [15, 20], "step": 2.5, "min": 2.5, "aim": "Stop each set with 4 or more reps left", "stance": "On your side, top elbow bent at 90° on a towel against your ribs", "how": "Turn your forearm up until it is level or a little higher, then lower for about 2 seconds. Use a very light dumbbell. Do both arms for each set.", "muscles": {"rotatorCuff": 3, "rearDelts": 1}},
+    {"id": "cable_internal_rotation", "name": "Cable internal rotation", "system": "cuff", "more": true, "places": ["onelife"], "perGym": true, "light": true, "sets": 2, "range": [15, 20], "step": 2.5, "min": 2.5, "aim": "Stop each set with 4 or more reps left", "stance": "Standing side-on to a pulley at elbow height, using the arm nearer to it, elbow at your side", "how": "Turn your forearm in toward your stomach, then return slowly. Do both arms for each set.", "muscles": {"rotatorCuff": 3, "chest": 1}},
+    {"id": "scaption", "name": "Scaption raise", "system": "cuff", "more": true, "places": ["onelife"], "perHand": true, "light": true, "sets": 2, "range": [12, 15], "step": 2.5, "min": 2.5, "aim": "Stop each set with 4 or more reps left", "stance": "Standing, arms 30° forward of straight out to the side, thumbs up", "how": "Raise to shoulder height and lower slowly. Use light weights.", "muscles": {"rotatorCuff": 3, "sideDelts": 2, "frontDelts": 2, "serratus": 2, "trapsUpper": 2, "trapsLower": 1}},
+    {"id": "wall_slide", "name": "Wall slide", "system": "cuff", "more": true, "places": ["home", "onelife"], "bodyweight": true, "light": true, "sets": 2, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 4 or more reps left", "stance": "Back or forearms against a wall, elbows bent at 90°", "how": "Slide your arms up the wall as far as they go comfortably, then back down. Keep your ribs down.", "muscles": {"rotatorCuff": 2, "serratus": 3, "trapsLower": 2}},
+    {"id": "pullup", "name": "Pull-ups, not to the limit", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [3, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging, palms away, hands a little wider than your shoulders", "apart": "Practice only. An all-out set is logged under its test.", "how": "Pull until your chin passes the bar, then lower all the way. Stop well short of your most.", "weightOn": "a belt with a plate", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 2, "abs": 1, "trapsLower": 2, "obliques": 1}},
+    {"id": "chinup", "name": "Chin-ups, not to the limit", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [3, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging, palms toward you, hands shoulder width", "apart": "Practice only. An all-out set is logged under its test.", "how": "Pull until your chin passes the bar, then lower all the way. Stop well short of your most.", "weightOn": "a belt with a plate", "muscles": {"lats": 3, "biceps": 3, "upperBack": 2, "forearms": 2, "abs": 1, "trapsLower": 2}},
+    {"id": "neutral_pullup", "name": "Neutral-grip pull-ups", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [3, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging from parallel handles, palms facing each other", "how": "Pull until your chin passes your hands, then lower all the way.", "weightOn": "a belt with a plate", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 3, "abs": 1, "trapsLower": 2, "obliques": 1}},
+    {"id": "negative_pullup", "name": "Slow-lowering pull-ups", "system": "pull", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 2, "range": [3, 6], "step": 5, "min": 5, "gentle": true, "aim": "Stop each set with 2 or 3 reps left", "stance": "Start at the top, chin over the bar, using a step", "how": "Lower yourself for 4 or 5 seconds, then step back up. It can leave you sore, so begin with 2 sets.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 2, "trapsLower": 2}},
+    {"id": "close_pulldown", "name": "Close-grip pulldown", "system": "pulldown", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, thighs under the pad, hands close with palms facing", "how": "Pull the handle to your upper chest with your elbows close to your sides, then let it rise slowly.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 2, "forearms": 1, "trapsLower": 2}},
+    {"id": "underhand_pulldown", "name": "Underhand pulldown", "system": "pulldown", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, thighs under the pad, palms toward you, hands shoulder width", "how": "Pull the bar to your upper chest, then let it rise slowly until your arms are straight.", "muscles": {"lats": 3, "biceps": 3, "upperBack": 2, "forearms": 1, "trapsLower": 2}},
+    {"id": "single_arm_pulldown", "name": "One-arm cable pulldown", "system": "pulldown", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Kneeling or seated under a high pulley, one handle", "how": "Pull your elbow down to your side, then let it rise. Do both arms for each set and log the weight for one.", "muscles": {"lats": 3, "biceps": 2, "upperBack": 1, "abs": 1, "trapsLower": 2, "obliques": 1}},
+    {"id": "seated_cable_row", "name": "Seated cable row", "system": "row_lift", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated tall, knees slightly bent, feet on the plate", "how": "Pull the handle to your stomach and squeeze your shoulder blades together. Don’t rock back.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "forearms": 1, "lowerBack": 1, "trapsLower": 2, "trapsUpper": 1}},
+    {"id": "machine_row", "name": "Machine row, chest supported", "system": "row_lift", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Chest on the pad, handles at arm’s length", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Pull your elbows back past your body, pause, then return slowly.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "forearms": 1, "trapsLower": 2, "trapsUpper": 1}},
+    {"id": "one_arm_db_row", "name": "One-arm dumbbell row", "system": "row_lift", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "One hand and knee on a bench, back flat", "how": "Pull the dumbbell to your hip, then lower until your arm is straight. Do both arms for each set.", "muscles": {"lats": 3, "upperBack": 3, "biceps": 2, "rearDelts": 2, "forearms": 1, "trapsLower": 2, "trapsUpper": 1, "obliques": 1}},
+    {"id": "chest_supported_db_row", "name": "Chest-supported dumbbell row", "system": "row_lift", "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Face down on a 30° to 45° bench", "how": "Pull the dumbbells up beside your ribs, squeeze, then lower slowly.", "muscles": {"upperBack": 3, "lats": 2, "rearDelts": 2, "biceps": 2, "forearms": 1, "trapsLower": 2, "trapsUpper": 1}},
+    {"id": "bb_row", "name": "Barbell bent-over row", "system": "row_lift", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, hips back, back flat and leaning well forward", "how": "Pull the bar to your stomach without jerking your body, then lower. Skip it when your lower back is tired.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "lowerBack": 2, "hamstrings": 1, "forearms": 2, "trapsLower": 2, "trapsUpper": 1}},
+    {"id": "tbar_row", "aka": "t bar", "name": "T-bar row", "system": "row_lift", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Straddling the bar, hips back, back flat, or chest on the pad if there is one", "how": "Pull the handle to your chest, then lower until your arms are straight. Log the plates only.", "muscles": {"upperBack": 3, "lats": 3, "biceps": 2, "rearDelts": 2, "lowerBack": 1, "forearms": 2, "trapsLower": 2, "trapsUpper": 1}},
+    {"id": "inverted_row", "name": "Inverted row", "system": "row_lift", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [6, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging under a bar at waist height, body straight, heels on the floor", "how": "Pull your chest to the bar and lower slowly. Bend your knees to make it easier.", "weightOn": "a plate on your chest", "muscles": {"upperBack": 3, "lats": 2, "biceps": 2, "rearDelts": 2, "abs": 1, "forearms": 1, "trapsLower": 2}},
+    {"id": "bb_shrug", "name": "Barbell shrug", "system": "scapular", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, bar at arm’s length in front of your thighs", "how": "Raise your shoulders straight up, pause, then lower slowly. Don’t roll them.", "muscles": {"upperBack": 1, "forearms": 2, "trapsUpper": 3}},
+    {"id": "db_pullover", "name": "Dumbbell pullover", "system": "pulldown", "more": true, "places": ["onelife"], "sets": 3, "range": [10, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, one dumbbell held over your chest with both hands", "how": "Lower the dumbbell behind your head with your elbows slightly bent until you feel a stretch, then bring it back over your chest.", "muscles": {"lats": 3, "chest": 2, "tricepsLong": 1, "abs": 1, "serratus": 1}},
+    {"id": "prone_y_raise", "name": "Prone Y raise", "system": "scapular", "light": true, "between": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [10, 15], "step": 2.5, "min": 2.5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "Face down on an incline bench or the floor, arms in a Y, thumbs up", "apart": "The opposite of a shrug: your shoulder blades slide down, not up, which is the lower part of the trap.", "how": "Raise your arms by squeezing your shoulder blades down and back, then lower. Start with no weight.", "weightOn": "a light dumbbell or plate in each hand", "muscles": {"upperBack": 2, "rearDelts": 2, "rotatorCuff": 2, "trapsLower": 3}},
+    {"id": "scap_pullup", "name": "Shoulder-blade pull-ups", "system": "scapular", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging from a bar, arms straight", "how": "Pull your shoulder blades down without bending your elbows, so your body rises an inch or two, then relax.", "weightOn": "a belt with a plate", "muscles": {"upperBack": 1, "lats": 2, "forearms": 1, "trapsLower": 3}},
+    {"id": "trapbar_deadlift", "heavy": true, "name": "Trap bar deadlift", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing inside the bar, hips back, back flat", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Push the floor away and stand tall, then lower under control. Count the bar’s weight.", "muscles": {"glutes": 3, "quads": 3, "hamstrings": 2, "lowerBack": 2, "upperBack": 1, "forearms": 2, "trapsUpper": 2, "adductors": 2, "abductors": 1}},
+    {"id": "bb_deadlift", "heavy": true, "name": "Barbell deadlift", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [4, 6], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar over the middle of your feet, hands just outside your legs", "how": "Tighten your stomach, keep your back flat and stand up with the bar close to your legs. Lower it the same way. End the set if your back rounds.", "muscles": {"glutes": 3, "hamstrings": 3, "lowerBack": 3, "upperBack": 2, "quads": 2, "forearms": 2, "trapsUpper": 2, "adductors": 2}},
+    {"id": "bb_rdl", "aka": "RDL", "name": "Barbell Romanian deadlift", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, knees slightly bent, bar against your thighs", "how": "Push your hips back and slide the bar down your legs until your hamstrings stop you, then stand. Keep your back flat.", "muscles": {"hamstrings": 3, "glutes": 3, "lowerBack": 2, "forearms": 2, "adductors": 1, "trapsUpper": 1}},
+    {"id": "single_leg_rdl", "name": "One-leg Romanian deadlift", "system": "hinge", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing on one leg, knee slightly bent", "how": "Tip forward with your free leg going back, until your body is nearly level, then stand. Do both legs for each set.", "muscles": {"hamstrings": 3, "glutes": 3, "lowerBack": 1, "abs": 1, "abductors": 2, "adductors": 1, "obliques": 1}},
+    {"id": "zercher_deadlift", "name": "Zercher deadlift", "system": "hinge", "heavy": true, "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing close to the bar, feet a little wider than your shoulders, bar in the crooks of your elbows", "apart": "The bar starts on the floor and sits in your elbows, so your back works harder than in other deadlifts. Use far less weight than on the trap bar. A Zercher squat starts from the rack instead.", "how": "Squat down with your knees out until you can hook your elbows under the bar, and hold your hands together in front of your chest. Tighten your stomach, lift your chest and stand up with the bar close to you, then lower it the same way. Begin with a light bar, raised on blocks or low rack pins if you can’t reach it with your back flat, and use a pad for your elbows. End the set if your back rounds or your elbows hurt.", "muscles": {"glutes": 3, "lowerBack": 3, "quads": 2, "hamstrings": 2, "upperBack": 2, "abs": 2, "biceps": 1, "adductors": 2, "trapsUpper": 2, "obliques": 1}},
+    {"id": "good_morning", "name": "Good morning", "system": "hinge", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, bar across your upper back, knees slightly bent", "how": "Push your hips back until you feel your hamstrings, then stand. Use a light weight and keep your back flat.", "muscles": {"hamstrings": 3, "lowerBack": 3, "glutes": 2, "adductors": 1}},
+    {"id": "cable_pull_through", "name": "Cable pull-through", "system": "hinge", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, facing away from a low pulley, rope between your legs", "how": "Push your hips back, then stand tall by squeezing your glutes. Your arms only hold the rope.", "muscles": {"glutes": 3, "hamstrings": 2, "lowerBack": 1, "adductors": 1}},
+    {"id": "hip_thrust", "name": "Barbell hip thrust", "system": "glute", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Upper back on a bench, padded bar over your hips, feet flat", "how": "Raise your hips until your body is level, squeeze for a second, then lower. Tuck your chin.", "muscles": {"glutes": 3, "hamstrings": 2, "quads": 1, "adductors": 1, "abductors": 1}},
+    {"id": "glute_bridge", "name": "Glute bridge", "system": "glute", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [12, 25], "step": 10, "min": 10, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, knees bent, feet flat", "how": "Raise your hips until your body is straight from shoulders to knees, squeeze, then lower.", "weightOn": "a dumbbell on your hips", "muscles": {"glutes": 3, "hamstrings": 2, "abductors": 1}},
+    {"id": "single_leg_bridge", "name": "One-leg glute bridge", "system": "glute", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, one foot flat, the other leg straight", "how": "Raise your hips with one leg, squeeze, then lower. Do both legs for each set.", "weightOn": "a dumbbell on your hips", "muscles": {"glutes": 3, "hamstrings": 2, "abs": 1, "abductors": 2, "obliques": 1}},
+    {"id": "cable_kickback", "name": "Cable glute kickback", "system": "glute", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, facing a low pulley, cuff on one ankle", "how": "Sweep your leg back without arching your back, then return slowly. Do both legs for each set.", "muscles": {"glutes": 3, "hamstrings": 1, "abductors": 1}},
+    {"id": "hip_abduction", "aka": "abductor", "name": "Hip abduction machine", "system": "glute", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, pads against the outside of your knees", "how": "Push your knees apart, pause, then return slowly. This is the side of your hip.", "muscles": {"glutes": 2, "abductors": 3}},
     {"id": "lying_leg_curl", "name": "Lying leg curl", "system": "hamstring", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Face down, pad just above your heels", "how": "Curl your heels toward you without lifting your hips, then lower for about 2 seconds.", "muscles": {"hamstrings": 3, "gastrocnemius": 1}},
     {"id": "seated_leg_curl", "name": "Seated leg curl", "system": "hamstring", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, thigh pad snug, pad behind your lower legs", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Pull your heels under the seat, pause, then return for about 2 seconds.", "muscles": {"hamstrings": 3, "gastrocnemius": 1}},
-    {"id": "nordic_curl", "name": "Nordic curl", "system": "hamstring", "more": true, "places": ["onelife"], "perGym": true, "bodyweight": true, "sets": 2, "range": [3, 8], "step": 5, "min": 5, "gentle": true, "aim": "Stop each set with 2 or 3 reps left", "stance": "Kneeling, ankles locked under the pad, body straight", "how": "Lower yourself forward as slowly as you can, then push back up with your hands or use the machine’s help. It leaves beginners very sore, so begin with 2 sets of 3.", "muscles": {"hamstrings": 3, "glutes": 1}},
+    {"id": "nordic_curl", "name": "Nordic curl", "system": "hamstring", "more": true, "places": ["onelife"], "perGym": true, "bodyweight": true, "sets": 2, "range": [3, 8], "step": 2.5, "min": 2.5, "gentle": true, "aim": "Stop each set with 2 or 3 reps left", "stance": "Kneeling, ankles locked under the pad, body straight", "how": "Lower yourself forward as slowly as you can, then push back up with your hands or use the machine’s help. It leaves beginners very sore, so begin with 2 sets of 3.", "weightOn": "a plate at your chest", "muscles": {"hamstrings": 3, "glutes": 1}},
     {"id": "ball_leg_curl", "name": "Stability ball leg curl", "system": "hamstring", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, heels on a ball, hips raised", "how": "Pull the ball toward you with your heels, then roll it out slowly without dropping your hips. Needs a ball.", "muscles": {"hamstrings": 3, "glutes": 2, "abs": 1}},
-    {"id": "bird_dog", "name": "Bird dog", "system": "lowback", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your hands and knees, back flat", "how": "Reach one arm forward and the opposite leg back, pause for 3 seconds, then switch. Both sides count as one rep.", "muscles": {"lowerBack": 3, "glutes": 2, "abs": 2}},
-    {"id": "superman", "name": "Superman", "system": "lowback", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Face down on the floor, arms forward", "how": "Raise your arms and legs a few inches, pause for 2 seconds, then lower. Stop if your lower back hurts.", "muscles": {"lowerBack": 3, "glutes": 2, "upperBack": 1}},
-    {"id": "bb_back_squat", "name": "Barbell back squat", "system": "squat", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar across your upper back, feet shoulder width", "how": "Sit down between your knees as low as your back stays flat, then stand. Set the rack’s safety bars just below your lowest point.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "lowerBack": 2, "abs": 1}},
-    {"id": "zercher_squat", "name": "Zercher squat", "system": "squat", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar in the crooks of your elbows, hands together in front of your chest", "apart": "The bar comes off the rack at waist height, not off the floor, so this is a squat. The Zercher deadlift lifts it from the floor.", "how": "Take the bar from the rack, step back and sit down between your knees with your chest up, then stand. Set the safety bars first and use a pad for your elbows.", "muscles": {"quads": 3, "glutes": 3, "upperBack": 2, "abs": 2, "lowerBack": 2, "biceps": 1}},
-    {"id": "bb_front_squat", "name": "Barbell front squat", "system": "squat", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar on your front shoulders, elbows high", "how": "Sit straight down with your body upright, then stand. Set the safety bars first.", "muscles": {"quads": 3, "glutes": 2, "upperBack": 2, "abs": 2}},
-    {"id": "smith_squat", "name": "Smith machine squat", "system": "squat", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing under the bar, feet a little in front of you", "how": "Lower until your thighs are about level, then stand. Set the stoppers first. Log the plates only.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1}},
-    {"id": "hack_squat", "name": "Hack squat", "system": "squat", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Back on the pad, shoulders under the pads, feet shoulder width", "how": "Lower until your knees are bent to about 90° or a little more, then push up. Keep your heels down. Log the plates only.", "muscles": {"quads": 3, "glutes": 2}},
-    {"id": "seated_leg_press", "name": "Seated leg press, weight stack", "system": "squat", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, feet shoulder width on the plate", "how": "Push until your knees are nearly straight, not locked, then return slowly.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1}},
+    {"id": "bird_dog", "name": "Bird dog", "system": "lowback", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your hands and knees, back flat", "how": "Reach one arm forward and the opposite leg back, pause for 3 seconds, then switch. Both sides count as one rep.", "weightOn": "a light dumbbell in the reaching hand", "muscles": {"lowerBack": 3, "glutes": 2, "abs": 2, "obliques": 2, "abductors": 1}},
+    {"id": "superman", "name": "Superman", "system": "lowback", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [8, 15], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Face down on the floor, arms forward", "how": "Raise your arms and legs a few inches, pause for 2 seconds, then lower. Stop if your lower back hurts.", "weightOn": "a light plate in your hands", "muscles": {"lowerBack": 3, "glutes": 2, "upperBack": 1}},
+    {"id": "bb_back_squat", "name": "Barbell back squat", "system": "squat", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar across your upper back, feet shoulder width", "how": "Sit down between your knees as low as your back stays flat, then stand. Set the rack’s safety bars just below your lowest point.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "lowerBack": 2, "abs": 1, "adductors": 2, "abductors": 1}},
+    {"id": "zercher_squat", "name": "Zercher squat", "system": "squat", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar in the crooks of your elbows, hands together in front of your chest", "apart": "The bar comes off the rack at waist height, not off the floor, so this is a squat. The Zercher deadlift lifts it from the floor.", "how": "Take the bar from the rack, step back and sit down between your knees with your chest up, then stand. Set the safety bars first and use a pad for your elbows.", "muscles": {"quads": 3, "glutes": 3, "upperBack": 2, "abs": 2, "lowerBack": 2, "biceps": 1, "adductors": 2, "abductors": 1, "obliques": 1}},
+    {"id": "bb_front_squat", "name": "Barbell front squat", "system": "squat", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Standing, bar on your front shoulders, elbows high", "how": "Sit straight down with your body upright, then stand. Set the safety bars first.", "muscles": {"quads": 3, "glutes": 2, "upperBack": 2, "abs": 2, "adductors": 2, "abductors": 1}},
+    {"id": "smith_squat", "name": "Smith machine squat", "system": "squat", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing under the bar, feet a little in front of you", "how": "Lower until your thighs are about level, then stand. Set the stoppers first. Log the plates only.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "adductors": 2}},
+    {"id": "hack_squat", "name": "Hack squat", "system": "squat", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Back on the pad, shoulders under the pads, feet shoulder width", "how": "Lower until your knees are bent to about 90° or a little more, then push up. Keep your heels down. Log the plates only.", "muscles": {"quads": 3, "glutes": 2, "adductors": 2}},
+    {"id": "seated_leg_press", "name": "Seated leg press, weight stack", "system": "squat", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, feet shoulder width on the plate", "how": "Push until your knees are nearly straight, not locked, then return slowly.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "adductors": 2}},
     {"id": "leg_extension", "name": "Leg extension", "system": "knee", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, knees level with the pivot, pad above your ankles", "apart": "Practice only. The hard set of 5 is logged under its test.", "how": "Straighten your knees, pause, then lower for about 2 seconds.", "muscles": {"quads": 3}},
-    {"id": "bulgarian_split_squat", "aka": "Bulgarian", "name": "Rear-foot-raised split squat", "system": "squat", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "One foot forward, the other on a bench behind you", "how": "Lower straight down until your front thigh is about level, then stand. Do both legs for each set.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1}},
-    {"id": "walking_lunge", "name": "Walking lunge", "system": "squat", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing tall, dumbbells at your sides", "how": "Step forward and lower until your back knee nearly touches, then step into the next one. Count reps for each leg.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1}},
-    {"id": "reverse_lunge", "name": "Reverse lunge", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing tall", "how": "Step back and lower until your back knee nearly touches, then push back up. Count reps for each leg.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1}},
-    {"id": "step_up", "name": "Dumbbell step-up", "system": "squat", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "One foot on a knee-high box or bench", "how": "Stand up on the box using the top leg, then lower slowly. Do both legs for each set.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1}},
-    {"id": "bodyweight_squat", "name": "Bodyweight squat", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [15, 30], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, feet shoulder width", "how": "Sit down until your thighs are about level, then stand. Keep your heels down.", "muscles": {"quads": 3, "glutes": 3}},
-    {"id": "sissy_squat", "name": "Sissy squat", "system": "knee", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing in the stand, feet locked, body straight from knees to shoulders", "how": "Lean back as your knees go forward, only as deep as your knees feel fine, then return. Start shallow.", "muscles": {"quads": 3}},
-    {"id": "wall_sit", "name": "Wall sit", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [20, 60], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Back against a wall, knees bent to about 90°", "how": "Hold still with your weight on your heels. Stop before your legs shake badly.", "muscles": {"quads": 3, "glutes": 1}},
+    {"id": "bulgarian_split_squat", "aka": "Bulgarian", "name": "Rear-foot-raised split squat", "system": "squat", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "One foot forward, the other on a bench behind you", "how": "Lower straight down until your front thigh is about level, then stand. Do both legs for each set.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "adductors": 2, "abductors": 2}},
+    {"id": "walking_lunge", "name": "Walking lunge", "system": "squat", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing tall, dumbbells at your sides", "how": "Step forward and lower until your back knee nearly touches, then step into the next one. Count reps for each leg.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "adductors": 2, "abductors": 2, "hipFlexors": 1}},
+    {"id": "reverse_lunge", "name": "Reverse lunge", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing tall", "how": "Step back and lower until your back knee nearly touches, then push back up. Count reps for each leg.", "weightOn": "a dumbbell in each hand", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "adductors": 2, "abductors": 2}},
+    {"id": "step_up", "name": "Dumbbell step-up", "system": "squat", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "One foot on a knee-high box or bench", "how": "Stand up on the box using the top leg, then lower slowly. Do both legs for each set.", "muscles": {"quads": 3, "glutes": 3, "hamstrings": 1, "abductors": 2, "adductors": 1, "hipFlexors": 1}},
+    {"id": "bodyweight_squat", "name": "Bodyweight squat", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [15, 30], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, feet shoulder width", "how": "Sit down until your thighs are about level, then stand. Keep your heels down.", "weightOn": "a dumbbell at your chest", "muscles": {"quads": 3, "glutes": 3, "adductors": 2, "abductors": 1}},
+    {"id": "sissy_squat", "name": "Sissy squat", "system": "knee", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing in the stand, feet locked, body straight from knees to shoulders", "how": "Lean back as your knees go forward, only as deep as your knees feel fine, then return. Start shallow.", "weightOn": "a plate at your chest", "muscles": {"quads": 3}},
+    {"id": "wall_sit", "name": "Wall sit", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [20, 60], "step": 10, "min": 10, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Back against a wall, knees bent to about 90°", "how": "Hold still with your weight on your heels. Stop before your legs shake badly.", "weightOn": "a plate on your thighs", "muscles": {"quads": 3, "glutes": 1}},
     {"id": "leg_press_calf", "name": "Calf press on the leg press", "system": "calf", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated on the leg press, balls of your feet on the edge of the plate, knees straight", "how": "Push with your toes, pause, then let your heels come back for a stretch. Leave the safety catches on.", "muscles": {"calves": 3}},
-    {"id": "single_leg_calf", "name": "One-leg calf raise", "system": "calf", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing on one foot on a step, a hand on something steady, knee straight", "how": "Lower your heel below the step, rise as high as you can, and pause. Do both legs for each set.", "muscles": {"calves": 3}},
+    {"id": "single_leg_calf", "name": "One-leg calf raise", "system": "calf", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing on one foot on a step, a hand on something steady, knee straight", "how": "Lower your heel below the step, rise as high as you can, and pause. Do both legs for each set.", "weightOn": "a dumbbell in one hand", "muscles": {"calves": 3}},
     {"id": "bb_curl", "name": "Barbell curl", "system": "curl", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, palms up, hands shoulder width", "how": "Curl the bar with your elbows still at your sides, then lower for about 2 seconds. Count the bar’s weight.", "muscles": {"biceps": 3, "forearms": 2}},
     {"id": "ez_curl", "aka": "EZ bar", "name": "Curl-bar curl", "system": "curl", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, hands on the angled parts of the bar", "how": "Curl with your elbows still, then lower slowly. The angle is easier on your wrists.", "muscles": {"biceps": 3, "forearms": 2}},
     {"id": "cable_curl", "name": "Cable curl", "system": "curl", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, facing a low pulley", "how": "Curl the bar with your elbows still, then lower slowly. The cable keeps pulling at the top.", "muscles": {"biceps": 3, "forearms": 2}},
@@ -1421,28 +1510,57 @@
     {"id": "rope_pushdown", "name": "Rope pushdown", "system": "triceps", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, facing a high pulley, elbows at your sides", "how": "Push the rope down and spread the ends at the bottom, then return until your forearms are level.", "muscles": {"triceps": 3, "tricepsLong": 2}},
     {"id": "close_grip_bench", "name": "Close-grip bench press", "system": "press", "more": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [6, 10], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back on a flat bench, hands shoulder width", "how": "Lower the bar to your lower chest with your elbows close to your body, then press. Set the safety bars first.", "muscles": {"triceps": 3, "chest": 2, "frontDelts": 2}},
     {"id": "db_kickback", "name": "Dumbbell kickback", "system": "triceps", "more": true, "places": ["onelife"], "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Leaning forward, upper arms level with your body", "how": "Straighten your elbows behind you, pause, then return. Use light weights.", "muscles": {"triceps": 3}},
-    {"id": "diamond_pushup", "name": "Close-hands push-up", "system": "press", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [5, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands close together under your chest, body straight", "how": "Lower your chest to your hands and push up. Do it from your knees to make it easier.", "muscles": {"triceps": 3, "chest": 2, "frontDelts": 2, "abs": 1}},
-    {"id": "bench_dip", "aka": "dips", "name": "Bench dip", "system": "triceps", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on a bench behind you, knees bent", "how": "Lower until your upper arms are level with the floor, no deeper, then push up. Stop if your shoulders hurt.", "muscles": {"triceps": 3, "chestLower": 1, "frontDelts": 1}},
-    {"id": "plank", "name": "Plank", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [20, 60], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On your forearms and toes, body straight", "how": "Squeeze your stomach and glutes and hold. Stop when your hips start to sag.", "muscles": {"abs": 3, "lowerBack": 1}},
-    {"id": "side_plank", "name": "Side plank", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [15, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On one forearm, body straight, feet stacked", "how": "Hold your hips up. Do both sides for each set and log the seconds for one.", "muscles": {"abs": 3, "glutes": 1}},
-    {"id": "hollow_hold", "name": "Hollow hold", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [10, 40], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On your back, lower back pressed to the floor", "how": "Raise your shoulders and legs a little and hold. Bend your knees if your lower back lifts.", "muscles": {"abs": 3}},
-    {"id": "dead_bug", "name": "Dead bug", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, arms up, knees bent at 90° in the air", "how": "Lower one arm and the opposite leg while your lower back stays pressed down, then switch. Both sides count as one rep.", "muscles": {"abs": 3}},
-    {"id": "crunch", "name": "Crunch", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 25], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, knees bent, feet flat", "how": "Curl your ribs toward your hips until your shoulder blades leave the floor, then lower slowly.", "muscles": {"abs": 3}},
-    {"id": "bicycle_crunch", "name": "Bicycle crunch", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, hands by your head, legs raised", "how": "Bring one elbow toward the opposite knee as the other leg straightens, then switch. Both sides count as one rep.", "muscles": {"abs": 3}},
-    {"id": "reverse_crunch", "name": "Reverse crunch", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, knees bent over your hips", "how": "Curl your hips off the floor toward your ribs, then lower slowly.", "muscles": {"abs": 3}},
-    {"id": "lying_leg_raise", "name": "Lying leg raise", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, hands beside your hips", "how": "Raise your legs, then lower them only as far as your lower back stays down.", "muscles": {"abs": 3, "quads": 1}},
-    {"id": "decline_situp", "aka": "situp", "name": "Decline sit-up", "system": "abs", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a decline ab bench, feet hooked in", "how": "Curl up one part of your back at a time, then lower slowly.", "muscles": {"abs": 3, "quads": 1}},
-    {"id": "hanging_leg_raise", "name": "Hanging leg raise, bar", "system": "abs", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [5, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging from a pull-up bar, legs straight or slightly bent", "how": "Curl your hips up as your legs rise, then lower without swinging.", "muscles": {"abs": 3, "forearms": 2, "quads": 1}},
-    {"id": "pallof_press", "name": "Pallof press", "system": "abs", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a pulley at chest height, handle at your chest", "how": "Press the handle straight out, hold 2 seconds without letting it turn you, then return. Do both sides for each set.", "muscles": {"abs": 3}},
-    {"id": "cable_woodchop", "name": "Cable woodchop", "system": "abs", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a high pulley, arms nearly straight", "how": "Pull the handle down across your body by turning your ribs and hips together, then return slowly. Do both sides for each set.", "muscles": {"abs": 3, "frontDelts": 1}},
-    {"id": "russian_twist", "name": "Russian twist", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, leaning back a little, knees bent", "how": "Turn your ribs to one side, then the other. Both sides count as one rep. Keep your back straight.", "muscles": {"abs": 3}},
-    {"id": "mountain_climber", "name": "Mountain climber", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 30], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on the floor, body straight, as for a push-up", "how": "Bring one knee toward your chest, then switch, with your hips low. Both sides count as one rep.", "muscles": {"abs": 3, "quads": 2, "frontDelts": 1}},
-    {"id": "farmer_carry", "name": "Farmer carry", "system": "carry", "more": true, "places": ["onelife"], "perHand": true, "hold": true, "sets": 3, "range": [20, 60], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, a dumbbell in each hand", "how": "Walk with short, steady steps and your shoulders back. Log the seconds you walked.", "muscles": {"forearms": 3, "upperBack": 2, "abs": 2, "glutes": 1}},
-    {"id": "suitcase_carry", "name": "One-side carry", "system": "carry", "more": true, "places": ["onelife"], "hold": true, "sets": 3, "range": [20, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, one dumbbell or kettlebell in one hand", "how": "Walk without leaning to either side. Do both sides for each set and log the seconds for one.", "muscles": {"abs": 3, "forearms": 3, "upperBack": 1}},
-    {"id": "bar_hang", "name": "Bar hang, not to the limit", "system": "grip", "more": true, "places": ["onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [15, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Hanging from a bar, arms straight, shoulders not shrugged", "apart": "Practice only. An all-out hang is logged under its test.", "how": "Hang still and get down well before your grip fails.", "muscles": {"forearms": 3, "lats": 1}},
+    {"id": "diamond_pushup", "name": "Close-hands push-up", "system": "press", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [5, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands close together under your chest, body straight", "how": "Lower your chest to your hands and push up. Do it from your knees to make it easier.", "weightOn": "a weight vest", "muscles": {"triceps": 3, "chest": 2, "frontDelts": 2, "abs": 1}},
+    {"id": "bench_dip", "aka": "dips", "name": "Bench dip", "system": "triceps", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on a bench behind you, knees bent", "how": "Lower until your upper arms are level with the floor, no deeper, then push up. Stop if your shoulders hurt.", "weightOn": "a plate on your thighs", "muscles": {"triceps": 3, "chestLower": 1, "frontDelts": 1}},
+    {"id": "plank", "name": "Plank", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [20, 60], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On your forearms and toes, body straight", "how": "Squeeze your stomach and glutes and hold. Stop when your hips start to sag.", "weightOn": "a plate on your lower back", "muscles": {"abs": 3, "lowerBack": 1, "obliques": 2, "serratus": 1}},
+    {"id": "side_plank", "name": "Side plank", "system": "abs", "homePick": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [15, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On one forearm, body straight, feet stacked", "how": "Hold your hips up. Do both sides for each set and log the seconds for one.", "weightOn": "a dumbbell on your top hip", "muscles": {"abs": 2, "obliques": 3, "abductors": 2}},
+    {"id": "hollow_hold", "name": "Hollow hold", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [10, 40], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On your back, lower back pressed to the floor", "how": "Raise your shoulders and legs a little and hold. Bend your knees if your lower back lifts.", "muscles": {"abs": 3, "obliques": 1, "hipFlexors": 1}},
+    {"id": "dead_bug", "name": "Dead bug", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, arms up, knees bent at 90° in the air", "how": "Lower one arm and the opposite leg while your lower back stays pressed down, then switch. Both sides count as one rep.", "weightOn": "a light dumbbell in each hand", "muscles": {"abs": 3, "obliques": 2, "hipFlexors": 1}},
+    {"id": "crunch", "name": "Crunch", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 25], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, knees bent, feet flat", "how": "Curl your ribs toward your hips until your shoulder blades leave the floor, then lower slowly.", "weightOn": "a plate at your chest", "muscles": {"abs": 3, "obliques": 1}},
+    {"id": "bicycle_crunch", "name": "Bicycle crunch", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, hands by your head, legs raised", "how": "Bring one elbow toward the opposite knee as the other leg straightens, then switch. Both sides count as one rep.", "muscles": {"abs": 3, "obliques": 3, "hipFlexors": 2}},
+    {"id": "reverse_crunch", "name": "Reverse crunch", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, knees bent over your hips", "how": "Curl your hips off the floor toward your ribs, then lower slowly.", "weightOn": "a light dumbbell between your knees", "muscles": {"abs": 3, "obliques": 2, "hipFlexors": 1}},
+    {"id": "lying_leg_raise", "name": "Lying leg raise", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, hands beside your hips", "how": "Raise your legs, then lower them only as far as your lower back stays down.", "weightOn": "a light dumbbell between your feet", "muscles": {"abs": 3, "quads": 1, "obliques": 1, "hipFlexors": 3}},
+    {"id": "decline_situp", "aka": "situp", "name": "Decline sit-up", "system": "abs", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On a decline ab bench, feet hooked in", "how": "Curl up one part of your back at a time, then lower slowly.", "weightOn": "a plate at your chest", "muscles": {"abs": 3, "quads": 1, "obliques": 1, "hipFlexors": 2}},
+    {"id": "hanging_leg_raise", "name": "Hanging leg raise, bar", "system": "abs", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [5, 12], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hanging from a pull-up bar, legs straight or slightly bent", "how": "Curl your hips up as your legs rise, then lower without swinging.", "weightOn": "a light dumbbell between your feet", "muscles": {"abs": 3, "forearms": 2, "quads": 1, "obliques": 2, "hipFlexors": 3}},
+    {"id": "pallof_press", "name": "Pallof press", "system": "abs", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a pulley at chest height, handle at your chest", "how": "Press the handle straight out, hold 2 seconds without letting it turn you, then return. Do both sides for each set.", "muscles": {"abs": 2, "obliques": 3}},
+    {"id": "cable_woodchop", "name": "Cable woodchop", "system": "abs", "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a high pulley, arms nearly straight", "how": "Pull the handle down across your body by turning your ribs and hips together, then return slowly. Do both sides for each set.", "muscles": {"abs": 2, "frontDelts": 1, "obliques": 3}},
+    {"id": "russian_twist", "name": "Russian twist", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, leaning back a little, knees bent", "how": "Turn your ribs to one side, then the other. Both sides count as one rep. Keep your back straight.", "weightOn": "a plate in your hands", "muscles": {"abs": 2, "obliques": 3}},
+    {"id": "mountain_climber", "name": "Mountain climber", "system": "abs", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 30], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Hands on the floor, body straight, as for a push-up", "how": "Bring one knee toward your chest, then switch, with your hips low. Both sides count as one rep.", "muscles": {"abs": 3, "quads": 2, "frontDelts": 1, "obliques": 2, "serratus": 1, "hipFlexors": 2}},
+    {"id": "farmer_carry", "name": "Farmer carry", "system": "carry", "more": true, "places": ["onelife"], "perHand": true, "hold": true, "sets": 3, "range": [20, 60], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, a dumbbell in each hand", "how": "Walk with short, steady steps and your shoulders back. Log the seconds you walked.", "muscles": {"forearms": 3, "upperBack": 1, "abs": 2, "trapsUpper": 2, "obliques": 2, "abductors": 2}},
+    {"id": "suitcase_carry", "name": "One-side carry", "system": "carry", "more": true, "places": ["onelife"], "hold": true, "sets": 3, "range": [20, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, one dumbbell or kettlebell in one hand", "how": "Walk without leaning to either side. Do both sides for each set and log the seconds for one.", "muscles": {"abs": 2, "forearms": 3, "obliques": 3, "trapsUpper": 2, "abductors": 2}},
+    {"id": "bar_hang", "name": "Bar hang, not to the limit", "system": "grip", "more": true, "places": ["onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [15, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Hanging from a bar, arms straight, shoulders not shrugged", "apart": "Practice only. An all-out hang is logged under its test.", "how": "Hang still and get down well before your grip fails.", "weightOn": "a belt with a plate", "muscles": {"forearms": 3, "lats": 1}},
     {"id": "plate_pinch", "name": "Plate pinch", "system": "grip", "more": true, "places": ["onelife"], "perHand": true, "hold": true, "sets": 3, "range": [15, 40], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing, two plates pinched smooth side out in each hand", "how": "Hold them at your sides and put them down before they slip.", "muscles": {"forearms": 3}},
-    {"id": "turkish_getup", "aka": "kettlebell", "name": "Turkish get-up", "system": "wholebody", "more": true, "places": ["onelife"], "sets": 3, "range": [1, 5], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "On your back, one kettlebell held straight up", "how": "Stand up in stages with your arm straight and your eyes on the weight, then reverse. Learn it with no weight first. Do both sides for each set.", "muscles": {"abs": 3, "frontDelts": 3, "glutes": 2, "quads": 2, "rotatorCuff": 2}},
-    {"id": "goblet_carry", "aka": "kettlebell", "name": "Front-loaded carry", "system": "carry", "more": true, "places": ["onelife"], "hold": true, "sets": 3, "range": [20, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, one dumbbell or kettlebell held at your chest", "how": "Walk with short steps without leaning back. Log the seconds you walked.", "muscles": {"abs": 3, "upperBack": 2, "biceps": 1, "quads": 1}},
-    {"id": "burpee", "name": "Burpee", "system": "wholebody", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [5, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing tall", "how": "Drop to a push-up position, lower your chest, push up, bring your feet in and jump. Go at a steady pace.", "muscles": {"quads": 3, "chest": 3, "frontDelts": 2, "triceps": 2, "abs": 2}}
+    {"id": "turkish_getup", "aka": "kettlebell", "name": "Turkish get-up", "system": "wholebody", "more": true, "places": ["onelife"], "sets": 3, "range": [1, 5], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "On your back, one kettlebell held straight up", "how": "Stand up in stages with your arm straight and your eyes on the weight, then reverse. Learn it with no weight first. Do both sides for each set.", "muscles": {"abs": 3, "frontDelts": 3, "glutes": 2, "quads": 2, "rotatorCuff": 2, "obliques": 2, "serratus": 2, "abductors": 1}},
+    {"id": "goblet_carry", "aka": "kettlebell", "name": "Front-loaded carry", "system": "carry", "more": true, "places": ["onelife"], "hold": true, "sets": 3, "range": [20, 45], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, one dumbbell or kettlebell held at your chest", "how": "Walk with short steps without leaning back. Log the seconds you walked.", "muscles": {"abs": 3, "upperBack": 2, "biceps": 1, "quads": 1, "obliques": 2, "abductors": 1}},
+    {"id": "burpee", "name": "Burpee", "system": "wholebody", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [5, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing tall", "how": "Drop to a push-up position, lower your chest, push up, bring your feet in and jump. Go at a steady pace.", "muscles": {"quads": 3, "chest": 3, "frontDelts": 2, "triceps": 2, "abs": 2, "serratus": 1, "hipFlexors": 1}},
+    {"id": "pushup_plus", "aka": "scapular push-up serratus", "name": "Push-up plus", "system": "serratus", "light": true, "between": true, "homePick": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [10, 15], "step": 5, "min": 5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "Top of a push-up, hands under your shoulders. On your knees or with your hands on a bench is fine", "apart": "Only your shoulder blades move. Bending your elbows makes it a chest exercise.", "how": "Keep your elbows straight the whole time. Let your chest sink between your shoulder blades, then push the floor away until your upper back rounds a little. Hold a second. It’s a small movement.", "weightOn": "a plate on your upper back, or a weight vest", "muscles": {"serratus": 3, "chest": 1, "triceps": 1, "abs": 1}},
+    {"id": "side_leg_raise", "name": "Side-lying leg raise", "system": "hip_side", "light": true, "between": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [12, 20], "step": 2.5, "min": 2.5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "On your side, body in a straight line, bottom knee bent for balance", "apart": "Toes forward and your leg slightly behind you keeps it on the side of your hip. Toes up lets the front of your hip take over.", "how": "Raise your top leg about a foot and a half with your toes pointing forward or slightly down, pause, then lower slowly. Do both sides for each set and log the reps for one.", "weightOn": "an ankle weight, or a light plate on your outer thigh", "muscles": {"abductors": 3, "glutes": 1}},
+    {"id": "copenhagen_plank", "name": "Copenhagen plank, knee on the bench", "system": "hip_inner", "light": true, "between": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 2, "range": [10, 30], "step": 5, "min": 5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 10 to 15 seconds still in you", "stance": "On your side, forearm on the floor, top knee resting on a bench or sofa, bottom leg hanging free", "apart": "Your knee on the bench is the easier version. Your foot on the bench is much harder.", "how": "Push your top knee down into the bench to lift your hips, and hold. Do both sides for each set and log the seconds for one. It can leave your inner thighs very sore, so start short.", "weightOn": "a dumbbell on your top hip", "muscles": {"adductors": 3, "obliques": 2, "abs": 1}},
+    {"id": "tib_raise", "aka": "toe raise shin", "name": "Tibialis raise against a wall", "system": "shin", "light": true, "between": true, "homePick": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [15, 25], "step": 5, "min": 5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "Back and hips against a wall, feet about a foot out, knees straight", "apart": "The reverse of a calf raise: your heels stay down and your toes come up.", "how": "Lift the front of both feet as high as you can, pause, then lower slowly without letting your toes rest. Move your feet farther out to make it harder.", "weightOn": "a dumbbell in each hand, which adds only a little", "muscles": {"shins": 3}},
+    {"id": "serratus_punch", "name": "Cable serratus punch", "system": "serratus", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing facing away from a pulley at chest height, arm straight out in front", "how": "Keep your elbow straight and reach forward until your shoulder blade slides around your ribs, hold a second, then let it slide back. Do both arms for each set.", "muscles": {"serratus": 3, "frontDelts": 1}},
+    {"id": "hip_adduction", "aka": "adductor inner thigh", "name": "Hip adduction machine", "system": "hip_inner", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Seated, pads against the inside of your knees", "how": "Squeeze your knees together, pause, then open slowly, only as far as is comfortable.", "muscles": {"adductors": 3}},
+    {"id": "cable_hip_adduction", "aka": "adductor inner thigh", "name": "Cable hip adduction", "system": "hip_inner", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a low pulley, strap on the ankle nearer to it", "how": "Hold on to something and sweep that leg across in front of the other, then return slowly. Do both sides for each set.", "muscles": {"adductors": 3}},
+    {"id": "side_lying_adduction", "aka": "adductor", "name": "Side-lying inner thigh raise", "system": "hip_inner", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [12, 20], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your side, top foot on the floor in front of your bottom knee", "how": "Raise your bottom leg off the floor with the knee straight, pause, then lower slowly. Do both sides for each set.", "weightOn": "an ankle weight", "muscles": {"adductors": 3}},
+    {"id": "copenhagen_long", "aka": "adductor", "name": "Copenhagen plank, foot on the bench", "system": "hip_inner", "more": true, "places": ["onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [5, 30], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "On your side, forearm on the floor, top foot on a bench, bottom leg hanging free", "how": "Push your top foot down into the bench to lift your hips, and hold. Get to 30 seconds with your knee on the bench first. Do both sides for each set.", "weightOn": "a dumbbell on your top hip", "muscles": {"adductors": 3, "obliques": 2, "abs": 2}},
+    {"id": "sumo_squat", "aka": "sumo plie adductor", "name": "Wide-stance dumbbell squat", "system": "squat", "more": true, "places": ["onelife"], "sets": 3, "range": [8, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Feet well outside your shoulders, toes turned out, one dumbbell hanging between your legs", "how": "Sit straight down with your knees over your toes, as deep as is comfortable, then stand.", "muscles": {"quads": 3, "glutes": 3, "adductors": 3, "abs": 1}},
+    {"id": "lateral_lunge", "aka": "cossack adductor", "name": "Side lunge", "system": "squat", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [6, 12], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing, feet together", "how": "Step wide to one side and sit back into that hip with the other leg straight, then push back to the start. Do both sides for each set.", "weightOn": "a dumbbell at your chest", "muscles": {"quads": 3, "glutes": 3, "adductors": 3, "abductors": 2}},
+    {"id": "sumo_deadlift", "name": "Sumo deadlift", "system": "hinge", "more": true, "heavy": true, "places": ["onelife"], "bar": true, "sets": 3, "range": [5, 8], "step": 5, "min": 5, "aim": "Stop each set with 3 or more reps left", "stance": "Feet well outside your shoulders, toes turned out, hands inside your knees", "how": "Chest up and back flat, push the floor apart with your feet and stand. Lower it under control.", "muscles": {"glutes": 3, "quads": 3, "adductors": 3, "hamstrings": 2, "lowerBack": 2, "trapsUpper": 2, "upperBack": 1, "forearms": 2}},
+    {"id": "cable_hip_abduction", "aka": "abductor", "name": "Cable hip abduction", "system": "hip_side", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [12, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing side-on to a low pulley, strap on the ankle farther from it", "how": "Hold on to something and raise that leg out to the side without leaning, then return slowly. Do both sides for each set.", "muscles": {"abductors": 3, "glutes": 1}},
+    {"id": "band_walk", "aka": "monster abductor", "name": "Sideways band walk", "system": "hip_side", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Loop band around your ankles or just above your knees, knees slightly bent", "how": "Step sideways, keeping the band tight and your feet pointing forward. Count the steps one way, then go back.", "muscles": {"abductors": 3, "glutes": 2}},
+    {"id": "clamshell", "aka": "abductor", "name": "Clamshell", "system": "hip_side", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [12, 20], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your side, hips and knees bent, feet together", "how": "Open your top knee without rolling your hips back, pause, then close slowly. Do both sides for each set.", "weightOn": "a light plate on your outer thigh", "muscles": {"abductors": 3, "glutes": 2}},
+    {"id": "heel_walk", "aka": "shin tibialis", "name": "Heel walk", "system": "shin", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [20, 60], "step": 5, "min": 5, "aim": "Stop with 10 to 15 seconds still in you", "stance": "Standing tall, toes lifted off the floor", "how": "Walk on your heels with your toes as high as they go.", "weightOn": "a dumbbell in each hand", "muscles": {"shins": 3}},
+    {"id": "twisting_knee_raise", "aka": "oblique", "name": "Twisting knee raise, captain’s chair", "system": "abs", "more": true, "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [8, 16], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Forearms on the pads, back against the pad", "how": "Raise your knees up and toward one side, lower slowly, then the other side. Count both sides together.", "weightOn": "a light dumbbell between your feet", "muscles": {"obliques": 3, "abs": 3, "forearms": 1, "hipFlexors": 2}},
+    {"id": "low_trap_raise", "aka": "lower trap", "name": "Cable Y raise", "system": "scapular", "more": true, "places": ["onelife"], "perGym": true, "perHand": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing facing two low pulleys, a light handle in each hand", "how": "Raise your arms up and out into a Y with your thumbs up, sliding your shoulder blades down your back, then lower slowly.", "muscles": {"trapsLower": 3, "upperBack": 2, "rotatorCuff": 2, "sideDelts": 1}},
+    {"id": "standing_knee_raise", "aka": "hip flexor psoas march", "name": "Standing knee raise, slow", "system": "hip_front", "light": true, "between": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [10, 15], "step": 2.5, "min": 2.5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "Standing tall on one leg, a hand on a wall for balance", "apart": "Above hip height is the part that counts: up there the deep hip flexor does most of the lifting.", "how": "Raise the other knee well above your hip without leaning back, hold for 2 seconds at the top, then lower slowly. Do both sides for each set and log the reps for one.", "weightOn": "a light kettlebell hung on your foot, or an ankle weight", "muscles": {"hipFlexors": 3, "abs": 1}},
+    {"id": "cable_knee_drive", "aka": "hip flexor psoas", "name": "Cable knee drive", "system": "hip_front", "more": true, "places": ["onelife"], "perGym": true, "sets": 3, "range": [10, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Standing facing away from a low pulley, strap on one foot or ankle", "how": "Hold on to something and drive that knee up above your hip, then return slowly. Do both sides for each set.", "muscles": {"hipFlexors": 3, "abs": 1}},
+    {"id": "band_knee_march", "aka": "hip flexor psoas", "name": "Band knee march, lying down", "system": "hip_front", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [10, 20], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On your back, loop band around both feet, knees over your hips", "how": "Push one leg straight while the other knee stays pulled in, then switch. Keep your lower back on the floor.", "muscles": {"hipFlexors": 3, "abs": 2}},
+    {"id": "seated_leg_lift", "aka": "hip flexor l-sit", "name": "Seated straight-leg lift", "system": "hip_front", "more": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 2.5, "min": 2.5, "aim": "Stop each set with 2 or 3 reps left", "stance": "On the floor, legs straight, hands beside your knees", "how": "Lift one heel a few inches off the floor without leaning back, pause, then lower. Do both sides for each set.", "weightOn": "an ankle weight", "muscles": {"hipFlexors": 3, "quads": 2, "abs": 1}},
+    {"id": "neck_curl", "aka": "sternocleidomastoid flexion", "name": "Lying neck curl", "system": "neck", "gentle": true, "light": true, "between": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [8, 20], "step": 2.5, "min": 2.5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "On your back on a bench or the floor, head resting, hands on your stomach", "apart": "The chin tuck comes first. Leading with your chin strains the back of your neck instead of working the front.", "how": "Tuck your chin as if making a double chin, then curl your head up until you can see your feet. Pause, then lower for about 2 seconds. Move slowly and never push to your limit. Stop if you feel pain, dizziness, or tingling in your arms.", "weightOn": "a small plate on your forehead over a folded towel, held with both hands", "muscles": {"neckFront": 3}},
+    {"id": "neck_extension", "name": "Lying neck extension", "system": "neck", "gentle": true, "light": true, "between": true, "places": ["home", "onelife"], "bodyweight": true, "sets": 2, "range": [8, 20], "step": 2.5, "min": 2.5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "Face down on a bench with your head past the end, or on your hands and knees", "apart": "Stop level with your back. Tipping your head all the way back squeezes the joints and adds nothing.", "how": "Let your head lower gently, then raise it until your neck is in line with your back, no higher. Pause, then lower for about 2 seconds. Move slowly and never push to your limit. Stop if you feel pain, dizziness, or tingling in your arms.", "weightOn": "a small plate held on the back of your head", "muscles": {"neckBack": 3}},
+    {"id": "neck_hold", "aka": "isometric", "name": "Neck holds against your hand", "system": "neck", "more": true, "places": ["home", "onelife"], "bodyweight": true, "hold": true, "sets": 3, "range": [5, 15], "step": 5, "min": 5, "aim": "Push at about half of what you could, never all you have", "stance": "Seated or standing tall, looking straight ahead", "how": "Press your palm gently on your forehead and don’t let your head move. Then the back of your head, then each side. That’s one set. Log the seconds for one direction. Move slowly and never push to your limit. Stop if you feel pain, dizziness, or tingling in your arms.", "muscles": {"neck": 3}},
+    {"id": "neck_harness", "name": "Neck extension with a harness", "system": "neck", "more": true, "light": true, "between": true, "places": ["onelife"], "sets": 3, "range": [12, 20], "step": 2.5, "min": 2.5, "aim": "Stop each set with 4 or more reps left", "stance": "Seated, leaning forward with your hands on your knees, a head harness with a small plate hanging from it", "how": "Get to 20 easy reps without weight first. Lower your head gently, then raise it in line with your back. Start with 2.5 or 5 lb. Move slowly and never push to your limit. Stop if you feel pain, dizziness, or tingling in your arms.", "muscles": {"neckBack": 3}},
+    {"id": "db_serratus_punch", "aka": "serratus anterior protraction", "name": "Dumbbell serratus punch", "system": "serratus", "light": true, "between": true, "places": ["onelife"], "perHand": true, "sets": 2, "range": [10, 20], "step": 5, "min": 5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "On your back on a flat bench, arms straight up over your shoulders, a dumbbell in each hand", "apart": "Your elbows never bend. If they do, it’s a bench press.", "how": "Keep your elbows straight and punch the dumbbells toward the ceiling by sliding your shoulder blades around your ribs. Hold a second, then let them sink back. It’s a small movement.", "muscles": {"serratus": 3, "chest": 1}},
+    {"id": "db_tib_raise", "aka": "tibialis raise shin", "name": "Seated toe raise, dumbbell", "system": "shin", "light": true, "between": true, "places": ["onelife"], "sets": 2, "range": [12, 20], "step": 2.5, "min": 2.5, "aim": "Do it between sets of another exercise, so it adds no time. Stop each set with 4 or more reps left", "stance": "Seated on the end of a bench, legs hanging, a light dumbbell standing between your feet", "apart": "The reverse of a calf raise: your toes come up and your heels stay where they are.", "how": "Pull your toes up toward your shins, pause, then lower slowly. A low cable hooked over your toes works too, and goes up in small steps.", "muscles": {"shins": 3}},
+    {"id": "ghd_side_raise", "aka": "side bend side crunch oblique", "name": "GHD side raise", "system": "abs", "places": ["onelife"], "bodyweight": true, "sets": 3, "range": [8, 15], "step": 5, "min": 5, "aim": "Stop each set with 2 or 3 reps left", "stance": "Sideways on the GHD, pad under your hip, top foot in front on the plate, body in a straight line", "apart": "Straight up and down with no twist, so it can get heavy. The cable woodchop covers the twist.", "how": "Lower your shoulders toward the floor as far as is comfortable, then come up until you’re straight, no higher. Don’t twist. Do both sides for each set and log the reps for one.", "weightOn": "a plate at your chest", "muscles": {"obliques": 3, "abs": 1, "lowerBack": 1, "abductors": 1}}
   ]
 }

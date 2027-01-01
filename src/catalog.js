@@ -11,7 +11,7 @@ export const PLACES = catalog.places;
 // workouts.js) a whole muscle's number goes to each of its parts, unless a part has its own: { biceps: 3, bicepsShort: 2 }.
 export const HEADS = {
   chest: ['chestUpper', 'chestLower'], biceps: ['bicepsLong', 'bicepsShort'],
-  triceps: ['tricepsLong', 'tricepsLateral'], calves: ['gastrocnemius', 'soleus'],
+  triceps: ['tricepsLong', 'tricepsLateral'], calves: ['gastrocnemius', 'soleus'], neck: ['neckFront', 'neckBack'],
 };
 export function byHead(muscles = {}) {
   const out = {};
