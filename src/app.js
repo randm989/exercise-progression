@@ -13,6 +13,7 @@ import { runIntervals, runTimer } from './timer.js';
 import { KINDS, isFree, labelOf, workoutEvent } from './workouts.js';
 import { appVersion, askToRemind, checkForUpdate, goBack, haptic, hasNative, keepResults, pageStarted, remindersFor, setReminders, shareFile, useUpdate } from './native.js';
 import { ARRIVAL_HOURS, applyArrival, fetchArrival, fetchTold, planEvent, statusEvent, sendEvent } from './shared.js';
+import { PICK, latestPick } from './picks.js';
 import { ANGLES, GROUPS, STATES, WHOLE, strainText, targets } from './muscles.js';
 import { HITS, HOLDS, MOST, PLANS, TARGET, checklist, daysLeft, extraFor, lastWeek, liftingDays, mergeDays, mergeStars, muscleDays, planOf, reasonFor, strengthScore, toldStars, weakDay, weakLine, weekLine } from './trainer.js';
 
@@ -266,17 +267,32 @@ function movesSection(place, settings, today, ahead) {
   const fromToday = (list) => list.filter((e) => localDay(e.at) === day);
   const strain = muscleStrain(store.loadEvents(), workouts), sinceMorning = muscleStrain(fromToday(store.loadEvents()), fromToday(workouts));
   const fresh = (m) => !mainMuscles(m).some((g) => strainOf(strain, g).state === 'tired' || strainOf(sinceMorning, g).tired > 0);
-  const show = MOVES.filter((m) => ((planned.includes(m) || light.includes(m)) && fresh(m)) || moveAdded.ids.includes(m.id) || doneToday(m).length);
+  // Claude's list for today, when there is one, takes the place of the app's own.
+  const pick = pickToday_(settings), theirs = (pick?.moves ?? []).map((x) => MOVES.find((m) => m.id === x.id));
+  const show = pick ? [...theirs, ...MOVES.filter((m) => !theirs.includes(m) && (moveAdded.ids.includes(m.id) || doneToday(m).length))] : MOVES.filter((m) => ((planned.includes(m) || light.includes(m)) && fresh(m)) || moveAdded.ids.includes(m.id) || doneToday(m).length);
   const others = MOVES.filter((m) => !show.includes(m) && placesFor(m, settings).includes(place));
   if (!show.length && !others.length) return [];
-  const ask = full ? '' : h('button', { class: 'secondary recommend', onclick: () => {
+  const ask = full || pick ? '' : h('button', { class: 'secondary recommend', onclick: () => {
     const s = store.loadSettings(); s.recommendDay = day; store.saveSettings(s);
     render({ keepScroll: true });
   } }, today.isTestDay ? 'Recommend a longer list' : 'Recommend exercises for today');
-  return [h('h2', {}, 'Practice moves'), h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
+  return [h('h2', {}, 'Practice moves'), pick ? pickCard(pick) : h('p', { class: 'note' }, planned.length ? weekLine(before, left) : 'The app suggests a weight, and you can change it.'),
     weak ? h('p', { class: 'note weak', role: 'status' }, weakLine(weak), today.tests.some((p) => p.test.effort === 'max' && p.status !== 'done') ? ' Leave the all-out test for another day.' : '') : '',
-    ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { why: planned.includes(m) || (m.between && light.includes(m)) ? why(m) : '', weak })),
+    ...show.map((m) => moveCard(m, place, workouts, doneToday(m), null, { set: pick?.moves.find((x) => x.id === m.id), why: pick ? '' : planned.includes(m) || (m.between && light.includes(m)) ? why(m) : '', weak })),
     ask, others.length ? exerciseList(others, settings) : ''];
+}
+
+// Claude's pick for today (src/picks.js), unless he went back to the app's own list.
+const pickToday_ = (settings) => { const p = latestPick(store.loadPicks(), localDay(new Date())); return p && settings.pickOff !== p.id ? p : null; };
+function pickCard(pick) {
+  const time = new Date(pick.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return h('section', { class: 'card pick-card' },
+    h('div', { class: 'test-name' }, { train: 'Claude’s list for today', easy: 'Keep it easy today', rest: 'Rest today' }[pick.verdict]),
+    h('p', { class: 'rx-why' }, pick.say), pick.skip ? h('p', { class: 'rx-why' }, h('b', {}, 'Skip: '), pick.skip) : '',
+    h('div', { class: 'links' }, h('span', {}, `Picked at ${time}`), h('button', { onclick: () => {
+      const s = store.loadSettings(); s.pickOff = pick.id; store.saveSettings(s);
+      render({ keepScroll: true });
+    } }, 'Use the app’s own list')));
 }
 
 // Every other exercise for this place: search, stars, and groups that open on a tap. Kept between redraws, so adding one or
@@ -354,14 +370,14 @@ function setupLines(move, workouts) {
 }
 
 // A move or a free lift: the suggestion, already filled in, and what he really did. logged: today's, for a done card.
-function moveCard(move, place, workouts, logged, onClose = null, { why = '', weak = null } = {}) {
+function moveCard(move, place, workouts, logged, onClose = null, { why = '', weak = null, set = null } = {}) {
   const card = h('section', { class: 'card workout', id: `move-${move.id}` }, h('div', { class: 'test-name' }, move.name, move.lift ? '' : starButton(move, store.loadSettings())));
   if (logged.length) { card.append(h('div', { class: 'status done' }, 'Done today'), h('ul', {}, logged.map(workoutLine))); return card; }
   if (why) card.append(h('div', { class: 'rx-why because' }, why));
   card.append(setupLines(move, workouts));
-  const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, try_ = suggest(move, last);
-  const usual = try_?.sets ?? move.sets, trim = trimSets(move, usual, store.loadEvents()) ?? (weak && usual > 2 ? { sets: usual - 1, usual, why: `${usual - 1} sets instead of ${usual}, since today is a weaker day` } : null), sets = trim?.sets ?? usual;
-  const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight ?? '', rir: null, ...store.loadDraft(key, day) };
+  const last = lastHere(move, workouts, place), elsewhere = last ? null : lastOf(move, workouts), day = localDay(new Date()), key = `move|${move.id}`, own = suggest(move, last), try_ = set ? { sets: set.sets, reps: set.reps, weight: set.weight ?? 0, why: set.note } : own;
+  const usual = try_?.sets ?? move.sets, trim = set ? null : trimSets(move, usual, store.loadEvents()) ?? (weak && usual > 2 ? { sets: usual - 1, usual, why: `${usual - 1} sets instead of ${usual}, since today is a weaker day` } : null), sets = trim?.sets ?? usual;
+  const f = { sets, reps: try_?.reps ?? move.range[0], weight: try_?.weight || (move.bodyweight ? try_?.weight : '') || '', rir: null, ...store.loadDraft(key, day) };
   const form = h('form', { autocomplete: 'off' }, h('div', { class: 'row' },
     numberInput('sets', 'Sets', { value: String(f.sets), inputmode: 'numeric', step: '1' }),
     numberInput('reps', move.hold ? 'Seconds each' : 'Reps each', { value: String(f.reps), inputmode: 'numeric', step: '1' }),
@@ -384,13 +400,14 @@ function moveCard(move, place, workouts, logged, onClose = null, { why = '', wea
   });
   refresh();
   card.append(try_ ? h('div', { class: 'rx' },
-    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${sets} × ${try_.reps}${move.hold ? ' s' : ''}`), ...(try_.weight ? [h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')] : [h('small', {}, 'body weight')])),
-    h('div', { class: 'rx-why' }, `${try_.why}. Change anything you like.`),
-    h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`)) : '',
+    h('div', { class: 'rx-load' }, h('span', { class: 'fig' }, `${sets} × ${try_.reps}${move.hold ? ' s' : ''}`), ...(try_.weight ? [h('small', {}, 'at'), h('span', { class: 'fig' }, String(try_.weight)), h('small', {}, move.perHand ? 'lb each hand' : 'lb')] : [h('small', {}, move.bodyweight ? 'body weight' : 'start light')])),
+    set?.between && !move.between ? h('div', { class: 'rx-why' }, 'Between sets of something else') : '',
+    try_.why ? h('div', { class: 'rx-why' }, set ? try_.why : `${try_.why}. Change anything you like.`) : '',
+    last ? h('div', { class: 'rx-why' }, `Last time ${detailOf(last)}, ${shortDate(last.at)}`) : '') : '',
   trim ? h('div', { class: 'rx-why' }, `${trim.why}.`) : '',
   h('div', { class: 'target' }, move.aim),
   move.weightOn && !try_?.weight ? h('div', { class: 'rx-why' }, `To add weight later: ${move.weightOn}.`) : '',
-  try_ ? '' : h('div', { class: 'rx-why' }, elsewhere
+  last || (try_ && !elsewhere) ? '' : h('div', { class: 'rx-why' }, elsewhere
     ? `First time at ${PLACES[place]}, where the same number can feel different. At ${PLACES[elsewhere.place] ?? 'another gym'} you did ${detailOf(elsewhere)}. Start lighter.`
     : move.bodyweight ? 'First time, so do less than you think you can. After this the app suggests how much.' : 'First time, so start lighter than you think. After this the app suggests a weight.'),
   move.how ? h('details', { class: 'how' }, h('summary', {}, icon('chevron'), 'How to do it'), h('p', {}, move.how), h('p', {}, 'Did it another way, seated instead of standing or at another bench angle? Log it under “Log a lift with weights”, so each keeps its own numbers.')) : '', form,
@@ -1233,9 +1250,11 @@ async function checkArrival() {
 // Days off and stars he told Claude instead of tapping here. His latest tap wins over anything older.
 async function checkTold() {
   if (!window.EP_SYNC_URL) return;
-  const [told, stars_] = await Promise.all(['exercise.day', 'exercise.star'].map((t) => fetchTold(window.EP_SYNC_URL, t)));
+  const [told, stars_, picks] = await Promise.all(['exercise.day', 'exercise.star', PICK].map((t) => fetchTold(window.EP_SYNC_URL, t)));
   const s = store.loadSettings(), days = mergeDays(s.days, told), stars = mergeStars(s.stars, toldStars(stars_));
-  if (JSON.stringify([days, stars]) === JSON.stringify([mergeDays(s.days), s.stars ?? {}])) return;
+  const pick = latestPick([...picks, ...store.loadPicks()], localDay(new Date())), newPick = pick && pick.id !== latestPick(store.loadPicks(), localDay(new Date()))?.id;
+  if (newPick) store.savePicks([...picks, ...store.loadPicks()].filter((e) => e.id === pick.id).slice(0, 1));
+  if (!newPick && JSON.stringify([days, stars]) === JSON.stringify([mergeDays(s.days), s.stars ?? {}])) return;
   store.saveSettings({ ...s, days, stars });
   if (tab === 'next' && !document.activeElement?.matches('input, select')) render({ keepScroll: true });
 }

@@ -12,6 +12,7 @@ const SETTINGS = 'ep.settings';
 const RETRACTS = 'ep.retracts';
 const SYNC = 'ep.sync';
 const DRAFTS = 'ep.drafts';
+const PICKS = 'ep.picks'; // Claude's list for today, as it came (src/picks.js)
 const IGNORED = 'ep.ignored';
 const HISTORY = 'ep.history';
 
@@ -187,6 +188,13 @@ export function saveSettings(settings) {
 export function loadDraft(key, day) {
   const d = read(DRAFTS, null);
   return d?.day === day ? d.cards[key] ?? null : null;
+}
+
+export function loadPicks() {
+  try { const l = JSON.parse(localStorage.getItem(PICKS)); return Array.isArray(l) ? l : []; } catch { return []; }
+}
+export function savePicks(list) {
+  try { localStorage.setItem(PICKS, JSON.stringify(list)); } catch { /* no room: it's fetched again next time */ }
 }
 
 export function saveDraft(key, day, values) {
